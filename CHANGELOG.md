@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [1.21.5] - 2026-11-23
+
+### Fixed
+- A completed run could end without a report. The idle-worker watchdog loads the active runs into the
+  worker's entity manager between two messages, and nothing cleared them: when that worker then
+  received the report request, it got the run with the status it had at the check (`running`), refused
+  it as not completed and built nothing. The watchdog now clears the entity manager after its check, so
+  the next message, whatever it is, reads the stored state of the runs, steps and settings.
+- A report the handler refuses to build is logged as an error, with the `fluxx:run:report` command to
+  build it, instead of being dropped silently.
+- The test suite runs in UTC whatever the PHP default timezone.
+
+### Upgrade notes
+- A run that completed without a report can be given one with *Rebuild the report* or
+  `fluxx:run:report <run-id>`.
+- On a worker that consumes the Fluxx transports, the entity manager is now cleared on an idle tick when
+  the watchdog runs (at most once a minute). A host listener that keeps entities across idle ticks of
+  such a worker must reload them.
+
 ## [1.21.4] - 2026-11-19
 
 ### Changed
