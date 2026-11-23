@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Runtime\WorkerState;
 
 use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Operations\OrphanRunFinisher;
 use Fluxx\Runtime\FluxxTransports;
 use Fluxx\Settings\RuntimeSettingsManager;
@@ -18,6 +19,10 @@ use Symfony\Component\Messenger\Event\WorkerRunningEvent;
  * most once per interval, so a worker death (crash, OOM, container loss) is
  * healed by the next worker cycle without any operator action. Exceptions are
  * swallowed: healing is best-effort and must never break message consumption.
+ *
+ * The check loads runs into the worker's entity manager between two messages, after Messenger
+ * cleared it: it is cleared again, or the next handler would get these runs with the state they
+ * had at the check (a report request saw its run still running and built nothing).
  */
 final class OrphanRunWatchdog implements EventSubscriberInterface
 {
@@ -29,6 +34,7 @@ final class OrphanRunWatchdog implements EventSubscriberInterface
         private OrphanRunFinisher $orphanRunFinisher,
         private RuntimeSettingsManager $runtimeSettingsManager,
         private FluxxTransports $transports,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -60,6 +66,8 @@ final class OrphanRunWatchdog implements EventSubscriberInterface
             $this->orphanRunFinisher->finishOrphanRuns($this->runtimeSettingsManager->get()->staleLockTimeoutSeconds);
         } catch (\Throwable) {
             $this->lastCheckAt = null;
+        } finally {
+            $this->entityManager->clear();
         }
     }
 }

@@ -10,6 +10,8 @@ use Fluxx\Workflow\Message\BuildRunReportMessage;
 use Fluxx\Workflow\Report\RunNotReportableException;
 use Fluxx\Workflow\Report\RunReportBuilder;
 use Fluxx\Workflow\SynchronizationRegistry;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -20,6 +22,7 @@ final readonly class BuildRunReportHandler
         private SynchronizationRegistry $registry,
         private RunReportBuilder $builder,
         private WorkflowRunReportRepository $reportRepository,
+        private LoggerInterface $logger = new NullLogger(),
     ) {
     }
 
@@ -35,7 +38,13 @@ final readonly class BuildRunReportHandler
 
         try {
             $content = $this->builder->build($run);
-        } catch (RunNotReportableException) {
+        } catch (RunNotReportableException $exception) {
+            // Only a completed run requests its report: a refusal here is never expected.
+            $this->logger->error('The report of run "{run_id}" was not built: {message} Build it with "fluxx:run:report {run_id}".', [
+                'run_id' => $run->runId(),
+                'message' => $exception->getMessage(),
+            ]);
+
             return;
         }
 

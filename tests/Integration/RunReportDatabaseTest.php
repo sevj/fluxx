@@ -18,9 +18,16 @@ use Fluxx\Command\BuildRunReportCommand;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
+use Fluxx\Operations\OrphanRunFinisher;
+use Fluxx\Repository\FluxxSettingRepository;
+use Fluxx\Repository\RuntimeWorkerStateRepository;
+use Fluxx\Repository\WorkflowExecutionLockRepository;
 use Fluxx\Repository\WorkflowRunReportRepository;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Repository\WorkflowStepRunRepository;
+use Fluxx\Runtime\FluxxTransports;
+use Fluxx\Runtime\WorkerState\OrphanRunWatchdog;
+use Fluxx\Settings\RuntimeSettingsManager;
 use Fluxx\Tests\Fixture\FixtureWorkflow;
 use Fluxx\Tests\Fixture\StubExecutableStep;
 use Fluxx\Workflow\Check\CheckOutcome;
@@ -39,9 +46,14 @@ use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ServiceLocator;
+use Symfony\Component\Messenger\Event\WorkerRunningEvent;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Transport\Receiver\ReceiverInterface;
+use Symfony\Component\Messenger\Worker;
 
 /**
  * Runs against SQLite by default. Set FLUXX_TEST_DATABASE_URL to use another database:
@@ -119,6 +131,29 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function a_run_an_idle_worker_loaded_while_it_ran_is_reported_once_another_worker_completed_it(): void
+    {
+        $this->storeCompletedRun('run-1');
+        $this->connection->executeStatement("UPDATE fluxx_workflow_run SET status = 'running', finished_at = NULL WHERE run_id = 'run-1'");
+
+        $this->orphanRunFinisher()->finishOrphanRuns();
+        self::assertGreaterThan(0, $this->entityManager->getUnitOfWork()->size(), 'The idle check loads the running run.');
+        $this->entityManager->clear();
+
+        $this->idleWatchdog()->onWorkerRunning(new WorkerRunningEvent(
+            new Worker(['fluxx' => $this->createStub(ReceiverInterface::class)], $this->createStub(MessageBusInterface::class)),
+            true,
+        ));
+        self::assertSame(0, $this->entityManager->getUnitOfWork()->size());
+        $this->connection->executeStatement("UPDATE fluxx_workflow_run SET status = 'completed_with_warnings', finished_at = '2026-11-17 08:01:01' WHERE run_id = 'run-1'");
+
+        $this->handler(new WorkflowReportConfiguration())(new BuildRunReportMessage('run-1'));
+
+        self::assertSame(1, $this->reportCount());
+        self::assertSame('completed_with_warnings', $this->storedContent('run-1')['summary']['status']);
+    }
+
+    #[Test]
     public function a_failed_run_gets_no_report_from_the_handler(): void
     {
         $run = new WorkflowRun('run-1', 'sync', 'src', 'tgt', 'manual');
@@ -128,6 +163,26 @@ final class RunReportDatabaseTest extends TestCase
         $this->entityManager->flush();
 
         $this->handler(new WorkflowReportConfiguration())(new BuildRunReportMessage('run-1'));
+
+        self::assertSame(0, $this->reportCount());
+    }
+
+    #[Test]
+    public function the_handler_logs_a_report_it_could_not_build(): void
+    {
+        $run = new WorkflowRun('run-1', 'sync', 'src', 'tgt', 'manual');
+        $run->markRunning();
+        $this->entityManager->persist($run);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')->with(
+            self::stringContains('fluxx:run:report {run_id}'),
+            self::callback(static fn (array $context): bool => $context['run_id'] === 'run-1' && str_contains($context['message'], '"running"')),
+        );
+
+        (new BuildRunReportHandler($this->runRepository(), $this->registry(new WorkflowReportConfiguration()), $this->builder(new WorkflowReportConfiguration()), $this->reportRepository(), $logger))(new BuildRunReportMessage('run-1'));
 
         self::assertSame(0, $this->reportCount());
     }
@@ -236,6 +291,30 @@ final class RunReportDatabaseTest extends TestCase
     private function handler(?WorkflowReportConfiguration $report): BuildRunReportHandler
     {
         return new BuildRunReportHandler($this->runRepository(), $this->registry($report), $this->builder($report), $this->reportRepository());
+    }
+
+    private function idleWatchdog(): OrphanRunWatchdog
+    {
+        return new OrphanRunWatchdog($this->orphanRunFinisher(), $this->runtimeSettings(), new FluxxTransports('fluxx'), $this->entityManager);
+    }
+
+    private function orphanRunFinisher(): OrphanRunFinisher
+    {
+        $registry = $this->managerRegistry();
+
+        return new OrphanRunFinisher(
+            $this->entityManager,
+            $this->runRepository(),
+            new WorkflowStepRunRepository($registry),
+            new WorkflowExecutionLockRepository($registry),
+            new RuntimeWorkerStateRepository($registry),
+            $this->runtimeSettings(),
+        );
+    }
+
+    private function runtimeSettings(): RuntimeSettingsManager
+    {
+        return new RuntimeSettingsManager(new FluxxSettingRepository($this->managerRegistry()), 315360000, 60, 60, 300, 3);
     }
 
     private function command(): BuildRunReportCommand
