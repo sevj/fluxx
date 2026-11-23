@@ -8,6 +8,10 @@
          bootstrap="tests/bootstrap.php"
          cacheDirectory=".phpunit.cache"
 >
+    <php>
+        <ini name="date.timezone" value="UTC"/>
+    </php>
+
     <testsuites>
         <testsuite name="Fluxx">
             <directory>tests</directory>
