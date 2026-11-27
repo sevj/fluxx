@@ -172,6 +172,39 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('workerOrders')]
+    public function an_inner_step_reads_an_inner_ancestor_of_its_own_batch(string $order): void
+    {
+        $read = new LoopCallbackStep(static function (WorkflowStepInput $input): WorkflowStepResult {
+            $page = $input->loopCursor()['page'] ?? 1;
+
+            return new WorkflowStepResult(
+                records: [['page' => $page]],
+                loop: $page < 6 ? LoopControl::next(['page' => $page + 1]) : LoopControl::done(),
+            );
+        });
+        $write = new LoopCallbackStep(function (WorkflowStepInput $input): WorkflowStepResult {
+            $this->written[] = sprintf('%d:%d', $input->iteration(), $input->recordsFromAncestor('read_batch')[0]['page']);
+
+            return new WorkflowStepResult();
+        });
+        $definition = new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
+            WorkflowStepDefinition::loop('batches', 'Batches', maxIterations: 10, maxInFlight: 3, steps: [
+                new WorkflowStepDefinition('read_batch', 'Read', WorkflowStepType::Read, $read),
+                new WorkflowStepDefinition('map', 'Map', WorkflowStepType::Transform, new LoopCallbackStep(static fn (): WorkflowStepResult => new WorkflowStepResult(records: [['mapped' => true]])), ['read_batch']),
+                new WorkflowStepDefinition('write', 'Write', WorkflowStepType::Write, $write, ['map'], reads: ['read_batch']),
+            ]),
+        ]);
+
+        $this->drive($definition, $order);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        $written = $this->written;
+        sort($written);
+        self::assertSame(['1:1', '2:2', '3:3', '4:4', '5:5', '6:6'], $written, 'Each batch reads the output of its own batch.');
+    }
+
+    #[Test]
     public function a_sequential_loop_never_opens_an_iteration_before_the_previous_one_completed(): void
     {
         $opened = [];

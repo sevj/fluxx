@@ -748,7 +748,7 @@ final class FluxxRuntime
         return new WorkflowStepInput(
             payloads: $inputs,
             declaredReads: $stepDefinition->reads(),
-            ancestorRecordsLoader: fn (string $ancestorCode): array => $this->loadAncestorRecords($workflowRun, $definition, $stepCode, $ancestorCode),
+            ancestorRecordsLoader: fn (string $ancestorCode): array => $this->loadAncestorRecords($workflowRun, $definition, $stepCode, $ancestorCode, $iteration),
             iteration: $iteration,
             loopCursor: $existingStepRun?->loopCursor(),
         );
@@ -762,8 +762,13 @@ final class FluxxRuntime
         WorkflowDefinition $definition,
         string $stepCode,
         string $ancestorCode,
+        ?int $iteration = null,
     ): array {
-        $ancestorStepRun = $this->workflowStepRunRepository->findLatestByWorkflowRunAndStepName($workflowRun, $ancestorCode);
+        // An ancestor inside the same loop is read from the reader's own batch, never from another one in flight.
+        $ancestorIteration = $iteration !== null && $definition->loopOf($ancestorCode) !== null ? $iteration : null;
+        $ancestorStepRun = $ancestorIteration === null
+            ? $this->workflowStepRunRepository->findLatestByWorkflowRunAndStepName($workflowRun, $ancestorCode)
+            : $this->workflowStepRunRepository->findLatestByWorkflowRunAndStepName($workflowRun, $ancestorCode, $ancestorIteration);
         $payloads = $ancestorStepRun === null
             ? []
             : AncestorPayloadSelector::select($definition, $stepCode, $this->workflowPayloadRepository->findBySourceStepRunOrdered($ancestorStepRun));
