@@ -26,8 +26,8 @@ The bundle extension already prepends Doctrine mapping, Twig paths, and translat
 
 ## Database schema
 
-Fluxx persists nine tables under the `fluxx_` prefix: `fluxx_user`, `fluxx_setting`,
-`fluxx_workflow_run`, `fluxx_workflow_step_run`, `fluxx_workflow_run_report`, `fluxx_workflow_payload`,
+Fluxx persists ten tables under the `fluxx_` prefix: `fluxx_user`, `fluxx_setting`,
+`fluxx_workflow_run`, `fluxx_workflow_step_run`, `fluxx_workflow_loop_run`, `fluxx_workflow_run_report`, `fluxx_workflow_payload`,
 `fluxx_workflow_payload_content`, `fluxx_workflow_execution_lock`, and
 `fluxx_runtime_worker_state`.
 
@@ -61,6 +61,18 @@ Stop the workers, then add the run report table and two columns before deploying
 - PostgreSQL: apply `migrations/upgrade-1.19.0-postgresql.sql` (safe to replay).
 - MySQL or SQLite: apply the `fluxx_workflow_run_report` table, `fluxx_workflow_run.warning_count` and
   `fluxx_workflow_step_run.report` from `bin/console doctrine:schema:update --dump-sql`.
+
+### Upgrading to 1.22
+
+Add the loop run table and the step run columns of loops and polling steps before deploying (1.22 maps
+them):
+
+- PostgreSQL: apply `migrations/upgrade-1.22.0-postgresql.sql` (safe to replay).
+- MySQL or SQLite: apply the `fluxx_workflow_loop_run` table and the `fluxx_workflow_step_run` columns
+  `iteration`, `loop_cursor`, `poll_attempts`, `poll_started_at` and `poll_message` from
+  `bin/console doctrine:schema:update --dump-sql`.
+
+Messages already queued by 1.21 still run: they carry no iteration, which only steps of loops need.
 
 ## Security
 
@@ -344,6 +356,90 @@ $contacts = $input->recordsFromAncestor('write_contacts');
 - Records read this way are not part of `WorkflowStepInput::payloads()`. An idempotence key computed from the direct input does not reflect them.
 - The workflow page lists a step's `reads` in the tooltip of its card.
 
+### Loops
+
+A loop processes a source batch by batch instead of loading it all in one step: each iteration runs the
+same inner steps on one batch, until the first inner step, the driver, says there is nothing left.
+
+```php
+WorkflowStepDefinition::loop(
+    code: 'batches',
+    name: 'Contact batches',
+    dependsOn: ['open'],
+    maxIterations: 500,
+    maxInFlight: 4,                  // batches in flight at once; 1 (default) runs them one after another
+    steps: [
+        new WorkflowStepDefinition('read_batch', 'Read a batch', WorkflowStepType::Read, $this->readBatch),
+        new WorkflowStepDefinition('map', 'Map', WorkflowStepType::Transform, $this->map, ['read_batch']),
+        new WorkflowStepDefinition('write', 'Write', WorkflowStepType::Write, $this->write, ['map'], concurrency: 1),
+    ],
+),
+```
+
+The driver receives the cursor returned by the previous iteration and returns the next one:
+
+```php
+$offset = $input->loopCursor()['offset'] ?? 0;   // null on the first iteration
+$page = $this->api->contacts(offset: $offset, limit: 2000);
+
+return new WorkflowStepResult(
+    records: $page->items,
+    loop: $page->hasMore ? LoopControl::next(['offset' => $offset + 2000], total: $page->count) : LoopControl::done(),
+);
+```
+
+- The rest of the workflow sees the loop as one step: other steps depend on the loop, never on its inner
+  steps. Inner steps depend only on each other, and may `reads` ancestors of the loop.
+- A loop has one driver (its only root) and one terminal step: an iteration is complete when its
+  terminal step is. `LoopControl::done()` makes its iteration the last one; its records still flow.
+- Batches are pipelined: with `maxInFlight: 4`, batch 3 is read while batch 2 is mapped and batch 1 is
+  written, each step on any worker. `concurrency` on an inner step caps how many batches run it at once;
+  `1` runs them in order. The driver always runs one batch at a time.
+- `$input->iteration()` gives the batch number to every inner step. `total` is a hint shown as progress.
+- When a batch fails, no batch opens any more; the batches in flight finish, then the loop fails.
+  `maxIterations` reached while the driver still returns `next()` fails the loop (`loop_max_iterations`).
+- `pruneCompletedIterations: true` deletes the payloads of a batch once it completes, to bound storage
+  on long loops. Counters, reports and cursors stay.
+- Inner steps cannot be idempotent, and loops cannot be nested.
+- `fluxx:workflow:relaunch <run> --mode=step --step=batches --iteration=37` relaunches a loop from a
+  batch: the batches before it are kept, batch 37 gets the cursor it had received. It needs no payload
+  of the earlier batches. `fluxx:run:resume` picks a loop up again from its first incomplete batch, and
+  replays the batches after it: steps must be safe to replay.
+- The run report adds up the batches: objects, rejected records, and the same anomaly raised by every
+  batch reported once with its counts added up.
+- A worker that dies between committing a step and dispatching the next batch leaves a claimed batch
+  without a message. `fluxx:runtime:self-heal` (and *Finish orphaned runs* on the runtime page) sends
+  such batches again, and polling steps whose next attempt is overdue, once the run has had no worker
+  activity for the stale lock timeout; their runs are not finished as orphans in that pass.
+
+### Polling steps
+
+A polling step asks an external system whether something is ready, and waits until it is:
+
+```php
+WorkflowStepDefinition::poll(
+    code: 'export_ready',
+    name: 'Export ready?',
+    handler: $this->pollExport,
+    dependsOn: ['request_export'],
+    everySeconds: 30,
+    timeoutSeconds: 7200,
+),
+```
+
+```php
+return $status === 'done'
+    ? new WorkflowStepResult(records: [['url' => $url]], poll: PollOutcome::ready())
+    : new WorkflowStepResult(poll: PollOutcome::notYet('Export at 64%'));
+```
+
+- While it waits, the step run and the run are `waiting`, not `retrying`: the operator UI shows an
+  expected wait apart from a retry after an error, with the attempts, the next attempt and the message.
+- `PollOutcome::notYet($message, $retryAt)` may set the next attempt itself.
+- Past `timeoutSeconds` from the first attempt the step fails with a business error (`poll_timeout`).
+  A technical error during an attempt follows the retry policy, then the polling goes on.
+- `WorkflowDeferralInterface` keeps working; prefer `poll()` for waits that are expected.
+
 ## Run reports
 
 A workflow that declares a report gets one for every run that ends `completed` or
@@ -408,7 +504,10 @@ version line corresponds to a published git tag.
 The public API is the contract host applications integrate against. It consists of:
 
 - `Fluxx\Workflow\WorkflowInterface` — implemented by host services to declare a workflow.
-- `Fluxx\Workflow\WorkflowStepDefinition` — value object describing a step in a workflow graph.
+- `Fluxx\Workflow\WorkflowStepDefinition` — value object describing a step in a workflow graph,
+  with its `loop()` and `poll()` factories.
+- Loops and polling steps: `Fluxx\Workflow\Loop\LoopControl` and `Fluxx\Workflow\Poll\PollOutcome`, returned
+  through `WorkflowStepResult`, and `WorkflowStepInput::iteration()` and `loopCursor()`.
 - The step handler interfaces in the `Fluxx\Workflow\Step` namespace:
   - `WorkflowStepInterface` (base contract)
   - `ExecutableWorkflowStepInterface`
@@ -517,7 +616,7 @@ that did not complete, from all the failed branches at once, and keeps every com
 branch, so joins and steps reading other branches find their inputs.
 
 Relaunch and retry commands refuse to operate on a run that is still in progress
-(`pending`, `running`, `retrying`, `relaunched`). Pass `--force` to override the
+(`pending`, `running`, `retrying`, `waiting`, `relaunched`). Pass `--force` to override the
 guard when the original worker is definitively stuck and cannot recover.
 
 ## Package Usage Guide

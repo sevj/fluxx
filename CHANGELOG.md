@@ -6,6 +6,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [1.22.0] - Unreleased
+
+### Added
+- Loops: `WorkflowStepDefinition::loop()` repeats inner steps batch by batch, driven by the cursor its
+  first inner step returns with `LoopControl::next()` until `LoopControl::done()`. The rest of the
+  workflow sees the loop as one step. Batches can be pipelined (`maxInFlight`) across workers, and an
+  inner step can cap how many batches run it at once (`concurrency`, `1` for in order). A failed batch
+  stops new batches, lets the ones in flight finish, then fails the loop; `maxIterations` bounds it.
+  `pruneCompletedIterations` deletes the payloads of each batch once it completes.
+- Polling steps: `WorkflowStepDefinition::poll()` asks again every `everySeconds` until the handler
+  returns `PollOutcome::ready()`, for at most `timeoutSeconds`. A new `waiting` status, on the step run
+  and on the run, tells an expected wait apart from a retry after an error.
+- Relaunch from a batch: `fluxx:workflow:relaunch <run> --mode=step --step=<loop> --iteration=<n>`, and
+  *Relaunch from batch N* on a failed batch of the run page. The batches before it are kept and batch N
+  gets the cursor it had received, without any earlier payload. `fluxx:run:resume` picks a loop up again
+  from its first incomplete batch.
+- Operator UI: a loop is one card of the workflow graph, with a frame drawing its inner steps; active runs
+  show the current batch, the batches done and the batches each inner step works on; the run timeline
+  draws one lane per inner step with a bar per batch, and lists the batches with completed ones folded;
+  the step run page shows one batch with `?iteration=N`. Waiting polling steps show their attempts, next
+  attempt and message.
+- Self-healing sends again a batch step whose message was lost, and a polling step whose next attempt is
+  overdue, instead of finishing the run as an orphan.
+
+### Changed
+- The run report adds up the batches of a loop: objects and rejected records over all batches, the same
+  anomaly raised by each batch once with its counts added up, and per inner step its total duration,
+  volumes and number of batches (`loop`, `iterations` on each step of the report).
+- Step statistics count every batch of an inner step; run totals no longer count the loop step run, which
+  adds up its batches already.
+- `WorkflowStepRunLookupInterface::findLatestByWorkflowRunAndStepName()`, `findCompletedByWorkflowRunAndStepNames()`
+  and `WorkflowPayloadLookupInterface::findByWorkflowRunAndTargetStepNameOrdered()` take an optional
+  iteration. These interfaces are internal; a host implementation must add the parameter.
+
+### Upgrade notes
+- Apply `migrations/upgrade-1.22.0-postgresql.sql` before deploying (see *Upgrading to 1.22* in the
+  README). Run `assets:install` for the stylesheet.
+- Messages queued by 1.21 still run: they carry no iteration, which only steps of loops need.
+- A host that lists active statuses itself must add `waiting`, as `WorkflowRunStatus::isActive()` does.
+
 ## [1.21.5] - 2026-11-23
 
 ### Fixed
