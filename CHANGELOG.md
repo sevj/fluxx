@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
-## [1.22.0] - Unreleased
+## [1.22.0] - 2026-11-28
 
 ### Added
 - Loops: `WorkflowStepDefinition::loop()` repeats inner steps batch by batch, driven by the cursor its
