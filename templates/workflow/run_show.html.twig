@@ -60,7 +60,7 @@
                 {% if is_granted('ROLE_ADMIN') and run.reportRebuildable %}
                     {% include '@Fluxx/workflow/_run_report_rebuild_form.html.twig' %}
                 {% endif %}
-                {% if is_granted('ROLE_ADMIN') and run.status in ['pending', 'relaunched', 'retrying', 'running'] %}
+                {% if is_granted('ROLE_ADMIN') and run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
                     <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="inline-action-form">
                         <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ run.runId) }}">
                         <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}">

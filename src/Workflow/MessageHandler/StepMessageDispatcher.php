@@ -22,12 +22,13 @@ final class StepMessageDispatcher
         string $stepCode,
         int $delayMilliseconds = 0,
         array $stamps = [],
+        ?int $iteration = null,
     ): void {
         if ($delayMilliseconds > 0) {
             $stamps[] = new DelayStamp($delayMilliseconds);
         }
 
-        $message = new RunWorkflowStepMessage($runId, $stepCode);
+        $message = new RunWorkflowStepMessage($runId, $stepCode, $iteration);
         $messageBus->dispatch($stamps === [] ? $message : new Envelope($message, $stamps));
     }
 }

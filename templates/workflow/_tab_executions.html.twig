@@ -35,7 +35,7 @@
             <span class="run-filter-label">{{ 'workflow_show.execution_filter_status_label'|trans }}</span>
             <select name="status" class="search-input">
                 <option value="">{{ 'workflow_show.execution_filter_status_all'|trans }}</option>
-                {% for status in ['pending', 'relaunched', 'retrying', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed', 'partially_failed'] %}
+                {% for status in ['pending', 'relaunched', 'retrying', 'waiting', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed', 'partially_failed'] %}
                     <option value="{{ status }}"{{ executionFilters.status == status ? ' selected' : '' }}>
                         {{ ('workflow_status.' ~ status)|trans }}
                     </option>
@@ -85,7 +85,7 @@
 {% else %}
     <div class="execution-status-legend" aria-label="{{ 'workflow_show.execution_status_legend'|trans }}">
         <span class="execution-status-legend-label">{{ 'workflow_show.execution_status_legend'|trans }}</span>
-        {% for status in ['pending', 'relaunched', 'retrying', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed'] %}
+        {% for status in ['pending', 'relaunched', 'retrying', 'waiting', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed'] %}
             <span class="execution-status-legend-item">
                 <span class="step-status-dot step-status-dot-inline step-status-dot-{{ status|replace({'_': '-'}) }}" aria-hidden="true"></span>
                 <span>{{ ('workflow_status.' ~ status)|trans }}</span>
@@ -245,7 +245,7 @@
                                     </form>
                                 {% endif %}
 
-                                {% if execution.status in ['pending', 'relaunched', 'retrying', 'running'] %}
+                                {% if execution.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
                                     <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': workflow.code, 'runId': execution.runId}) }}" class="execution-action-form">
                                         <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ execution.runId) }}">
                                         <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_show', {'code': workflow.code, 'tab': 'executions'}) }}">

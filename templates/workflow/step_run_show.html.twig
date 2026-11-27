@@ -11,9 +11,21 @@
             <div>
                 <h1 class="title">{{ stepRun.stepName }}</h1>
                 <div class="item-code item-code-hero">{{ stepRun.stepCode }}</div>
+                {% if stepRun.iteration %}
+                    <div class="step-run-loop-meta">
+                        <span class="system-chip">{{ 'step_run_show.loop_batch'|trans({'%iteration%': stepRun.iteration, '%loop%': stepRun.loopCode}) }}</span>
+                        {% if stepRun.loopCursorJson %}<span class="item-code" title="{{ 'step_run_show.loop_cursor'|trans }}">{{ 'step_run_show.loop_cursor'|trans }} {{ stepRun.loopCursorJson }}</span>{% endif %}
+                    </div>
+                {% endif %}
+                {% if stepRun.pollAttempts > 0 %}
+                    <div class="step-run-loop-meta">
+                        <span class="system-chip">{{ 'step_run_show.poll_attempts'|trans({'%count%': stepRun.pollAttempts}) }}</span>
+                        {% if stepRun.pollMessage %}<span class="item-code">« {{ stepRun.pollMessage }} »</span>{% endif %}
+                    </div>
+                {% endif %}
             </div>
             <div class="header-tools">
-                {% if can_operate and stepRun.workflowStatus in ['pending', 'relaunched', 'retrying', 'running'] %}
+                {% if can_operate and stepRun.workflowStatus in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
                     <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}" class="inline-action-form">
                         <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ stepRun.runId) }}">
                         <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_step_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': stepRun.stepCode}) }}">
@@ -313,8 +325,14 @@
                     </div>
                 </div>
 
-                <form method="post" action="{{ path('fluxx_workflow_step_run_relaunch', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': stepRun.stepCode}) }}" class="operation-form">
-                    <input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.step.' ~ stepRun.runId ~ '.' ~ stepRun.stepCode) }}">
+                {# An inner step of a loop relaunches its loop, from this batch. #}
+                {% set relaunched_step = stepRun.loopCode ?: stepRun.stepCode %}
+                <form method="post" action="{{ path('fluxx_workflow_step_run_relaunch', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': relaunched_step}) }}" class="operation-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.step.' ~ stepRun.runId ~ '.' ~ relaunched_step) }}">
+                    {% if stepRun.iteration %}
+                        <input type="hidden" name="iteration" value="{{ stepRun.iteration }}">
+                        <p class="subtitle">{{ 'step_run_show.loop_relaunch_help'|trans({'%iteration%': stepRun.iteration, '%loop%': stepRun.loopCode}) }}</p>
+                    {% endif %}
                     <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_step_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': stepRun.stepCode}) }}">
 
                     <label class="operation-field">

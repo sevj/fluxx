@@ -3635,3 +3635,299 @@ a.run-report-check-cell.is-deviation:focus-visible {
 .run-report-check-ok summary {
     cursor: pointer;
 }
+
+/* ------------------------------------------------------------------ */
+/* Loops and polling steps                                             */
+/* ------------------------------------------------------------------ */
+
+.step-tone-loop {
+    --step-tone-text: var(--orange);
+    --step-tone-bg: color-mix(in srgb, var(--orange) 14%, transparent);
+}
+
+.step-tone-poll {
+    --step-tone-text: var(--blue);
+    --step-tone-bg: color-mix(in srgb, var(--blue) 14%, transparent);
+}
+
+.workflow-step-flow-card.is-loop {
+    border-style: dashed;
+    border-color: var(--orange);
+    border-left-style: solid;
+}
+
+.workflow-step-flow-card.is-poll {
+    border-style: dashed;
+    border-color: var(--blue);
+    border-left-style: solid;
+}
+
+.step-flow-glyph {
+    font-family: var(--font-sans);
+    font-weight: 700;
+}
+
+.step-flow-params {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.workflow-loop-frame {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 0 16px 14px;
+    border: 1.5px dashed var(--orange);
+    background: color-mix(in srgb, var(--orange) 5%, transparent);
+}
+
+.workflow-loop-frame-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 -16px;
+    padding: 8px 16px;
+    border-bottom: 1px dashed var(--orange);
+}
+
+.workflow-loop-glyph {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    color: var(--bg);
+    background: var(--orange);
+    font-weight: 700;
+}
+
+.workflow-loop-name {
+    font-weight: 600;
+}
+
+.workflow-loop-kind {
+    color: var(--orange);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.workflow-loop-params {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.workflow-loop-params span + span::before {
+    content: "·";
+    margin-right: 10px;
+    color: var(--text-faint);
+}
+
+.workflow-loop-back {
+    margin: 0;
+    color: var(--orange);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.workflow-loop-back::before {
+    content: "↺ ";
+}
+
+.status-badge-waiting {
+    color: var(--blue);
+}
+
+/* A hollow square: waiting is expected, unlike a retry after an error. */
+.status-badge-waiting::before {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.active-run-step.is-loop {
+    border-style: dashed;
+    border-color: var(--orange);
+    flex-wrap: wrap;
+}
+
+.active-run-step.is-waiting {
+    border-style: dashed;
+    border-color: var(--blue);
+    flex-wrap: wrap;
+}
+
+.active-run-loop,
+.active-run-wait {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.active-run-loop-position {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.active-run-loop-flight {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.active-run-loop-chip {
+    padding: 1px 6px;
+    border: 1px solid var(--border-strong);
+    color: var(--text-dim);
+}
+
+.active-run-loop-chip b {
+    color: var(--orange);
+    font-weight: 600;
+}
+
+.active-run-loop-failed {
+    color: var(--red);
+}
+
+.active-run-loop-bar .active-run-step-progress-fill {
+    background: var(--orange);
+}
+
+.active-run-wait-message {
+    color: var(--text);
+    max-width: 40ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Iterations of a loop under its row of the run timeline */
+.run-timeline-loop {
+    display: grid;
+    gap: 4px;
+    margin: 2px 0 8px;
+    padding: 8px 0 8px 12px;
+    border-left: 2px dashed var(--orange);
+    background: color-mix(in srgb, var(--orange) 4%, transparent);
+}
+
+.run-timeline-lane .run-timeline-label {
+    padding-left: 12px;
+}
+
+.run-timeline-lane .run-timeline-track {
+    min-height: 20px;
+}
+
+.run-timeline-lane-name {
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.run-timeline-segment {
+    top: 2px;
+    bottom: 2px;
+    min-width: 3px;
+    padding: 0 2px;
+    overflow: hidden;
+    font-size: 10px;
+}
+
+.run-timeline-bar.step-status-bar-waiting {
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--blue) 55%, transparent);
+    background: color-mix(in srgb, var(--blue) 12%, var(--surface));
+    color: var(--blue);
+}
+
+.step-status-dot-waiting {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+
+.run-timeline-iterations {
+    padding: 6px 12px 0 12px;
+    color: var(--text-dim);
+    font-size: 13px;
+}
+
+.run-timeline-iterations summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    color: var(--text);
+}
+
+.run-timeline-iteration-list {
+    display: grid;
+    gap: 0;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.run-timeline-iteration {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-top: 1px dashed var(--border);
+}
+
+.run-timeline-iteration.is-failed {
+    background: color-mix(in srgb, var(--red) 7%, transparent);
+    padding-inline: 8px;
+}
+
+.run-timeline-iteration-range {
+    min-width: 7.5rem;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+.run-timeline-iteration-steps {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.run-timeline-iteration-steps .step-status-dot {
+    position: static;
+}
+
+.run-timeline-iteration-error {
+    flex: 1 1 20rem;
+    min-width: 0;
+    color: var(--red);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.step-run-loop-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}

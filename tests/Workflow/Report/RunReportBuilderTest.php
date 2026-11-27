@@ -298,6 +298,8 @@ final class RunReportBuilderTest extends TestCase
             'report' => 'none',
             'critical' => true,
             'relaunch' => null,
+            'loop' => null,
+            'iterations' => null,
         ], $report['steps'][1]);
         self::assertSame(['read', 'write'], $report['critical_path']);
         self::assertFalse($report['steps'][2]['critical']);
@@ -434,6 +436,7 @@ final class RunReportBuilderTest extends TestCase
             WorkflowRunStatus::PartiallyFailed => $run->markPartiallyFailed('boom'),
             WorkflowRunStatus::Cancelled => $run->markCancelled(),
             WorkflowRunStatus::Retrying => $run->markRetrying(),
+            WorkflowRunStatus::Waiting => $run->markWaiting(),
             WorkflowRunStatus::Relaunched => $run->markRelaunched(),
             WorkflowRunStatus::PayloadsPruned => $this->prune($run),
             WorkflowRunStatus::Pending, WorkflowRunStatus::Running => null,

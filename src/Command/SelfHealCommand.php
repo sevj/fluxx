@@ -7,6 +7,7 @@ namespace Fluxx\Command;
 use Fluxx\Operations\DeadConsumerPurger;
 use Fluxx\Operations\PendingMessageReclaimer;
 use Fluxx\Operations\StaleLockReleaser;
+use Fluxx\Operations\LostStepRedispatcher;
 use Fluxx\Operations\OrphanRunFinisher;
 use Fluxx\Operations\StaleWorkerPruner;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -25,6 +26,7 @@ final class SelfHealCommand extends Command
         private readonly PendingMessageReclaimer $messageReclaimer,
         private readonly StaleLockReleaser $lockReleaser,
         private readonly OrphanRunFinisher $orphanRunFinisher,
+        private readonly LostStepRedispatcher $lostStepRedispatcher,
     ) {
         parent::__construct();
     }
@@ -90,10 +92,22 @@ final class SelfHealCommand extends Command
         }
 
         if (!$input->getOption('skip-orphans')) {
+            $orphanThreshold = (int) $input->getOption('orphan-threshold');
+            $redispatchedRunIds = [];
+
+            $io->section('Sending lost loop steps and overdue waits again');
+            try {
+                $redispatched = $this->lostStepRedispatcher->redispatch($orphanThreshold > 0 ? $orphanThreshold : null);
+                $redispatchedRunIds = array_values(array_unique(array_column($redispatched, 'runId')));
+                $io->text(sprintf('%d step(s) sent again in %d run(s).', count($redispatched), count($redispatchedRunIds)));
+            } catch (\Throwable $exception) {
+                $io->error($exception->getMessage());
+                ++$failures;
+            }
+
             $io->section('Finishing orphaned runs');
             try {
-                $orphanThreshold = (int) $input->getOption('orphan-threshold');
-                $finished = $this->orphanRunFinisher->finishOrphanRuns($orphanThreshold > 0 ? $orphanThreshold : null);
+                $finished = $this->orphanRunFinisher->finishOrphanRuns($orphanThreshold > 0 ? $orphanThreshold : null, sparedRunIds: $redispatchedRunIds);
                 $io->text(sprintf('%d orphaned run(s) finalized as failed.', count($finished)));
             } catch (\Throwable $exception) {
                 $io->error($exception->getMessage());

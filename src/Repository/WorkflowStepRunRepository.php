@@ -80,14 +80,20 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         return $stepRun;
     }
 
-    public function findLatestByWorkflowRunAndStepName(WorkflowRun $workflowRun, string $stepName): ?WorkflowStepRun
+    public function findLatestByWorkflowRunAndStepName(WorkflowRun $workflowRun, string $stepName, ?int $iteration = null): ?WorkflowStepRun
     {
-        /** @var WorkflowStepRun|null $stepRun */
-        $stepRun = $this->createQueryBuilder('workflow_step_run')
+        $queryBuilder = $this->createQueryBuilder('workflow_step_run')
             ->andWhere('workflow_step_run.workflowRun = :workflowRun')
             ->andWhere('workflow_step_run.stepName = :stepName')
             ->setParameter('workflowRun', $workflowRun)
-            ->setParameter('stepName', $stepName)
+            ->setParameter('stepName', $stepName);
+
+        if ($iteration !== null) {
+            $queryBuilder->andWhere('workflow_step_run.iteration = :iteration')->setParameter('iteration', $iteration);
+        }
+
+        /** @var WorkflowStepRun|null $stepRun */
+        $stepRun = $queryBuilder
             ->orderBy('workflow_step_run.id', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
@@ -100,20 +106,26 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
      * @param list<string> $stepNames
      * @return array<string, WorkflowStepRun>
      */
-    public function findCompletedByWorkflowRunAndStepNames(WorkflowRun $workflowRun, array $stepNames): array
+    public function findCompletedByWorkflowRunAndStepNames(WorkflowRun $workflowRun, array $stepNames, ?int $iteration = null): array
     {
         if ($stepNames === []) {
             return [];
         }
 
-        /** @var list<WorkflowStepRun> $stepRuns */
-        $stepRuns = $this->createQueryBuilder('workflow_step_run')
+        $queryBuilder = $this->createQueryBuilder('workflow_step_run')
             ->andWhere('workflow_step_run.workflowRun = :workflowRun')
             ->andWhere('workflow_step_run.stepName IN (:stepNames)')
             ->andWhere('workflow_step_run.status IN (:statuses)')
             ->setParameter('workflowRun', $workflowRun)
             ->setParameter('stepNames', $stepNames)
-            ->setParameter('statuses', [WorkflowStepRunStatus::Completed, WorkflowStepRunStatus::CompletedWithWarnings])
+            ->setParameter('statuses', [WorkflowStepRunStatus::Completed, WorkflowStepRunStatus::CompletedWithWarnings]);
+
+        if ($iteration !== null) {
+            $queryBuilder->andWhere('workflow_step_run.iteration = :iteration')->setParameter('iteration', $iteration);
+        }
+
+        /** @var list<WorkflowStepRun> $stepRuns */
+        $stepRuns = $queryBuilder
             ->orderBy('workflow_step_run.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
@@ -172,10 +184,12 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         return $stepRuns;
     }
 
-    public function findOneByWorkflowNameRunIdAndStepName(string $workflowName, string $runId, string $stepName): ?WorkflowStepRun
+    /**
+     * @param int|null $iteration for an inner step of a loop, the iteration; null takes its latest step run
+     */
+    public function findOneByWorkflowNameRunIdAndStepName(string $workflowName, string $runId, string $stepName, ?int $iteration = null): ?WorkflowStepRun
     {
-        /** @var WorkflowStepRun|null $stepRun */
-        $stepRun = $this->createQueryBuilder('workflow_step_run')
+        $queryBuilder = $this->createQueryBuilder('workflow_step_run')
             ->innerJoin('workflow_step_run.workflowRun', 'workflow_run')
             ->addSelect('workflow_run')
             ->andWhere('workflow_run.workflowName = :workflowName')
@@ -183,7 +197,15 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
             ->andWhere('workflow_step_run.stepName = :stepName')
             ->setParameter('workflowName', $workflowName)
             ->setParameter('runId', $runId)
-            ->setParameter('stepName', $stepName)
+            ->setParameter('stepName', $stepName);
+
+        if ($iteration !== null) {
+            $queryBuilder->andWhere('workflow_step_run.iteration = :iteration')->setParameter('iteration', $iteration);
+        }
+
+        /** @var WorkflowStepRun|null $stepRun */
+        $stepRun = $queryBuilder
+            ->orderBy('workflow_step_run.id', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

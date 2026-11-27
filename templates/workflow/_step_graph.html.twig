@@ -1,0 +1,45 @@
+{% trans_default_domain 'fluxx' %}
+{#
+    One step graph: the workflow graph, or the inner graph of a loop.
+    Expects: graph (columns, rows, viewBox, edges, stepRows), arrow_id.
+#}
+<div class="workflow-step-flow-scroll">
+    <div class="workflow-step-flow" style="--workflow-graph-columns: {{ graph.columns }}; --workflow-graph-rows: {{ graph.rows }};">
+        <svg class="workflow-step-flow-lines" viewBox="{{ graph.viewBox }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+                <marker id="{{ arrow_id }}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse">
+                    <path d="M 0 0 L 10 5 L 0 10 z"></path>
+                </marker>
+            </defs>
+            {% for edge in graph.edges %}
+                <path d="{{ edge.path }}" marker-end="url(#{{ arrow_id }})"></path>
+            {% endfor %}
+        </svg>
+        {% for row in graph.stepRows %}
+            <div class="workflow-step-flow-row workflow-step-flow-row-{{ row.layout }}">
+                {% if row.isBranchSplit or row.isMerge %}
+                    <div class="workflow-step-flow-connector" style="grid-column: {{ row.connectorColumnStart }} / span {{ row.connectorColumnSpan }};"></div>
+                {% endif %}
+                {% for node in row.nodes %}
+                    {% set step = node.step %}
+                    <article{% if step.reads is not empty %} title="{{ 'workflow_show.step_reads'|trans({'%steps%': step.reads|join(', ')}) }}"{% endif %} class="step-definition-card step-definition-card-compact workflow-step-flow-card{{ row.connectsToMergeNext ? ' has-merge-next' : '' }}{{ step.loop ? ' is-loop' : '' }}{{ step.isPoll ? ' is-poll' : '' }} step-tone-{{ step.typeTone }} step-tone-surface" style="grid-column: {{ node.columnStart }} / span {{ node.columnSpan }}; grid-row: {{ node.rowStart }} / span {{ node.rowSpan }};{% if step.typeToneStyle %} {{ step.typeToneStyle }}{% endif %}">
+                        <div class="step-definition-type">
+                            <span class="step-tone-pill" title="{{ step.typeLabel|trans }}">{% if step.loop %}<span class="step-flow-glyph" aria-hidden="true">↻</span>{% elseif step.isPoll %}<span class="step-flow-glyph" aria-hidden="true">⏳</span>{% endif %}{{ step.typeLabel|trans }}</span>
+                        </div>
+                        <div class="step-definition-name step-tone-text" title="{{ step.name }}">{{ step.name }}</div>
+                        <div class="item-code" title="{{ step.code }}">{{ step.code }}</div>
+                        {% if step.loop %}
+                            <div class="step-flow-params">{{ 'workflow_show.loop_params'|trans({'%max%': step.loop.maxIterations, '%in_flight%': step.loop.maxInFlight}) }}</div>
+                        {% elseif step.isPoll %}
+                            {% set poll_values = {'%every%': (step.pollEverySeconds * 1000)|fluxx_duration, '%timeout%': (step.pollTimeoutSeconds * 1000)|fluxx_duration} %}
+                            <div class="step-flow-params" title="{{ 'workflow_show.poll_params_full'|trans(poll_values) }}">{{ 'workflow_show.poll_params'|trans(poll_values) }}</div>
+                        {% elseif step.concurrency %}
+                            {% set concurrency_key = step.concurrency == 1 ? 'workflow_show.concurrency_ordered' : 'workflow_show.concurrency' %}
+                            <div class="step-flow-params" title="{{ (concurrency_key ~ '_full')|trans({'%count%': step.concurrency}) }}">{{ concurrency_key|trans({'%count%': step.concurrency}) }}</div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+</div>

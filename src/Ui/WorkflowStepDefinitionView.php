@@ -20,7 +20,42 @@ final readonly class WorkflowStepDefinitionView
         private array $dependsOn,
         private int $level,
         private array $reads = [],
+        private ?WorkflowLoopView $loop = null,
+        private ?int $pollEverySeconds = null,
+        private ?int $pollTimeoutSeconds = null,
+        private ?int $concurrency = null,
     ) {
+    }
+
+    /**
+     * For a loop: its parameters and the graph of its inner steps.
+     */
+    public function loop(): ?WorkflowLoopView
+    {
+        return $this->loop;
+    }
+
+    public function isPoll(): bool
+    {
+        return $this->pollEverySeconds !== null;
+    }
+
+    public function pollEverySeconds(): ?int
+    {
+        return $this->pollEverySeconds;
+    }
+
+    public function pollTimeoutSeconds(): ?int
+    {
+        return $this->pollTimeoutSeconds;
+    }
+
+    /**
+     * Inside a loop: how many iterations may run this step at once.
+     */
+    public function concurrency(): ?int
+    {
+        return $this->concurrency;
     }
 
     public function type(): string

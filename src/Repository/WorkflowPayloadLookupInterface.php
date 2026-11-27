@@ -18,5 +18,5 @@ interface WorkflowPayloadLookupInterface
     /**
      * @return list<WorkflowPayload>
      */
-    public function findByWorkflowRunAndTargetStepNameOrdered(WorkflowRun $workflowRun, string $stepName): array;
+    public function findByWorkflowRunAndTargetStepNameOrdered(WorkflowRun $workflowRun, string $stepName, ?int $iteration = null): array;
 }

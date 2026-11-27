@@ -63,8 +63,21 @@ final readonly class StepRunDetailView
         private array $outputPayloads,
         private array $checks = [],
         private bool $checkReportUnreadable = false,
+        private ?int $iteration = null,
+        private ?string $loopCode = null,
+        private ?array $loopCursor = null,
+        private int $pollAttempts = 0,
+        private ?string $pollMessage = null,
     ) {
     }
+
+    /** Inside a loop: the batch this step run belongs to. */
+    public function iteration(): ?int { return $this->iteration; }
+    public function loopCode(): ?string { return $this->loopCode; }
+    /** For the driver of a loop: the cursor it received, as JSON. */
+    public function loopCursorJson(): ?string { return $this->loopCursor === null ? null : (json_encode($this->loopCursor, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: null); }
+    public function pollAttempts(): int { return $this->pollAttempts; }
+    public function pollMessage(): ?string { return $this->pollMessage; }
 
     public function workflowCode(): string { return $this->workflowCode; }
     public function workflowName(): string { return $this->workflowName; }

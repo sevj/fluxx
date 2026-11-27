@@ -6,6 +6,8 @@ namespace Fluxx\Ui;
 
 use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepType;
+use Fluxx\Entity\WorkflowLoopRun;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\StepType\StepTypeRegistry;
@@ -19,6 +21,15 @@ final readonly class ActiveRunsViewFactory
     private const IN_PROGRESS_STEP_STATUSES = [
         WorkflowStepRunStatus::Running,
         WorkflowStepRunStatus::Relaunched,
+        WorkflowStepRunStatus::Waiting,
+    ];
+
+    /** An inner step of a loop holds a batch in these statuses. */
+    private const BUSY_INNER_STATUSES = [
+        WorkflowStepRunStatus::Pending,
+        WorkflowStepRunStatus::Running,
+        WorkflowStepRunStatus::Retrying,
+        WorkflowStepRunStatus::Waiting,
     ];
 
     public function __construct(
@@ -29,6 +40,7 @@ final readonly class ActiveRunsViewFactory
 
     /**
      * @param array<string, StepProgress> $stepProgress live progress indexed by step code
+     * @param array<string, WorkflowLoopRun> $loopRuns loop runs of the run, by loop code
      */
     public function row(
         WorkflowRun $run,
@@ -38,14 +50,17 @@ final readonly class ActiveRunsViewFactory
         int $staleSeconds,
         DateTimeImmutable $now,
         array $stepProgress = [],
+        array $loopRuns = [],
     ): ActiveRunRowView {
         $definition = $this->registry->has($run->workflowName())
             ? $this->registry->get($run->workflowName())->definition()
             : null;
-        $latestByStepName = $this->indexLatestByStepName($stepRuns);
+        // Inner steps of loops are shown within their loop: the run progresses step by step of its own graph.
+        $innerStepRuns = array_values(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() !== null));
+        $latestByStepName = $this->indexLatestByStepName(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() === null));
         $totalSteps = max(count($definition?->steps() ?? []), count($latestByStepName));
 
-        $completedSteps = 0;
+        $completedSteps = 0.0;
         $failedSteps = 0;
         $currentSteps = [];
 
@@ -63,13 +78,19 @@ final readonly class ActiveRunsViewFactory
             }
 
             if (in_array($status, self::IN_PROGRESS_STEP_STATUSES, true) && $stepRun->finishedAt() === null) {
-                $currentSteps[] = $this->stepView($stepRun, $definition, $now, $stepProgress[$stepRun->stepName()] ?? null);
+                $loop = $definition !== null && $stepRun->stepType() === WorkflowStepType::Loop->value
+                    ? $this->loopView($definition, $stepRun->stepName(), $innerStepRuns, $loopRuns[$stepRun->stepName()] ?? null)
+                    : null;
+                // A running loop counts for the share of its batches already done.
+                $completedSteps += $loop?->percent() !== null ? $loop->percent() / 100 : 0.0;
+                $currentSteps[] = $this->stepView($stepRun, $definition, $now, $stepProgress[$stepRun->stepName()] ?? null, $loop);
             }
         }
 
         $progressPercent = $totalSteps > 0
             ? min(100.0, round(($completedSteps / $totalSteps) * 100.0, 1))
             : 0.0;
+        $completedSteps = (int) floor($completedSteps);
 
         $isOrphaned = !$hasLiveWorker
             && $this->resolveLastActivityAt($run, $stepRuns) < $now->modify(sprintf('-%d seconds', max($staleSeconds, 1)));
@@ -139,11 +160,78 @@ final readonly class ActiveRunsViewFactory
         return $latest;
     }
 
+    /**
+     * @param list<WorkflowStepRun> $innerStepRuns
+     */
+    private function loopView(WorkflowDefinition $definition, string $loopCode, array $innerStepRuns, ?WorkflowLoopRun $loopRun): ?ActiveRunLoopView
+    {
+        $innerSteps = $definition->step($loopCode)->loopConfiguration()?->steps() ?? [];
+
+        if ($innerSteps === []) {
+            return null;
+        }
+
+        $terminalCode = $definition->loopTerminal($loopCode)->code();
+        $latest = [];
+
+        foreach ($innerStepRuns as $stepRun) {
+            $latest[$stepRun->stepName()][(int) $stepRun->iteration()] = $stepRun;
+        }
+
+        $completed = count(array_filter($latest[$terminalCode] ?? [], static fn (WorkflowStepRun $stepRun): bool => $stepRun->status()->isCompleted()));
+        $inFlight = [];
+
+        foreach ($innerSteps as $innerStep) {
+            $busy = array_keys(array_filter(
+                $latest[$innerStep->code()] ?? [],
+                static fn (WorkflowStepRun $stepRun): bool => in_array($stepRun->status(), self::BUSY_INNER_STATUSES, true),
+            ));
+
+            if ($busy !== []) {
+                sort($busy);
+                $inFlight[] = ['code' => $innerStep->code(), 'name' => $innerStep->name(), 'iterations' => self::ranges($busy)];
+            }
+        }
+
+        $opened = max([0, ...array_map(static fn (array $byIteration): int => max(array_keys($byIteration)), $latest)]);
+
+        return new ActiveRunLoopView(
+            completedIterations: $loopRun?->completedCount() ?? $completed,
+            totalIterations: $loopRun?->totalHint(),
+            openedIterations: $loopRun?->openedCount() ?? $opened,
+            inFlight: $inFlight,
+            failedIteration: $loopRun?->failedIteration(),
+        );
+    }
+
+    /**
+     * @param list<int> $iterations sorted
+     */
+    private static function ranges(array $iterations): string
+    {
+        $ranges = [];
+        $start = $previous = array_shift($iterations);
+
+        foreach ([...$iterations, null] as $iteration) {
+            if ($iteration === $previous + 1) {
+                $previous = $iteration;
+
+                continue;
+            }
+
+            $ranges[] = $start === $previous ? (string) $start : sprintf('%d–%d', $start, $previous);
+            $start = $previous = $iteration;
+        }
+
+        return implode(', ', $ranges);
+    }
+
     private function stepView(
         WorkflowStepRun $stepRun,
         WorkflowDefinition|null $definition,
         DateTimeImmutable $now,
         ?StepProgress $progress,
+        ?ActiveRunLoopView $loop = null,
     ): ActiveRunStepView {
         $startedAt = $stepRun->startedAt();
 
@@ -158,6 +246,10 @@ final readonly class ActiveRunsViewFactory
                 ? $this->formatDuration($this->elapsedMs($startedAt, $now))
                 : null,
             progress: $progress,
+            loop: $loop,
+            pollAttempts: $stepRun->pollAttempts(),
+            nextAttemptAt: $stepRun->status() === WorkflowStepRunStatus::Waiting ? $stepRun->nextRetryAt() : null,
+            pollMessage: $stepRun->status() === WorkflowStepRunStatus::Waiting ? $stepRun->pollMessage() : null,
         );
     }
 
@@ -168,13 +260,14 @@ final readonly class ActiveRunsViewFactory
             WorkflowStepRunStatus::Failed => 'failed',
             WorkflowStepRunStatus::Running => 'running',
             WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Relaunched => 'retrying',
+            WorkflowStepRunStatus::Waiting => 'waiting',
             default => 'pending',
         };
     }
 
     private function resolveStepName(?WorkflowDefinition $definition, string $stepCode): string
     {
-        foreach ($definition?->steps() ?? [] as $step) {
+        foreach ($definition?->allSteps() ?? [] as $step) {
             if ($step->code() === $stepCode) {
                 return $step->name();
             }

@@ -6,6 +6,7 @@ namespace Fluxx\Controller;
 
 use Fluxx\Http\InternalRedirectTarget;
 use Fluxx\Operations\DeadConsumerPurger;
+use Fluxx\Operations\LostStepRedispatcher;
 use Fluxx\Operations\OrphanRunFinisher;
 use Fluxx\Operations\PendingMessageReclaimer;
 use Fluxx\Operations\StaleLockReleaser;
@@ -27,6 +28,7 @@ final class RuntimeSelfHealController extends AbstractController
         private readonly PendingMessageReclaimer $messageReclaimer,
         private readonly StaleLockReleaser $lockReleaser,
         private readonly OrphanRunFinisher $orphanRunFinisher,
+        private readonly LostStepRedispatcher $lostStepRedispatcher,
     ) {
     }
 
@@ -110,7 +112,18 @@ final class RuntimeSelfHealController extends AbstractController
 
     private function finishOrphanRuns(): TranslatableMessage
     {
-        $finished = $this->orphanRunFinisher->finishOrphanRuns();
+        // Lost loop steps and overdue waits are sent again first: their runs can still go on.
+        $redispatched = $this->lostStepRedispatcher->redispatch();
+        $redispatchedRunIds = array_values(array_unique(array_column($redispatched, 'runId')));
+        $finished = $this->orphanRunFinisher->finishOrphanRuns(sparedRunIds: $redispatchedRunIds);
+
+        if ($redispatched !== []) {
+            return new TranslatableMessage('flash.self_heal.steps_redispatched', [
+                '%steps%' => count($redispatched),
+                '%runs%' => count($redispatchedRunIds),
+                '%finished%' => count($finished),
+            ], 'fluxx');
+        }
 
         if ($finished === []) {
             return new TranslatableMessage('flash.self_heal.no_orphan_run', domain: 'fluxx');

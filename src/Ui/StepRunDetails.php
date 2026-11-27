@@ -26,12 +26,15 @@ final readonly class StepRunDetails
     ) {
     }
 
-    public function forWorkflowRunAndStepCode(string $workflowCode, string $runId, string $stepCode): StepRunDetailView
+    /**
+     * @param int|null $iteration for an inner step of a loop, the batch to show; its latest one by default
+     */
+    public function forWorkflowRunAndStepCode(string $workflowCode, string $runId, string $stepCode, ?int $iteration = null): StepRunDetailView
     {
         $workflow = $this->registry->get($workflowCode);
         $definition = $workflow->definition();
         $stepDefinition = $this->resolveStep($workflowCode, $stepCode);
-        $stepRun = $this->workflowStepRunRepository->findOneByWorkflowNameRunIdAndStepName($workflowCode, $runId, $stepCode);
+        $stepRun = $this->workflowStepRunRepository->findOneByWorkflowNameRunIdAndStepName($workflowCode, $runId, $stepCode, $iteration);
 
         if ($stepRun === null) {
             throw new InvalidArgumentException(sprintf(
@@ -46,6 +49,7 @@ final readonly class StepRunDetails
             $this->workflowPayloadRepository->findByWorkflowRunAndTargetStepNameOrdered(
                 $stepRun->workflowRun(),
                 $stepCode,
+                $stepRun->iteration(),
             ),
         );
 
@@ -101,7 +105,21 @@ final readonly class StepRunDetails
             outputPayloads: $outputPayloads,
             checks: $checks ?? [],
             checkReportUnreadable: $checks === null,
+            iteration: $stepRun->iteration(),
+            loopCode: self::loopCodeOf($definition, $stepCode),
+            loopCursor: $stepRun->loopCursor(),
+            pollAttempts: $stepRun->pollAttempts(),
+            pollMessage: $stepRun->pollMessage(),
         );
+    }
+
+    private static function loopCodeOf(\Fluxx\Workflow\WorkflowDefinition $definition, string $stepCode): ?string
+    {
+        try {
+            return $definition->loopOf($stepCode)?->code();
+        } catch (InvalidArgumentException) {
+            return null;
+        }
     }
 
     /**
@@ -111,7 +129,7 @@ final readonly class StepRunDetails
     {
         $definition = $this->registry->get($workflowCode)->definition();
 
-        foreach ($definition->steps() as $step) {
+        foreach ($definition->allSteps() as $step) {
             if ($step->code() === $stepCode) {
                 $type = $this->stepTypeRegistry->get($step->type());
 

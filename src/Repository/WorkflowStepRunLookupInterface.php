@@ -23,13 +23,16 @@ interface WorkflowStepRunLookupInterface
      */
     public function lockRunAndFindStepRunsOrdered(WorkflowRun $workflowRun): array;
 
-    public function findLatestByWorkflowRunAndStepName(WorkflowRun $workflowRun, string $stepName): ?WorkflowStepRun;
+    /**
+     * @param int|null $iteration for an inner step of a loop, the iteration; null matches any step run
+     */
+    public function findLatestByWorkflowRunAndStepName(WorkflowRun $workflowRun, string $stepName, ?int $iteration = null): ?WorkflowStepRun;
 
     /**
      * @param list<string> $stepNames
      * @return array<string, WorkflowStepRun>
      */
-    public function findCompletedByWorkflowRunAndStepNames(WorkflowRun $workflowRun, array $stepNames): array;
+    public function findCompletedByWorkflowRunAndStepNames(WorkflowRun $workflowRun, array $stepNames, ?int $iteration = null): array;
 
     public function findLatestCompletedByWorkflowNameAndStepNameAndIdempotenceKey(
         string $workflowName,

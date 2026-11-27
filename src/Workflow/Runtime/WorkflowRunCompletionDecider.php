@@ -105,7 +105,7 @@ final class WorkflowRunCompletionDecider
             return $this->stepStates[$stepCode] = 'failed';
         }
 
-        if ($status === WorkflowStepRunStatus::Running) {
+        if ($status === WorkflowStepRunStatus::Running || $status === WorkflowStepRunStatus::Waiting) {
             return $this->stepStates[$stepCode] = 'running';
         }
 

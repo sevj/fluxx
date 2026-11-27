@@ -22,7 +22,16 @@ final readonly class RunTimelineStepView
         private ?float $widthPercent,
         private bool $isRunning,
         private int $level = 0,
+        private ?RunTimelineLoopView $loop = null,
     ) {
+    }
+
+    /**
+     * For a loop: its iterations, lane by lane.
+     */
+    public function loop(): ?RunTimelineLoopView
+    {
+        return $this->loop;
     }
 
     /**

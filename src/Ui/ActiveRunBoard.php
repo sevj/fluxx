@@ -7,6 +7,7 @@ namespace Fluxx\Ui;
 use DateTimeImmutable;
 use Fluxx\Entity\RuntimeWorkerState;
 use Fluxx\Repository\RuntimeWorkerStateRepository;
+use Fluxx\Repository\WorkflowLoopRunRepository;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Repository\WorkflowStepRunRepository;
 use Fluxx\Settings\RuntimeSettingsManager;
@@ -22,6 +23,7 @@ final readonly class ActiveRunBoard
     public function __construct(
         private WorkflowRunRepository $workflowRunRepository,
         private WorkflowStepRunRepository $workflowStepRunRepository,
+        private WorkflowLoopRunRepository $workflowLoopRunRepository,
         private RuntimeWorkerStateRepository $runtimeWorkerStateRepository,
         private RuntimeSettingsManager $runtimeSettingsManager,
         private ActiveRunsViewFactory $factory,
@@ -36,6 +38,7 @@ final readonly class ActiveRunBoard
         $now = new DateTimeImmutable();
         $runs = $this->workflowRunRepository->findStartedActiveRuns(self::MAX_ACTIVE_RUNS);
         $stepRunsByRunId = $this->workflowStepRunRepository->findByWorkflowRunsGrouped($runs);
+        $loopRunsByRunId = $this->workflowLoopRunRepository->findByWorkflowRunsGrouped($runs);
         $recentStepRuns = $this->workflowStepRunRepository->findRecentActivity(self::MAX_ACTIVITY);
         $workerStates = $this->runtimeWorkerStateRepository->findIndexedByTransportName($this->transportName);
 
@@ -56,6 +59,8 @@ final readonly class ActiveRunBoard
                 staleSeconds: $staleSeconds,
                 now: $now,
                 stepProgress: $this->stepProgressStore->forRun($run->runId()),
+                loopRuns: $loopRunsByRunId[$run->runId()] ?? [],
+                loopRuns: $loopRunsByRunId[$run->runId()] ?? [],
             );
 
             $rows[] = $row;

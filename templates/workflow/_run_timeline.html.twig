@@ -30,6 +30,9 @@
                     stepUrl: path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': step.code}),
                     barLabel: step.durationMs is not null ? step.durationMs|fluxx_duration : (step.isRunning ? 'run_show.timeline_running'|trans : ''),
                 } only %}
+                {% if step.loop %}
+                    {% include '@Fluxx/workflow/_run_timeline_loop.html.twig' with {loop_view: step.loop, run: run} only %}
+                {% endif %}
             {% endfor %}
         </div>
     {% endif %}

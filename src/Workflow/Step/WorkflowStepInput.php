@@ -16,7 +16,27 @@ final readonly class WorkflowStepInput
         private array $payloads = [],
         private array $declaredReads = [],
         private ?Closure $ancestorRecordsLoader = null,
+        private ?int $iteration = null,
+        private ?array $loopCursor = null,
     ) {
+    }
+
+    /**
+     * Inside a loop: the 1-based iteration this step runs for. Null outside loops.
+     */
+    public function iteration(): ?int
+    {
+        return $this->iteration;
+    }
+
+    /**
+     * For the driver of a loop: the cursor returned by the previous iteration, null on the first one.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function loopCursor(): ?array
+    {
+        return $this->loopCursor;
     }
 
     /**

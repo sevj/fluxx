@@ -86,6 +86,20 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
+    public function an_inner_step_of_a_loop_relaunches_its_loop_from_its_batch(): void
+    {
+        $html = $this->twig(admin: true, locale: 'fr')->render('@Fluxx/workflow/step_run_show.html.twig', [
+            'stepRun' => ['iteration' => 6, 'loopCode' => 'batches', 'loopCursorJson' => '{"offset":10000}'] + $this->stepRun('partially_failed', true),
+        ]);
+
+        self::assertStringContainsString('Lot 6 de batches', $html);
+        self::assertStringContainsString('{&quot;offset&quot;:10000}', $html);
+        self::assertStringContainsString('action="fluxx_workflow_step_run_relaunch?workflowCode=contacts&amp;runId=run-1&amp;stepCode=batches"', $html);
+        self::assertStringContainsString('name="iteration" value="6"', $html);
+        self::assertStringContainsString('la boucle est relancée depuis le lot 6', $html);
+    }
+
+    #[Test]
     public function a_regular_user_gets_no_action_on_a_step(): void
     {
         $twig = $this->twig(admin: false);

@@ -37,7 +37,7 @@ final readonly class WorkflowRunAbandonmentDetector
         $now = new DateTimeImmutable();
 
         foreach ($stepRuns as $stepRun) {
-            if ($stepRun->status() === WorkflowStepRunStatus::Retrying && $stepRun->nextRetryAt() !== null && $stepRun->nextRetryAt() > $now) {
+            if (in_array($stepRun->status(), [WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Waiting], true) && $stepRun->nextRetryAt() !== null && $stepRun->nextRetryAt() > $now) {
                 return false;
             }
         }

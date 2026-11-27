@@ -12,6 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\Enum\WorkflowStepDeduplicationStatus;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Workflow\Check\CheckReport;
@@ -171,9 +172,12 @@ final readonly class WorkflowStepRunStatistics
                 SUM(CASE WHEN workflow_step_run.duration_ms IS NOT NULL THEN 1 ELSE 0 END) AS duration_count,
                 MAX(workflow_step_run.duration_ms) AS max_duration_ms
              FROM fluxx_workflow_step_run workflow_step_run
-             WHERE workflow_step_run.workflow_run_id IN (:workflowRunIds)',
+             WHERE workflow_step_run.workflow_run_id IN (:workflowRunIds)
+               AND workflow_step_run.step_type <> :loopType',
             [
                 'workflowRunIds' => $workflowRunIds,
+                // A loop step run adds up its iterations, which are counted already.
+                'loopType' => WorkflowStepType::Loop->value,
             ],
             [
                 'workflowRunIds' => ArrayParameterType::INTEGER,
@@ -494,7 +498,7 @@ final readonly class WorkflowStepRunStatistics
                 INNER JOIN fluxx_workflow_run workflow_run ON workflow_run.id = workflow_step_run.workflow_run_id
                 WHERE workflow_run.created_at >= :startAt
                   {$workflowCondition}
-                GROUP BY workflow_step_run.workflow_run_id, workflow_step_run.step_name
+                GROUP BY workflow_step_run.workflow_run_id, workflow_step_run.step_name, workflow_step_run.iteration
             ) latest_step_run
         SQL;
     }

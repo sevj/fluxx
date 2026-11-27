@@ -34,6 +34,9 @@ final class WorkflowStepRelaunchController extends AbstractController
         }
 
         $reason = $request->request->get('reason');
+        // With a loop as step: the batch to resume it from.
+        $iteration = $request->request->get('iteration');
+        $fromIteration = is_numeric($iteration) && (int) $iteration > 0 ? (int) $iteration : null;
 
         try {
             $newRunId = $this->workflowRelaunchService->relaunch(
@@ -43,8 +46,11 @@ final class WorkflowStepRelaunchController extends AbstractController
                 trigger: 'ui',
                 reason: is_string($reason) && $reason !== '' ? $reason : null,
                 operatorUser: $this->getUser()?->getUserIdentifier(),
+                fromIteration: $fromIteration,
             );
-            $this->addFlash('success', new TranslatableMessage('flash.step_relaunched', ['%runId%' => $newRunId], 'fluxx'));
+            $this->addFlash('success', $fromIteration === null
+                ? new TranslatableMessage('flash.step_relaunched', ['%runId%' => $newRunId], 'fluxx')
+                : new TranslatableMessage('flash.loop_relaunched', ['%runId%' => $newRunId, '%iteration%' => $fromIteration], 'fluxx'));
         } catch (WorkflowExecutionLockConflict $exception) {
             $this->addFlash('error', new TranslatableMessage('flash.workflow_locked', [
                 '%workflow%' => $exception->workflowCode(),

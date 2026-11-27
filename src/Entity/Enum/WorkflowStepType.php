@@ -13,4 +13,6 @@ enum WorkflowStepType: string
     case Linker = 'linker';
     case Join = 'join';
     case Check = 'check';
+    case Loop = 'loop';
+    case Poll = 'poll';
 }

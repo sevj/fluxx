@@ -166,6 +166,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 WorkflowRunStatus::Pending,
                 WorkflowRunStatus::Relaunched,
                 WorkflowRunStatus::Retrying,
+                WorkflowRunStatus::Waiting,
                 WorkflowRunStatus::Running,
             ])
             ->orderBy('workflow_run.id', SortDirection::Ascending)
@@ -185,6 +186,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 WorkflowRunStatus::Pending,
                 WorkflowRunStatus::Relaunched,
                 WorkflowRunStatus::Retrying,
+                WorkflowRunStatus::Waiting,
                 WorkflowRunStatus::Running,
             ])
             ->orderBy('workflow_run.createdAt', SortDirection::Ascending)
@@ -207,6 +209,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->andWhere('workflow_run.status IN (:statuses)')
             ->setParameter('statuses', [
                 WorkflowRunStatus::Retrying,
+                WorkflowRunStatus::Waiting,
                 WorkflowRunStatus::Running,
             ])
             ->orderBy('workflow_run.createdAt', SortDirection::Ascending)

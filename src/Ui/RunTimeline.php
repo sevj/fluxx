@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Fluxx\Ui;
 
 use Fluxx\Entity\Enum\WorkflowRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\StepType\StepTypeRegistry;
@@ -42,6 +44,10 @@ final readonly class RunTimeline
         $windowEnd = $isTerminal ? ($run->finishedAt() ?? $now) : $now;
         $isLive = !$isTerminal;
 
+        // One row per step of the workflow graph: the iterations of a loop are drawn within its row.
+        $innerStepRuns = array_values(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() !== null));
+        $stepRuns = array_values(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() === null));
+
         $indexed = $this->indexStepRuns($stepRuns);
         $widthMs = $this->resolveWidthMs($indexed, $isTerminal, $now);
         $dependencies = $this->resolveDependencies($indexed, $definition);
@@ -72,6 +78,14 @@ final readonly class RunTimeline
             $end = ($startOffsetMs[$code] ?? 0) + $width;
             if ($end > $totalMs) {
                 $totalMs = $end;
+            }
+        }
+
+        foreach ($innerStepRuns as $innerStepRun) {
+            $innerWidth = $this->widthOf($innerStepRun, $isTerminal, $now);
+
+            if ($innerStepRun->startedAt() !== null && $innerWidth !== null) {
+                $totalMs = max($totalMs, $this->dateDiffMs($innerStepRun->startedAt(), $origin) + $innerWidth);
             }
         }
 
@@ -117,6 +131,9 @@ final readonly class RunTimeline
                 widthPercent: $widthPercent,
                 isRunning: $isRunning,
                 level: $levels[$code] ?? 0,
+                loop: $definition !== null && $stepRun->stepType() === WorkflowStepType::Loop->value
+                    ? $this->loopView($definition, $code, $innerStepRuns, $origin, $totalMs, $isTerminal, $now)
+                    : null,
             );
         }
 
@@ -305,13 +322,141 @@ final readonly class RunTimeline
             return $stepCode;
         }
 
-        foreach ($definition->steps() as $step) {
+        foreach ($definition->allSteps() as $step) {
             if ($step->code() === $stepCode) {
                 return $step->name();
             }
         }
 
         return $stepCode;
+    }
+
+    private function widthOf(WorkflowStepRun $stepRun, bool $isTerminal, \DateTimeImmutable $now): ?int
+    {
+        return $this->resolveWidthMs([$stepRun->stepName() => $stepRun], $isTerminal, $now)[$stepRun->stepName()];
+    }
+
+    /**
+     * Lanes of a loop on the run's time axis, and its iterations folded for reading: completed ones become ranges,
+     * while failed, running and the latest ones stay on their own.
+     *
+     * @param list<WorkflowStepRun> $innerStepRuns
+     */
+    private function loopView(
+        WorkflowDefinition $definition,
+        string $loopCode,
+        array $innerStepRuns,
+        \DateTimeImmutable $origin,
+        int $totalMs,
+        bool $isTerminal,
+        \DateTimeImmutable $now,
+    ): ?RunTimelineLoopView {
+        $innerSteps = $definition->step($loopCode)->loopConfiguration()?->steps() ?? [];
+
+        if ($innerSteps === []) {
+            return null;
+        }
+
+        $latest = [];
+
+        foreach ($innerStepRuns as $stepRun) {
+            $latest[(int) $stepRun->iteration()][$stepRun->stepName()] = $stepRun;
+        }
+
+        ksort($latest);
+        $lanes = [];
+
+        foreach ($innerSteps as $innerStep) {
+            $type = $this->stepTypeRegistry->get($innerStep->type());
+            $segments = [];
+
+            foreach ($latest as $iteration => $byStep) {
+                $stepRun = $byStep[$innerStep->code()] ?? null;
+                $width = $stepRun === null ? null : $this->widthOf($stepRun, $isTerminal, $now);
+
+                if ($stepRun?->startedAt() === null || $width === null || ($stepRun->metadata()['relaunch']['status'] ?? null) === 'preserved') {
+                    continue;
+                }
+
+                $left = max(0.0, min(100.0, $this->dateDiffMs($stepRun->startedAt(), $origin) / $totalMs * 100.0));
+                $segments[] = [
+                    'iteration' => $iteration,
+                    'status' => $stepRun->status()->value,
+                    'leftPercent' => $left,
+                    'widthPercent' => max(0.4, min(100.0 - $left, $width / $totalMs * 100.0)),
+                    'durationMs' => $stepRun->durationMs(),
+                ];
+            }
+
+            $lanes[] = [
+                'code' => $innerStep->code(),
+                'name' => $innerStep->name(),
+                'typeTone' => $type->toneClass(),
+                'typeToneStyle' => $type->toneStyle(),
+                'segments' => $segments,
+            ];
+        }
+
+        $terminalCode = $definition->loopTerminal($loopCode)->code();
+        $states = [];
+
+        foreach ($latest as $iteration => $byStep) {
+            $statuses = array_map(static fn (WorkflowStepRun $stepRun): WorkflowStepRunStatus => $stepRun->status(), $byStep);
+            $failed = array_filter($byStep, static fn (WorkflowStepRun $stepRun): bool => in_array($stepRun->status(), [WorkflowStepRunStatus::Failed, WorkflowStepRunStatus::Cancelled], true));
+            $states[$iteration] = [
+                'status' => match (true) {
+                    $failed !== [] => 'failed',
+                    ($byStep[$terminalCode] ?? null)?->status()->isCompleted() === true => 'completed',
+                    $isTerminal => 'cancelled',
+                    in_array(WorkflowStepRunStatus::Waiting, $statuses, true) => 'waiting',
+                    default => 'running',
+                },
+                'preserved' => array_filter($byStep, static fn (WorkflowStepRun $stepRun): bool => ($stepRun->metadata()['relaunch']['status'] ?? null) !== 'preserved') === [],
+                'steps' => array_values(array_map(
+                    static fn (WorkflowStepRun $stepRun): array => ['code' => $stepRun->stepName(), 'status' => $stepRun->status()->value],
+                    $byStep,
+                )),
+                'error' => $failed === [] ? null : array_values($failed)[0]->errorMessage(),
+            ];
+        }
+
+        return new RunTimelineLoopView(
+            loopCode: $loopCode,
+            lanes: $lanes,
+            iterations: self::foldIterations($states),
+            completedCount: count(array_filter($states, static fn (array $state): bool => $state['status'] === 'completed')),
+            openedCount: $latest === [] ? 0 : (int) array_key_last($latest),
+            totalHint: null,
+            failedIteration: array_key_first(array_filter($states, static fn (array $state): bool => $state['status'] === 'failed')),
+        );
+    }
+
+    /**
+     * Consecutive completed iterations with the same origin (run or preserved) become one range, except the three latest.
+     *
+     * @param array<int, array{status: string, preserved: bool, steps: list<array{code: string, status: string}>, error: ?string}> $states
+     * @return list<array{from: int, to: int, status: string, preserved: bool, steps: list<array{code: string, status: string}>, error: ?string}>
+     */
+    private static function foldIterations(array $states): array
+    {
+        $keepFrom = max(1, (int) array_key_last($states ?: [0 => null]) - 2);
+        $folded = [];
+
+        foreach ($states as $iteration => $state) {
+            $previous = $folded === [] ? null : $folded[array_key_last($folded)];
+            $foldable = $state['status'] === 'completed' && $iteration < $keepFrom;
+
+            if ($foldable && $previous !== null && $previous['status'] === 'completed' && $previous['preserved'] === $state['preserved'] && $previous['to'] === $iteration - 1 && $previous['to'] < $keepFrom) {
+                $folded[array_key_last($folded)]['to'] = $iteration;
+                $folded[array_key_last($folded)]['steps'] = [];
+
+                continue;
+            }
+
+            $folded[] = ['from' => $iteration, 'to' => $iteration] + $state;
+        }
+
+        return $folded;
     }
 
     private function dateDiffMs(\DateTimeImmutable $end, \DateTimeImmutable $start): int

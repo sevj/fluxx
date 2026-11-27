@@ -79,12 +79,23 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
     public function findByWorkflowRunAndTargetStepNameOrdered(
         WorkflowRun $workflowRun,
         string $targetStepName,
+        ?int $iteration = null,
     ): array {
-        return $this->createQueryBuilder('workflow_payload')
+        $queryBuilder = $this->createQueryBuilder('workflow_payload')
             ->andWhere('workflow_payload.workflowRun = :workflowRun')
             ->andWhere('workflow_payload.targetStepName = :targetStepName')
             ->setParameter('workflowRun', $workflowRun)
-            ->setParameter('targetStepName', $targetStepName)
+            ->setParameter('targetStepName', $targetStepName);
+
+        // Inside a loop, a payload belongs to the iteration of the step run that produced it.
+        if ($iteration !== null) {
+            $queryBuilder
+                ->innerJoin('workflow_payload.sourceStepRun', 'source_step_run')
+                ->andWhere('source_step_run.iteration = :iteration')
+                ->setParameter('iteration', $iteration);
+        }
+
+        return $queryBuilder
             ->orderBy('workflow_payload.sequence', SortDirection::Ascending)
             ->addOrderBy('workflow_payload.id', SortDirection::Ascending)
             ->getQuery()

@@ -9,6 +9,7 @@ enum WorkflowRunStatus: string
     case Pending = 'pending';
     case Relaunched = 'relaunched';
     case Retrying = 'retrying';
+    case Waiting = 'waiting';
     case Running = 'running';
     case Cancelled = 'cancelled';
     case Completed = 'completed';
@@ -31,7 +32,7 @@ enum WorkflowRunStatus: string
 
     public function isActive(): bool
     {
-        return in_array($this, [self::Pending, self::Relaunched, self::Retrying, self::Running], true);
+        return in_array($this, [self::Pending, self::Relaunched, self::Retrying, self::Waiting, self::Running], true);
     }
 
     /**

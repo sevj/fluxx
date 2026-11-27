@@ -18,6 +18,8 @@ final class BuiltinStepTypeProvider implements StepTypeProviderInterface
             new StepTypeDefinition(WorkflowStepType::Linker, 'step_type.linker', 'linker'),
             new StepTypeDefinition(WorkflowStepType::Join, 'step_type.join', 'join'),
             new StepTypeDefinition(WorkflowStepType::Check, 'step_type.check', 'check'),
+            new StepTypeDefinition(WorkflowStepType::Loop, 'step_type.loop', 'loop'),
+            new StepTypeDefinition(WorkflowStepType::Poll, 'step_type.poll', 'poll'),
         ];
     }
 }

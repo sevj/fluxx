@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Fluxx\Workflow\Cancellation;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Fluxx\Entity\Enum\WorkflowLoopRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
+use Fluxx\Entity\WorkflowLoopRun;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Repository\WorkflowStepRunRepository;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManager;
@@ -36,11 +38,7 @@ final readonly class WorkflowCancellationService
         // Same lock as the runtime's finalization, taken first: a cancel landing while a worker finalizes
         // the run waits for it instead of deadlocking on the execution lock row.
         return $this->entityManager->wrapInTransaction(function () use ($workflowRun, $trigger, $reason, $operatorUser): bool {
-            $latestStepRuns = [];
-
-            foreach ($this->workflowStepRunRepository->lockRunAndFindStepRunsOrdered($workflowRun) as $stepRun) {
-                $latestStepRuns[$stepRun->stepName()] = $stepRun;
-            }
+            $stepRuns = $this->workflowStepRunRepository->lockRunAndFindStepRunsOrdered($workflowRun);
 
             $this->entityManager->refresh($workflowRun);
 
@@ -59,14 +57,31 @@ final readonly class WorkflowCancellationService
             $workflowRun->replaceMetadata($metadata);
             $workflowRun->markCancelled();
 
-            foreach ($latestStepRuns as $stepRun) {
+            // Every step run, not only the latest of each step: inner steps of a loop have one per iteration.
+            foreach ($stepRuns as $stepRun) {
                 if (in_array($stepRun->status(), [
                     WorkflowStepRunStatus::Pending,
                     WorkflowStepRunStatus::Relaunched,
                     WorkflowStepRunStatus::Retrying,
+                    WorkflowStepRunStatus::Waiting,
                 ], true)) {
                     $stepRun->markCancelled();
                 }
+            }
+
+            /** @var list<WorkflowLoopRun> $runningLoops */
+            $runningLoops = $this->entityManager->createQueryBuilder()
+                ->select('loop_run')
+                ->from(WorkflowLoopRun::class, 'loop_run')
+                ->where('loop_run.workflowRun = :workflowRun')
+                ->andWhere('loop_run.status = :running')
+                ->setParameter('workflowRun', $workflowRun)
+                ->setParameter('running', WorkflowLoopRunStatus::Running)
+                ->getQuery()
+                ->getResult();
+
+            foreach ($runningLoops as $loopRun) {
+                $loopRun->finish(WorkflowLoopRunStatus::Cancelled);
             }
 
             $this->workflowExecutionLockManager->releaseForRun($workflowRun, 'cancelled');

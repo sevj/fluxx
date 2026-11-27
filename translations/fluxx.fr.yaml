@@ -141,6 +141,19 @@ workflow_show:
     lock_scope: Portée du verrou
     step_idempotent: Idempotent
     step_reads: 'Lit aussi : %steps%'
+    loop_params: 'max %max% · %in_flight% en vol'
+    poll_params: '%every% · max %timeout%'
+    poll_params_full: 'Interrogé toutes les %every%, pendant %timeout% au plus'
+    concurrency: '%count% à la fois'
+    concurrency_full: 'Au plus %count% lots exécutent cette étape en même temps'
+    concurrency_ordered: 'ordonné, 1 à la fois'
+    concurrency_ordered_full: 'Un lot à la fois, dans l''ordre des lots'
+    loop_frame: 'Étapes internes de %name%'
+    loop_max_iterations: 'max %count% itérations'
+    loop_in_flight: '%count% lots en vol'
+    loop_sequential: 'un lot après l''autre'
+    loop_pruned: 'payloads purgés par lot'
+    loop_repeat: 'Recommence avec le lot suivant jusqu''à ce que sa première étape renvoie « terminé »'
     step_deduplicated: 'Dédupliquée depuis %runId%'
     step_tooltip_status: 'Statut : %status%'
     step_tooltip_counts: '%processed% traités · %success% succès · %errors% erreurs'
@@ -299,6 +312,14 @@ runs_active:
     feed_completed: Terminée
     feed_failed: Échec
     feed_retrying: Nouvel essai
+    feed_waiting: Attente prévue
+    loop_position: 'lot %current%'
+    loop_position_total: 'lot %current%/%total%'
+    loop_done: '%count% terminé(s)'
+    loop_in_flight_help: 'Étapes internes occupées en ce moment, avec les lots qu''elles traitent'
+    loop_failed: 'lot %iteration% en échec : plus aucun lot ne s''ouvre'
+    poll_attempts: '%count% essais'
+    poll_next: 'prochain à %time%'
     orphaned: Orphelin
     orphaned_help: "Aucune activité dans la fenêtre de staleness : aucun worker ne traite ce run et il ne peut plus progresser. Il sera clôturé automatiquement, ou via l'auto-réparation pour agir immédiatement."
 
@@ -364,6 +385,12 @@ run_show:
     timeline_now: maintenant
     timeline_running: en cours
     timeline_not_started: non démarrée
+    loop_segment: 'Lot %iteration% · %step% · %status%'
+    loop_iterations: '%completed% lots terminés sur %opened%'
+    loop_failed_at: 'lot %iteration% en échec'
+    loop_batch: 'Lot %iteration%'
+    loop_batches: 'Lots %from% à %to%'
+    loop_relaunch_from: 'Relancer depuis le lot %iteration%'
     timeline_empty: Aucune étape n'a encore démarré.
     steps_empty: Aucune étape n'a été enregistrée pour cette exécution.
     position: '#'
@@ -499,6 +526,7 @@ workflow_status:
     pending: En attente
     relaunched: Relancée
     retrying: En réessai
+    waiting: Attente prévue
     running: En cours
     cancelled: Annulée
     completed: Terminée
@@ -531,6 +559,8 @@ step_type:
     linker: Association
     join: Jonction
     check: Contrôle
+    loop: Boucle
+    poll: Attente
 
 step_run_show:
     title: Détail de l'étape
@@ -604,6 +634,10 @@ step_run_show:
     payload_table_target_steps: Envoyé à
     payload_shared_badge: partagé
     retry_step: Réessayer depuis cette étape
+    loop_batch: 'Lot %iteration% de %loop%'
+    loop_cursor: 'Curseur reçu :'
+    poll_attempts: '%count% réponses « pas encore »'
+    loop_relaunch_help: 'Cette étape tourne dans la boucle %loop% : la boucle est relancée depuis le lot %iteration%, les lots précédents sont conservés.'
     manual_title: Opérations manuelles
     manual_subtitle: Confirmez explicitement la relance avant de réinitialiser l'exécution en aval de cette étape.
     reason_label: Motif de l'opérateur
@@ -798,6 +832,7 @@ flash:
     configuration_saved: Configuration enregistrée.
     run_relaunched: 'Exécution relancée. Identifiant de la nouvelle exécution : %runId%'
     step_relaunched: 'Étape relancée. Identifiant de la nouvelle exécution : %runId%'
+    loop_relaunched: 'Boucle relancée depuis le lot %iteration%. Identifiant de la nouvelle exécution : %runId%'
     run_cancelled: 'Exécution %runId% annulée.'
     run_not_cancellable: 'L''exécution %runId% ne peut pas être annulée dans son état actuel.'
     run_still_active: 'L''exécution %runId% est encore en cours. Utilisez la CLI avec --force si le worker d''origine est définitivement bloqué.'
@@ -813,6 +848,7 @@ flash:
         locks_released: 'Verrous périmés libérés : %released%.'
         no_orphan_run: Aucune exécution orpheline trouvée.
         orphan_runs_finished: 'Exécutions orphelines finalisées en échec : %finished%.'
+        steps_redispatched: 'Étapes de lots perdues et attentes en retard renvoyées : %steps% dans %runs% exécution(s). Exécutions orphelines finalisées en échec : %finished%.'
 
 email_recap:
     subject: 'Récapitulatif quotidien des workflows %date%'

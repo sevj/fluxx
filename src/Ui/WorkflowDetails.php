@@ -227,18 +227,21 @@ final readonly class WorkflowDetails
     }
 
     /**
+     * @param list<\Fluxx\Workflow\WorkflowStepDefinition>|null $steps steps of one graph; the workflow graph by default
      * @return list<WorkflowStepDefinitionView>
      */
-    private function buildStepDefinitionViews(WorkflowDefinition $definition): array
+    private function buildStepDefinitionViews(WorkflowDefinition $definition, ?array $steps = null): array
     {
+        $steps ??= $definition->steps();
         $levels = [];
 
-        foreach ($definition->steps() as $step) {
+        // Levels are computed within one graph: the workflow graph, or the inner graph of a loop.
+        foreach ($steps as $step) {
             $levels[$step->code()] = $this->resolveStepLevel($definition, $step->code(), $levels);
         }
 
         return array_map(
-            function (\Fluxx\Workflow\WorkflowStepDefinition $step) use ($levels): WorkflowStepDefinitionView {
+            function (\Fluxx\Workflow\WorkflowStepDefinition $step) use ($definition, $levels): WorkflowStepDefinitionView {
                 $type = $this->stepTypeRegistry->get($step->type());
 
                 return new WorkflowStepDefinitionView(
@@ -251,9 +254,31 @@ final readonly class WorkflowDetails
                     $step->dependsOn(),
                     $levels[$step->code()],
                     $step->reads(),
+                    loop: $step->isLoop() ? $this->buildLoopView($definition, $step) : null,
+                    pollEverySeconds: $step->pollConfiguration()?->everySeconds(),
+                    pollTimeoutSeconds: $step->pollConfiguration()?->timeoutSeconds(),
+                    concurrency: $step->concurrency(),
                 );
             },
-            $definition->steps(),
+            $steps,
+        );
+    }
+
+    private function buildLoopView(WorkflowDefinition $definition, \Fluxx\Workflow\WorkflowStepDefinition $loop): WorkflowLoopView
+    {
+        $configuration = $loop->loopConfiguration() ?? throw new \LogicException(sprintf('Step "%s" is not a loop.', $loop->code()));
+        $graph = $this->buildGraphRows($this->buildStepDefinitionViews($definition, $configuration->steps()));
+
+        return new WorkflowLoopView(
+            code: $loop->code(),
+            name: $loop->name(),
+            maxIterations: $configuration->maxIterations(),
+            maxInFlight: $configuration->maxInFlight(),
+            pruneCompletedIterations: $configuration->pruneCompletedIterations(),
+            stepRows: $graph['rows'],
+            graphEdges: $graph['edges'],
+            graphColumnCount: $graph['columnCount'],
+            graphRowCount: $graph['rowCount'],
         );
     }
 

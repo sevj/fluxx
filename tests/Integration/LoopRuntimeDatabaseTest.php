@@ -1,0 +1,701 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Fluxx\Tests\Integration;
+
+use Closure;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Tools\DsnParser;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\Mapping\UnderscoreNamingStrategy;
+use Doctrine\ORM\ORMSetup;
+use Doctrine\ORM\Repository\RepositoryFactory;
+use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
+use Fluxx\Entity\Enum\WorkflowLoopRunStatus;
+use Fluxx\Entity\Enum\WorkflowRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepType;
+use Fluxx\Entity\WorkflowLoopRun;
+use Fluxx\Entity\WorkflowPayload;
+use Fluxx\Entity\WorkflowRun;
+use Fluxx\Entity\WorkflowStepRun;
+use Fluxx\Operations\LostStepRedispatcher;
+use Fluxx\Repository\FluxxSettingLookupInterface;
+use Fluxx\Repository\RuntimeWorkerStateRepository;
+use Fluxx\Repository\WorkflowPayloadRepository;
+use Fluxx\Repository\WorkflowRunRepository;
+use Fluxx\Repository\WorkflowStepRunRepository;
+use Fluxx\Settings\RuntimeSettingsManager;
+use Fluxx\Workflow\Context\WorkflowContext;
+use Fluxx\Workflow\Context\WorkflowContextFactory;
+use Fluxx\Workflow\Error\BusinessWorkflowException;
+use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
+use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
+use Fluxx\Workflow\Loop\LoopControl;
+use Fluxx\Workflow\Message\RunWorkflowStepMessage;
+use Fluxx\Workflow\Relaunch\WorkflowRelaunchMode;
+use Fluxx\Workflow\Relaunch\WorkflowRelaunchPlanner;
+use Fluxx\Workflow\Relaunch\WorkflowRelaunchService;
+use Fluxx\Workflow\Payload\WorkflowPayloadStore;
+use Fluxx\Workflow\Poll\PollOutcome;
+use Fluxx\Workflow\Report\RunReportBuilder;
+use Fluxx\Workflow\Report\StepReport;
+use Fluxx\Workflow\Result\WorkflowStepResult;
+use Psr\Container\ContainerInterface;
+use Fluxx\Workflow\Runtime\FluxxRuntime;
+use Fluxx\Workflow\Runtime\WorkflowCancellationSynchronizer;
+use Fluxx\Workflow\Runtime\WorkflowIdempotenceResolver;
+use Fluxx\Workflow\Runtime\WorkflowRetryScheduler;
+use Fluxx\Workflow\Runtime\WorkflowRunCompletionDecider;
+use Fluxx\Workflow\Runtime\WorkflowStepFailedException;
+use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
+use Fluxx\Workflow\Step\WorkflowStepInput;
+use Fluxx\Workflow\SynchronizationRegistry;
+use Fluxx\Workflow\WorkflowDefinition;
+use Fluxx\Workflow\WorkflowInterface;
+use Fluxx\Workflow\WorkflowStepDefinition;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * Runs loops and polling steps end to end through FluxxRuntime, with workers simulated by a queue
+ * processed in several orders. Runs against SQLite by default, FLUXX_TEST_DATABASE_URL otherwise.
+ */
+final class LoopRuntimeDatabaseTest extends TestCase
+{
+    private ?string $url = null;
+    private Connection $connection;
+    private EntityManager $entityManager;
+    private SchemaTool $schemaTool;
+
+    /** @var list<\Doctrine\ORM\Mapping\ClassMetadata<object>> */
+    private array $metadata;
+
+    /** @var list<string> */
+    private array $written = [];
+
+    private ?int $failOnPage = null;
+
+    protected function setUp(): void
+    {
+        $this->url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
+
+        if ($this->url === null && !extension_loaded('pdo_sqlite')) {
+            self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
+        }
+
+        $this->connection = DriverManager::getConnection(
+            $this->url !== null
+                ? (new DsnParser(['postgresql' => 'pdo_pgsql']))->parse($this->url)
+                : ['driver' => 'pdo_sqlite', 'memory' => true],
+        );
+
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration->enableNativeLazyObjects(true);
+        $configuration->setRepositoryFactory(new class ($this->registry(...)) implements RepositoryFactory {
+            /** @var array<string, EntityRepository<object>> */
+            private array $repositories = [];
+
+            public function __construct(private readonly Closure $registry)
+            {
+            }
+
+            public function getRepository(EntityManagerInterface $entityManager, string $entityName): EntityRepository
+            {
+                $class = $entityManager->getClassMetadata($entityName)->customRepositoryClassName ?? EntityRepository::class;
+
+                return $this->repositories[$entityName] ??= $class === EntityRepository::class
+                    ? new EntityRepository($entityManager, $entityManager->getClassMetadata($entityName))
+                    : new $class(($this->registry)());
+            }
+        });
+        $this->entityManager = new EntityManager($this->connection, $configuration);
+
+        $this->metadata = $this->entityManager->getMetadataFactory()->getAllMetadata();
+        $this->schemaTool = new SchemaTool($this->entityManager);
+        $this->schemaTool->dropSchema($this->metadata);
+        $this->schemaTool->createSchema($this->metadata);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->schemaTool)) {
+            $this->schemaTool->dropSchema($this->metadata);
+            $this->connection->close();
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function workerOrders(): iterable
+    {
+        yield 'oldest message first' => ['fifo'];
+        yield 'newest message first' => ['lifo'];
+        yield 'random workers' => ['random'];
+    }
+
+    #[Test]
+    #[DataProvider('workerOrders')]
+    public function a_pipelined_loop_processes_every_batch_once_and_writes_them_in_order(string $order): void
+    {
+        $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 3);
+
+        $this->drive($definition, $order);
+
+        $run = $this->workflowRun();
+        self::assertSame(WorkflowRunStatus::Completed, $run->status());
+        self::assertSame(['P1-A', 'P1-B', 'P2-A', 'P2-B', 'P3-A', 'P3-B', 'P4-A', 'P4-B', 'P5-A', 'P5-B'], $this->written);
+
+        $loopRun = $this->loopRun();
+        self::assertSame(WorkflowLoopRunStatus::Completed, $loopRun->status());
+        self::assertSame(5, $loopRun->openedCount());
+        self::assertSame(5, $loopRun->completedCount());
+        self::assertSame(5, $loopRun->lastIteration());
+
+        $loopStepRun = $this->stepRun('batches');
+        self::assertSame(WorkflowStepRunStatus::Completed, $loopStepRun->status());
+        self::assertSame(10, $loopStepRun->processedCount());
+        self::assertCount(15, array_filter($this->stepRuns(), static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() !== null));
+        self::assertSame(WorkflowStepRunStatus::Completed, $this->stepRun('summary')->status());
+        self::assertSame(['page' => 3], $this->stepRun('read_batch', 3)->loopCursor());
+        self::assertNull($this->stepRun('read_batch', 1)->loopCursor());
+    }
+
+    #[Test]
+    public function a_sequential_loop_never_opens_an_iteration_before_the_previous_one_completed(): void
+    {
+        $opened = [];
+        $definition = $this->contactsWorkflow(pages: 3, maxInFlight: 1, onRead: function (int $page) use (&$opened): void {
+            $opened[] = [$page, count($this->written)];
+        });
+
+        $this->drive($definition, 'random');
+
+        self::assertSame([[1, 0], [2, 2], [3, 4]], $opened);
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+    }
+
+    #[Test]
+    public function a_failed_batch_stops_the_loop_once_the_batches_in_flight_have_finished(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 8, maxInFlight: 3, failOnPage: 3);
+
+        $failures = $this->drive($definition, 'fifo');
+
+        $run = $this->workflowRun();
+        self::assertSame(1, $failures);
+        self::assertSame(WorkflowRunStatus::PartiallyFailed, $run->status());
+        self::assertStringContainsString('Iteration 3 of loop "batches" failed at step "write"', (string) $run->errorMessage());
+
+        $loopRun = $this->loopRun();
+        self::assertSame(WorkflowLoopRunStatus::Failed, $loopRun->status());
+        self::assertSame(3, $loopRun->failedIteration());
+        self::assertLessThanOrEqual(5, $loopRun->openedCount(), 'No iteration opens once a batch failed.');
+        self::assertSame(['P1-A', 'P1-B', 'P2-A', 'P2-B'], $this->written);
+        self::assertSame(WorkflowStepRunStatus::Failed, $this->stepRun('batches')->status());
+        self::assertNull($this->findStepRun('summary'));
+    }
+
+    #[Test]
+    public function a_driver_asking_for_more_than_max_iterations_fails_the_loop(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 100, maxInFlight: 2, maxIterations: 4);
+
+        $this->drive($definition, 'fifo');
+
+        self::assertSame(WorkflowRunStatus::PartiallyFailed, $this->workflowRun()->status());
+        self::assertSame(4, $this->loopRun()->openedCount());
+        self::assertStringContainsString('asked for iteration 5, past its max of 4 iterations', (string) $this->stepRun('batches')->errorMessage());
+        self::assertCount(8, $this->written, 'The four iterations opened still complete.');
+    }
+
+    #[Test]
+    public function a_driver_returning_no_loop_control_fails_its_iteration(): void
+    {
+        $definition = new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
+            WorkflowStepDefinition::loop('batches', 'Batches', maxIterations: 5, steps: [
+                new WorkflowStepDefinition('read_batch', 'Read', WorkflowStepType::Read, new LoopCallbackStep(static fn (): WorkflowStepResult => new WorkflowStepResult(records: [['id' => 1]]))),
+            ]),
+        ]);
+
+        $this->drive($definition, 'fifo');
+
+        self::assertSame(WorkflowRunStatus::Failed, $this->workflowRun()->status());
+        self::assertStringContainsString('returned no LoopControl', (string) $this->stepRun('read_batch', 1)->errorMessage());
+    }
+
+    #[Test]
+    public function payloads_of_completed_iterations_can_be_pruned_during_the_run(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 3, maxInFlight: 2, prune: true);
+
+        $this->drive($definition, 'fifo');
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        self::assertCount(6, $this->written);
+        $innerPayloads = array_filter(
+            $this->entityManager->getRepository(WorkflowPayload::class)->findAll(),
+            static fn (WorkflowPayload $payload): bool => in_array($payload->targetStepName(), ['map', 'write'], true),
+        );
+        self::assertSame([], $innerPayloads);
+        self::assertSame(['page' => 2], $this->stepRun('read_batch', 2)->loopCursor(), 'The cursor survives the pruning.');
+    }
+
+    #[Test]
+    public function a_resume_picks_the_loop_up_again_from_the_failed_batch(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 8, maxInFlight: 3, failOnPage: 3);
+        $this->drive($definition, 'fifo');
+        $this->failOnPage = null;
+
+        [$runId, $messages] = $this->relaunch($definition, WorkflowRelaunchMode::Resume);
+
+        self::assertSame([['code' => 'batches', 'iteration' => null]], $messages);
+        $this->drive($definition, 'random', $runId, $messages);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun($runId)->status());
+        self::assertSame(['P3-A', 'P3-B', 'P4-A', 'P4-B', 'P5-A', 'P5-B', 'P6-A', 'P6-B', 'P7-A', 'P7-B', 'P8-A', 'P8-B'], $this->written);
+        self::assertSame(['page' => 3], $this->stepRun('read_batch', 3, $runId)->loopCursor());
+        self::assertSame('preserved', $this->stepRun('write', 2, $runId)->metadata()['relaunch']['status']);
+        self::assertSame(8, $this->loopRun($runId)->openedCount());
+        self::assertSame(16, $this->stepRun('batches', null, $runId)->processedCount(), 'Preserved batches count in the loop total.');
+    }
+
+    #[Test]
+    public function a_loop_relaunched_from_an_iteration_replays_only_the_batches_from_there(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 2);
+        $this->drive($definition, 'fifo');
+
+        [$runId, $messages] = $this->relaunch($definition, WorkflowRelaunchMode::Step, 'batches', fromIteration: 4);
+        $this->drive($definition, 'lifo', $runId, $messages);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun($runId)->status());
+        self::assertSame(['P4-A', 'P4-B', 'P5-A', 'P5-B'], $this->written);
+        self::assertCount(9, array_filter(
+            $this->stepRuns($runId),
+            static fn (WorkflowStepRun $stepRun): bool => ($stepRun->metadata()['relaunch']['status'] ?? null) === 'preserved' && $stepRun->iteration() !== null,
+        ));
+        self::assertSame(WorkflowStepRunStatus::Completed, $this->stepRun('summary', null, $runId)->status());
+    }
+
+    #[Test]
+    public function a_loop_cannot_be_relaunched_from_an_iteration_it_never_opened(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 3, maxInFlight: 1);
+        $this->drive($definition, 'fifo');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Iteration 7 of loop "batches" was never opened');
+
+        $this->relaunch($definition, WorkflowRelaunchMode::Step, 'batches', fromIteration: 7);
+    }
+
+    #[Test]
+    public function the_run_report_adds_up_every_batch_of_a_loop(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 3);
+        $this->drive($definition, 'random');
+        $workflow = $this->createStub(WorkflowInterface::class);
+        $workflow->method('definition')->willReturn($definition);
+
+        $report = (new RunReportBuilder(
+            new SynchronizationRegistry([$workflow]),
+            new WorkflowStepRunRepository($this->registry()),
+            $this->createStub(ContainerInterface::class),
+        ))->build($this->workflowRun());
+
+        self::assertSame(10, $report['summary']['objects']['created']);
+        self::assertCount(1, $report['anomalies'], 'The same anomaly raised by every batch is reported once.');
+        self::assertSame(5, $report['anomalies'][0]['lines']['K_USER 2']);
+        self::assertSame(6, $report['anomalies'][0]['line_total']);
+        // The loop is one node of the critical path; finish times to the second may leave out the quick last step.
+        self::assertSame(['open', 'batches'], array_slice($report['critical_path'], 0, 2));
+
+        $write = array_values(array_filter($report['steps'], static fn (array $step): bool => $step['code'] === 'write'))[0];
+        self::assertSame('Write', $write['name']);
+        self::assertSame('batches', $write['loop']);
+        self::assertSame(5, $write['iterations']);
+        self::assertSame(10, $write['processed_count']);
+        self::assertSame('step', $write['report']);
+    }
+
+    #[Test]
+    public function a_batch_step_whose_message_was_lost_is_sent_again_by_self_healing(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 4, maxInFlight: 2);
+        $this->drive($definition, 'fifo', lose: static fn (array $step): bool => $step['code'] === 'map' && ($step['iteration'] ?? null) === 2);
+
+        self::assertSame(WorkflowRunStatus::Running, $this->workflowRun()->status(), 'The lost batch holds the run.');
+        self::assertSame(WorkflowStepRunStatus::Pending, $this->stepRun('map', 2)->status());
+
+        sleep(2);
+        $dispatched = [];
+        $messageBus = $this->createStub(MessageBusInterface::class);
+        $messageBus->method('dispatch')->willReturnCallback(static function (object $message) use (&$dispatched): Envelope {
+            $envelope = $message instanceof Envelope ? $message : new Envelope($message);
+            $inner = $envelope->getMessage();
+
+            if ($inner instanceof RunWorkflowStepMessage) {
+                $dispatched[] = ['code' => $inner->stepCode(), 'iteration' => $inner->iteration()];
+            }
+
+            return $envelope;
+        });
+        $registry = $this->registry();
+        $settings = $this->createStub(FluxxSettingLookupInterface::class);
+        $settings->method('findValue')->willReturn(null);
+
+        $redispatched = (new LostStepRedispatcher(
+            new WorkflowRunRepository($registry),
+            new WorkflowStepRunRepository($registry),
+            new RuntimeWorkerStateRepository($registry),
+            new RuntimeSettingsManager($settings, 1800, 120, 60, 300, 10),
+            $messageBus,
+        ))->redispatch(staleSeconds: 1);
+
+        self::assertSame([['runId' => 'run-1', 'workflowCode' => 'contacts', 'stepCode' => 'map', 'iteration' => 2]], $redispatched);
+        $this->entityManager->clear();
+        $this->drive($definition, 'fifo', 'run-1', $dispatched);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        self::assertCount(8, $this->written);
+    }
+
+    #[Test]
+    public function a_polling_step_waits_then_completes_once_ready(): void
+    {
+        $attempts = 0;
+        $definition = new WorkflowDefinition('invoices', 'Invoices', 'ERP', 'Accounting', [
+            new WorkflowStepDefinition('request', 'Request export', WorkflowStepType::Write, new LoopCallbackStep(static fn (): WorkflowStepResult => new WorkflowStepResult(records: [['export_id' => 42]]))),
+            WorkflowStepDefinition::poll('export_ready', 'Export ready?', new LoopCallbackStep(static function (WorkflowStepInput $input) use (&$attempts): WorkflowStepResult {
+                ++$attempts;
+
+                return $attempts < 3
+                    ? new WorkflowStepResult(poll: PollOutcome::notYet(sprintf('Export at %d%%', $attempts * 40)))
+                    : new WorkflowStepResult(records: [['url' => 'https://erp.test/exports/' . $input->mergedRecords()[0]['export_id']]], poll: PollOutcome::ready());
+            }), everySeconds: 30, timeoutSeconds: 3600, dependsOn: ['request']),
+            new WorkflowStepDefinition('download', 'Download', WorkflowStepType::Read, new LoopCallbackStep(function (WorkflowStepInput $input): WorkflowStepResult {
+                $this->written[] = $input->mergedRecords()[0]['url'];
+
+                return new WorkflowStepResult();
+            }), ['export_ready']),
+        ]);
+
+        $runtime = $this->runtime($definition);
+        $this->startRun($definition);
+
+        self::assertSame([['code' => 'export_ready', 'type' => 'poll']], $runtime->runStep('run-1', 'request'));
+
+        $next = $runtime->runStep('run-1', 'export_ready');
+        self::assertSame('export_ready', $next[0]['code']);
+        self::assertSame(30000, $next[0]['delay_ms']);
+        $this->entityManager->clear();
+        self::assertSame(WorkflowStepRunStatus::Waiting, $this->stepRun('export_ready')->status());
+        self::assertSame('Export at 40%', $this->stepRun('export_ready')->pollMessage());
+        self::assertSame(WorkflowRunStatus::Waiting, $this->workflowRun()->status());
+
+        $runtime->runStep('run-1', 'export_ready');
+        self::assertSame([['code' => 'download', 'type' => 'read']], $runtime->runStep('run-1', 'export_ready'));
+        $runtime->runStep('run-1', 'download');
+
+        $this->entityManager->clear();
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        self::assertSame(2, $this->stepRun('export_ready')->pollAttempts());
+        self::assertSame(['https://erp.test/exports/42'], $this->written);
+    }
+
+    #[Test]
+    public function a_polling_step_fails_past_its_timeout(): void
+    {
+        $definition = new WorkflowDefinition('invoices', 'Invoices', 'ERP', 'Accounting', [
+            WorkflowStepDefinition::poll('export_ready', 'Export ready?', new LoopCallbackStep(
+                static fn (): WorkflowStepResult => new WorkflowStepResult(poll: PollOutcome::notYet('Export at 10%')),
+            ), everySeconds: 1, timeoutSeconds: 1),
+        ]);
+
+        $runtime = $this->runtime($definition);
+        $this->startRun($definition);
+        $runtime->runStep('run-1', 'export_ready');
+        sleep(2);
+
+        try {
+            $runtime->runStep('run-1', 'export_ready');
+            self::fail('The polling step must fail past its timeout.');
+        } catch (WorkflowStepFailedException $exception) {
+            self::assertStringContainsString('still not ready after 2 attempts in 1 seconds: Export at 10%', $exception->getMessage());
+        }
+
+        $this->entityManager->clear();
+        self::assertSame(WorkflowRunStatus::Failed, $this->workflowRun()->status());
+    }
+
+    /**
+     * Pages of two contacts each; the driver reads page N from the cursor, the writer records them in order.
+     */
+    private function contactsWorkflow(
+        int $pages,
+        int $maxInFlight,
+        int $maxIterations = 50,
+        ?int $failOnPage = null,
+        bool $prune = false,
+        ?Closure $onRead = null,
+    ): WorkflowDefinition {
+        $read = new LoopCallbackStep(static function (WorkflowStepInput $input) use ($pages, $onRead): WorkflowStepResult {
+            $page = $input->loopCursor()['page'] ?? 1;
+            $onRead?->__invoke($page);
+
+            return new WorkflowStepResult(
+                records: [['name' => sprintf('p%d-a', $page)], ['name' => sprintf('p%d-b', $page)]],
+                loop: $page < $pages ? LoopControl::next(['page' => $page + 1], total: $pages) : LoopControl::done(),
+            );
+        });
+        $map = new LoopCallbackStep(static fn (WorkflowStepInput $input): WorkflowStepResult => new WorkflowStepResult(
+            records: array_map(static fn (array $record): array => ['name' => strtoupper($record['name'])], $input->mergedRecords()),
+        ));
+        $this->failOnPage = $failOnPage;
+        $write = new LoopCallbackStep(function (WorkflowStepInput $input): WorkflowStepResult {
+            if ($input->iteration() === $this->failOnPage) {
+                throw new BusinessWorkflowException('Hubspot refused the batch.', 'refused');
+            }
+
+            foreach ($input->mergedRecords() as $record) {
+                $this->written[] = $record['name'];
+            }
+
+            return new WorkflowStepResult(
+                processedCount: count($input->mergedRecords()),
+                report: StepReport::objects('Contacts')->created(count($input->mergedRecords()))->anomaly('Unresolved owners', ['K_USER 2' => 1, sprintf('Batch %d', $input->iteration()) => 1]),
+            );
+        });
+
+        return new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
+            new WorkflowStepDefinition('open', 'Open', WorkflowStepType::Read, new LoopCallbackStep(static fn (): WorkflowStepResult => new WorkflowStepResult(records: [['pages' => $pages]]))),
+            WorkflowStepDefinition::loop('batches', 'Contact batches', maxIterations: $maxIterations, dependsOn: ['open'], maxInFlight: $maxInFlight, pruneCompletedIterations: $prune, steps: [
+                new WorkflowStepDefinition('read_batch', 'Read a batch', WorkflowStepType::Read, $read),
+                new WorkflowStepDefinition('map', 'Map', WorkflowStepType::Transform, $map, ['read_batch']),
+                new WorkflowStepDefinition('write', 'Write', WorkflowStepType::Write, $write, ['map'], concurrency: 1),
+            ]),
+            new WorkflowStepDefinition('summary', 'Summary', WorkflowStepType::Transform, new LoopCallbackStep(static fn (): WorkflowStepResult => new WorkflowStepResult()), ['batches']),
+        ]);
+    }
+
+    /**
+     * Runs the workflow to its end, taking queued messages in the given order, as workers would.
+     *
+     * @param list<array{code: string, iteration?: int|null}>|null $queue messages of a run already started; null starts run-1
+     * @return int the number of step failures
+     */
+    private function drive(WorkflowDefinition $definition, string $order, string $runId = 'run-1', ?array $queue = null, ?Closure $lose = null): int
+    {
+        $runtime = $this->runtime($definition);
+
+        if ($queue === null) {
+            $this->startRun($definition);
+            $queue = array_map(static fn (WorkflowStepDefinition $step): array => ['code' => $step->code()], $definition->rootSteps());
+        }
+
+        mt_srand(7);
+        $failures = 0;
+
+        for ($guard = 0; $queue !== [] && $guard < 500; ++$guard) {
+            $index = match ($order) {
+                'fifo' => 0,
+                'lifo' => count($queue) - 1,
+                default => mt_rand(0, count($queue) - 1),
+            };
+            [$message] = array_splice($queue, $index, 1);
+
+            try {
+                $next = $runtime->runStep($runId, $message['code'], $message['iteration'] ?? null);
+            } catch (WorkflowStepFailedException $exception) {
+                ++$failures;
+                $next = $exception->nextSteps();
+            }
+
+            // A worker handles one message at a time, with a fresh unit of work.
+            $this->entityManager->clear();
+
+            foreach ($next as $step) {
+                // A worker that dies between its commit and its dispatch loses this message.
+                if ($lose !== null && $lose($step)) {
+                    $lose = null;
+
+                    continue;
+                }
+
+                $queue[] = $step;
+            }
+        }
+
+        self::assertSame([], $queue, 'The run did not settle.');
+
+        return $failures;
+    }
+
+    private function registry(): ManagerRegistry
+    {
+        $registry = $this->createStub(ManagerRegistry::class);
+        $registry->method('getManagerForClass')->willReturn($this->entityManager);
+        $registry->method('getManager')->willReturn($this->entityManager);
+
+        return $registry;
+    }
+
+    private function runtime(WorkflowDefinition $definition): FluxxRuntime
+    {
+        $registry = $this->registry();
+        $workflowRunRepository = new WorkflowRunRepository($registry);
+        $workflowStepRunRepository = new WorkflowStepRunRepository($registry);
+        $payloadRepository = new WorkflowPayloadRepository($registry);
+        $payloadStore = new WorkflowPayloadStore($this->entityManager);
+        $settings = $this->createStub(FluxxSettingLookupInterface::class);
+        $settings->method('findValue')->willReturn(null);
+        $workflow = $this->createStub(WorkflowInterface::class);
+        $workflow->method('definition')->willReturn($definition);
+
+        return new FluxxRuntime(
+            registry: new SynchronizationRegistry([$workflow]),
+            entityManager: $this->entityManager,
+            workflowRunRepository: $workflowRunRepository,
+            workflowStepRunRepository: $workflowStepRunRepository,
+            workflowPayloadRepository: $payloadRepository,
+            workflowPayloadStore: $payloadStore,
+            workflowContextFactory: new WorkflowContextFactory(),
+            workflowExecutionLockManager: $this->createStub(WorkflowExecutionLockManagerInterface::class),
+            workflowErrorPayloadFactory: new WorkflowErrorPayloadFactory(),
+            workflowRunCompletionDecider: new WorkflowRunCompletionDecider(),
+            cancellationSynchronizer: new WorkflowCancellationSynchronizer($workflowRunRepository),
+            retryScheduler: new WorkflowRetryScheduler(
+                $this->createStub(MessageBusInterface::class),
+                new RuntimeSettingsManager($settings, 1800, 120, 60, 300, 10),
+            ),
+            idempotenceResolver: new WorkflowIdempotenceResolver($workflowStepRunRepository, $payloadRepository, $payloadStore),
+        );
+    }
+
+    private function startRun(WorkflowDefinition $definition): void
+    {
+        $run = new WorkflowRun('run-1', $definition->code(), $definition->sourceSystem(), $definition->targetSystem(), 'manual');
+        $this->entityManager->persist($run);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+        $this->written = [];
+    }
+
+    /**
+     * Relaunches run-1 and returns the new run id with the messages the relaunch dispatched.
+     *
+     * @return array{string, list<array{code: string, iteration: int|null}>}
+     */
+    private function relaunch(WorkflowDefinition $definition, WorkflowRelaunchMode $mode, ?string $step = null, ?int $fromIteration = null): array
+    {
+        $dispatched = [];
+        $messageBus = $this->createStub(MessageBusInterface::class);
+        $messageBus->method('dispatch')->willReturnCallback(static function (object $message) use (&$dispatched): Envelope {
+            $envelope = $message instanceof Envelope ? $message : new Envelope($message);
+            $inner = $envelope->getMessage();
+
+            if ($inner instanceof RunWorkflowStepMessage) {
+                $dispatched[] = ['code' => $inner->stepCode(), 'iteration' => $inner->iteration()];
+            }
+
+            return $envelope;
+        });
+        $registry = $this->registry();
+        $workflow = $this->createStub(WorkflowInterface::class);
+        $workflow->method('definition')->willReturn($definition);
+
+        $runId = (new WorkflowRelaunchService(
+            registry: new SynchronizationRegistry([$workflow]),
+            entityManager: $this->entityManager,
+            messageBus: $messageBus,
+            workflowRunRepository: new WorkflowRunRepository($registry),
+            workflowStepRunRepository: new WorkflowStepRunRepository($registry),
+            workflowPayloadRepository: new WorkflowPayloadRepository($registry),
+            workflowPayloadStore: new WorkflowPayloadStore($this->entityManager),
+            workflowExecutionLockManager: $this->createStub(WorkflowExecutionLockManagerInterface::class),
+            workflowRelaunchPlanner: new WorkflowRelaunchPlanner(),
+        ))->relaunch('run-1', $mode, $step, fromIteration: $fromIteration);
+        $this->entityManager->clear();
+        $this->written = [];
+
+        return [$runId, $dispatched];
+    }
+
+    private function workflowRun(string $runId = 'run-1'): WorkflowRun
+    {
+        $this->entityManager->clear();
+
+        return $this->entityManager->getRepository(WorkflowRun::class)->findOneBy(['runId' => $runId]) ?? throw new \RuntimeException('No run.');
+    }
+
+    private function loopRun(string $runId = 'run-1'): WorkflowLoopRun
+    {
+        return $this->entityManager->getRepository(WorkflowLoopRun::class)->findOneBy(['loopCode' => 'batches', 'workflowRun' => $this->workflowRun($runId)])
+            ?? throw new \RuntimeException('No loop run.');
+    }
+
+    /**
+     * @return list<WorkflowStepRun>
+     */
+    private function stepRuns(string $runId = 'run-1'): array
+    {
+        return $this->entityManager->getRepository(WorkflowStepRun::class)->findBy(['workflowRun' => $this->workflowRun($runId)], ['id' => 'ASC']);
+    }
+
+    private function findStepRun(string $stepName, ?int $iteration = null, string $runId = 'run-1'): ?WorkflowStepRun
+    {
+        return $this->entityManager->getRepository(WorkflowStepRun::class)->findOneBy([
+            'stepName' => $stepName,
+            'iteration' => $iteration,
+            'workflowRun' => $this->workflowRun($runId),
+        ]);
+    }
+
+    private function stepRun(string $stepName, ?int $iteration = null, string $runId = 'run-1'): WorkflowStepRun
+    {
+        return $this->findStepRun($stepName, $iteration, $runId) ?? throw new \RuntimeException(sprintf('No step run for "%s".', $stepName));
+    }
+}
+
+/**
+ * Step whose work is a closure receiving the step input.
+ */
+final readonly class LoopCallbackStep implements ExecutableWorkflowStepInterface
+{
+    public function __construct(
+        private Closure $work,
+    ) {
+    }
+
+    public static function staticCode(): string
+    {
+        return 'callback';
+    }
+
+    public function code(): string
+    {
+        return 'callback';
+    }
+
+    public function name(): string
+    {
+        return 'Callback';
+    }
+
+    public function execute(WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult
+    {
+        return ($this->work)($input);
+    }
+}

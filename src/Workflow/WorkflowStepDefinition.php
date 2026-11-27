@@ -6,8 +6,11 @@ namespace Fluxx\Workflow;
 
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Workflow\Check\CheckStepInterface;
+use Fluxx\Workflow\Loop\WorkflowLoopConfiguration;
+use Fluxx\Workflow\Poll\WorkflowPollConfiguration;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
 use Fluxx\Workflow\Step\JoinStep;
+use Fluxx\Workflow\Step\LoopStep;
 use Fluxx\Workflow\Retry\WorkflowRetryPolicy;
 use Fluxx\Workflow\Step\WorkflowStepIdempotence;
 
@@ -27,6 +30,9 @@ final readonly class WorkflowStepDefinition
         private ?int $chunkSize = null,
         private array $reads = [],
         private bool $transactional = true,
+        private ?int $concurrency = null,
+        private ?WorkflowLoopConfiguration $loop = null,
+        private ?WorkflowPollConfiguration $poll = null,
     ) {
         if ($this->typeEnum() === WorkflowStepType::Check && !$handler instanceof CheckStepInterface) {
             throw new \InvalidArgumentException(sprintf('Check step "%s" needs a handler implementing %s.', $code, CheckStepInterface::class));
@@ -36,6 +42,78 @@ final readonly class WorkflowStepDefinition
         if ($this->typeEnum() === WorkflowStepType::Check && $idempotence !== null) {
             throw new \InvalidArgumentException(sprintf('Check step "%s" cannot be idempotent.', $code));
         }
+
+        if ($concurrency !== null && $concurrency < 1) {
+            throw new \InvalidArgumentException(sprintf('Step "%s" concurrency must be positive.', $code));
+        }
+
+        if (($this->typeEnum() === WorkflowStepType::Loop) !== ($loop !== null)) {
+            throw new \InvalidArgumentException(sprintf('Step "%s" needs a loop configuration exactly when it is a loop: use WorkflowStepDefinition::loop().', $code));
+        }
+
+        if (($this->typeEnum() === WorkflowStepType::Poll) !== ($poll !== null)) {
+            throw new \InvalidArgumentException(sprintf('Step "%s" needs a poll configuration exactly when it is a polling step: use WorkflowStepDefinition::poll().', $code));
+        }
+
+        // A cache hit would reuse an old answer instead of asking again.
+        if ($poll !== null && $idempotence !== null) {
+            throw new \InvalidArgumentException(sprintf('Polling step "%s" cannot be idempotent.', $code));
+        }
+    }
+
+    /**
+     * Node that repeats its inner steps, one iteration per batch, until its first inner step,
+     * the driver, returns LoopControl::done(). The rest of the graph sees it as one step.
+     *
+     * @param list<self> $steps inner steps: one root (the driver), one terminal step
+     * @param list<string> $dependsOn
+     */
+    public static function loop(
+        string $code,
+        string $name,
+        array $steps,
+        int $maxIterations,
+        array $dependsOn = [],
+        int $maxInFlight = 1,
+        bool $pruneCompletedIterations = false,
+    ): self {
+        return new self(
+            code: $code,
+            name: $name,
+            type: WorkflowStepType::Loop,
+            handler: new LoopStep($code, $name),
+            dependsOn: $dependsOn,
+            loop: new WorkflowLoopConfiguration($steps, $maxIterations, $maxInFlight, $pruneCompletedIterations),
+        );
+    }
+
+    /**
+     * Step asked again every $everySeconds until it returns PollOutcome::ready(), for at most
+     * $timeoutSeconds from its first attempt. It waits as `waiting`, not `retrying`.
+     *
+     * @param list<string> $dependsOn
+     * @param list<string> $reads
+     */
+    public static function poll(
+        string $code,
+        string $name,
+        ExecutableWorkflowStepInterface $handler,
+        int $everySeconds,
+        int $timeoutSeconds,
+        array $dependsOn = [],
+        ?WorkflowRetryPolicy $retryPolicy = null,
+        array $reads = [],
+    ): self {
+        return new self(
+            code: $code,
+            name: $name,
+            type: WorkflowStepType::Poll,
+            handler: $handler,
+            dependsOn: $dependsOn,
+            retryPolicy: $retryPolicy,
+            reads: $reads,
+            poll: new WorkflowPollConfiguration($everySeconds, $timeoutSeconds),
+        );
     }
 
     /**
@@ -120,5 +198,29 @@ final readonly class WorkflowStepDefinition
     public function reads(): array
     {
         return $this->reads;
+    }
+
+    /**
+     * Inside a loop: how many iterations may run this step at once. 1 runs them in order;
+     * null leaves it to the loop's max in flight.
+     */
+    public function concurrency(): ?int
+    {
+        return $this->concurrency;
+    }
+
+    public function loopConfiguration(): ?WorkflowLoopConfiguration
+    {
+        return $this->loop;
+    }
+
+    public function isLoop(): bool
+    {
+        return $this->loop !== null;
+    }
+
+    public function pollConfiguration(): ?WorkflowPollConfiguration
+    {
+        return $this->poll;
     }
 }

@@ -141,6 +141,19 @@ workflow_show:
     lock_scope: Lock scope
     step_idempotent: Idempotent
     step_reads: 'Also reads: %steps%'
+    loop_params: 'max %max% · %in_flight% in flight'
+    poll_params: '%every% · max %timeout%'
+    poll_params_full: 'Asked again every %every%, for %timeout% at most'
+    concurrency: '%count% at once'
+    concurrency_full: 'At most %count% batches run this step at once'
+    concurrency_ordered: 'ordered, 1 at once'
+    concurrency_ordered_full: 'One batch at a time, in the order of the batches'
+    loop_frame: 'Inner steps of %name%'
+    loop_max_iterations: 'max %count% iterations'
+    loop_in_flight: '%count% batches in flight'
+    loop_sequential: 'one batch after another'
+    loop_pruned: 'payloads pruned per batch'
+    loop_repeat: 'Repeats with the next batch until its first step returns done'
     step_deduplicated: 'Deduplicated from %runId%'
     step_tooltip_status: 'Status: %status%'
     step_tooltip_counts: '%processed% processed · %success% success · %errors% errors'
@@ -299,6 +312,14 @@ runs_active:
     feed_completed: Completed
     feed_failed: Failed
     feed_retrying: Retrying
+    feed_waiting: Waiting
+    loop_position: 'batch %current%'
+    loop_position_total: 'batch %current%/%total%'
+    loop_done: '%count% done'
+    loop_in_flight_help: 'Inner steps busy right now, with the batches they work on'
+    loop_failed: 'batch %iteration% failed: no new batch opens'
+    poll_attempts: '%count% attempts so far'
+    poll_next: 'next at %time%'
     orphaned: Orphaned
     orphaned_help: 'No activity within the staleness window: no worker is processing this run and it can no longer make progress. It will be closed automatically, or use self-healing to close it now.'
 
@@ -364,6 +385,12 @@ run_show:
     timeline_now: now
     timeline_running: running
     timeline_not_started: not started
+    loop_segment: 'Batch %iteration% · %step% · %status%'
+    loop_iterations: '%completed% of %opened% batches completed'
+    loop_failed_at: 'batch %iteration% failed'
+    loop_batch: 'Batch %iteration%'
+    loop_batches: 'Batches %from% to %to%'
+    loop_relaunch_from: 'Relaunch from batch %iteration%'
     timeline_empty: No step has started running yet.
     steps_empty: No step has been recorded for this run.
     position: '#'
@@ -499,6 +526,7 @@ workflow_status:
     pending: Pending
     relaunched: Relaunched
     retrying: Retrying
+    waiting: Waiting
     running: Running
     cancelled: Cancelled
     completed: Completed
@@ -531,6 +559,8 @@ step_type:
     linker: Linker
     join: Join
     check: Check
+    loop: Loop
+    poll: Wait
 
 step_run_show:
     title: Step run details
@@ -604,6 +634,10 @@ step_run_show:
     payload_table_target_steps: Sent to
     payload_shared_badge: shared
     retry_step: Retry from step
+    loop_batch: 'Batch %iteration% of %loop%'
+    loop_cursor: 'Cursor received:'
+    poll_attempts: '%count% "not yet" answers'
+    loop_relaunch_help: 'This step runs inside loop %loop%: the loop is relaunched from batch %iteration%, and the batches before it are kept.'
     manual_title: Manual operations
     manual_subtitle: Confirm the relaunch explicitly before resetting downstream execution for this step.
     reason_label: Operator reason
@@ -798,6 +832,7 @@ flash:
     configuration_saved: Configuration saved.
     run_relaunched: 'Run relaunched. New run id: %runId%'
     step_relaunched: 'Step relaunched. New run id: %runId%'
+    loop_relaunched: 'Loop relaunched from batch %iteration%. New run id: %runId%'
     run_cancelled: 'Run %runId% cancelled.'
     run_not_cancellable: 'Run %runId% cannot be cancelled in its current state.'
     run_still_active: 'Run %runId% is still in progress. Use the CLI with --force when the original worker is definitely stuck.'
@@ -813,6 +848,7 @@ flash:
         locks_released: 'Stale locks released: %released%.'
         no_orphan_run: No orphaned run was found.
         orphan_runs_finished: 'Orphaned runs finalized as failed: %finished%.'
+        steps_redispatched: 'Lost loop steps and overdue waits sent again: %steps% in %runs% run(s). Orphaned runs finalized as failed: %finished%.'
 
 email_recap:
     subject: 'Daily workflow recap %date%'

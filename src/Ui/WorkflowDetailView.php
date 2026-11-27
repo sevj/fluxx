@@ -64,6 +64,19 @@ final readonly class WorkflowDetailView
         return $this->graphRowCount;
     }
 
+    /**
+     * Loops of the workflow graph, each with the graph of its inner steps.
+     *
+     * @return list<WorkflowLoopView>
+     */
+    public function loops(): array
+    {
+        return array_values(array_filter(array_map(
+            static fn (WorkflowStepDefinitionView $step): ?WorkflowLoopView => $step->loop(),
+            $this->steps,
+        )));
+    }
+
     public function graphViewBox(): string
     {
         return sprintf('0 0 %d %d', $this->graphColumnCount * 220, $this->graphRowCount * 120);

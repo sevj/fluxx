@@ -18,7 +18,39 @@ final readonly class ActiveRunStepView
         private ?DateTimeImmutable $startedAt,
         private ?string $elapsedLabel,
         private ?StepProgress $progress = null,
+        private ?ActiveRunLoopView $loop = null,
+        private int $pollAttempts = 0,
+        private ?DateTimeImmutable $nextAttemptAt = null,
+        private ?string $pollMessage = null,
     ) {
+    }
+
+    /**
+     * For a loop: the batches done and in flight.
+     */
+    public function loop(): ?ActiveRunLoopView
+    {
+        return $this->loop;
+    }
+
+    public function isWaiting(): bool
+    {
+        return $this->status === 'waiting';
+    }
+
+    public function pollAttempts(): int
+    {
+        return $this->pollAttempts;
+    }
+
+    public function nextAttemptAt(): ?DateTimeImmutable
+    {
+        return $this->nextAttemptAt;
+    }
+
+    public function pollMessage(): ?string
+    {
+        return $this->pollMessage;
     }
 
     public function code(): string

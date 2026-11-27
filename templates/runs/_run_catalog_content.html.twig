@@ -77,7 +77,7 @@
                             {% if run.warningCount > 0 %}
                                 <span class="status-badge status-badge-completed-with-warnings" title="{{ 'run_index.warning_count'|trans({'%count%': run.warningCount}) }}">{{ run.warningCount }}</span>
                             {% endif %}
-                            {% if run.lockKey and run.status in ['pending', 'relaunched', 'retrying', 'running'] %}
+                            {% if run.lockKey and run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
                                 <span class="lock-badge" title="{{ 'run_index.locked'|trans({'%key%': run.lockKey}) }}" aria-label="{{ 'run_index.locked'|trans({'%key%': run.lockKey}) }}">{{ icons.icon('lock') }}</span>
                             {% endif %}
                         </td>
@@ -115,7 +115,7 @@
                                     </form>
                                 {% endif %}
 
-                                {% if run.status in ['pending', 'relaunched', 'retrying', 'running'] %}
+                                {% if run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
                                     <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="execution-action-form">
                                         <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ run.runId) }}">
                                         <input type="hidden" name="_redirect" value="{{ path('fluxx_run_index') }}">

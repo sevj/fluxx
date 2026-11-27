@@ -95,14 +95,20 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
 
         try {
             $queue = array_map(
-                static fn (WorkflowStepDefinition $step): string => $step->code(),
+                static fn (WorkflowStepDefinition $step): array => ['code' => $step->code(), 'iteration' => null, 'delay_ms' => 0],
                 $definition->rootSteps(),
             );
 
             while ($queue !== []) {
                 $stepCounter++;
-                $stepCode = array_shift($queue);
+                $queued = array_shift($queue);
+                $stepCode = $queued['code'];
                 $stepDefinition = $definition->step($stepCode);
+
+                // A polling step that got "not yet" comes back after its interval.
+                if ($queued['delay_ms'] > 0) {
+                    usleep($queued['delay_ms'] * 1000);
+                }
 
                 if ($output instanceof OutputInterface) {
                     $output->write(sprintf(
@@ -117,7 +123,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
                 $startNs = hrtime(true);
 
                 try {
-                    $nextSteps = $this->runtime->runStep($runId, $stepCode);
+                    $nextSteps = $this->runtime->runStep($runId, $stepCode, $queued['iteration']);
                 } catch (Throwable $throwable) {
                     if ($throwable instanceof WorkflowStepFailedException) {
                         $throwable = $throwable->failure();
@@ -167,7 +173,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
                 }
 
                 foreach ($nextSteps as $nextStep) {
-                    $queue[] = $nextStep['code'];
+                    $queue[] = ['code' => $nextStep['code'], 'iteration' => $nextStep['iteration'] ?? null, 'delay_ms' => $nextStep['delay_ms'] ?? 0];
                 }
             }
         } catch (Throwable $throwable) {

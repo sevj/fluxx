@@ -313,6 +313,18 @@ class WorkflowRun
         $this->clearErrorPayload();
     }
 
+    /**
+     * A polling step waits for an external system, and no other step runs or retries.
+     */
+    public function markWaiting(?DateTimeImmutable $startedAt = null): void
+    {
+        $this->status = WorkflowRunStatus::Waiting;
+        $this->startedAt ??= $startedAt ?? new DateTimeImmutable();
+        $this->finishedAt = null;
+        $this->errorMessage = null;
+        $this->clearErrorPayload();
+    }
+
     public function markRelaunched(?DateTimeImmutable $startedAt = null): void
     {
         $this->status = WorkflowRunStatus::Relaunched;

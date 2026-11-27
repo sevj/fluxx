@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Ui;
 
 use Fluxx\Entity\Enum\WorkflowRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowRunReport;
 use Fluxx\Entity\WorkflowStepRun;
@@ -187,7 +188,10 @@ final readonly class RunDetails
         $total = 0;
 
         foreach ($run->stepRuns() as $stepRun) {
-            $total += $selector($stepRun);
+            // A loop step run adds up its iterations, which are counted already.
+            if ($stepRun->stepType() !== WorkflowStepType::Loop->value) {
+                $total += $selector($stepRun);
+            }
         }
 
         return $total;

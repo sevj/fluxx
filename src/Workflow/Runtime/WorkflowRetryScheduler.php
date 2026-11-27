@@ -74,6 +74,7 @@ final readonly class WorkflowRetryScheduler
             $stepRun->stepName(),
             $delayMilliseconds,
             $this->transports->continuationStamps(),
+            $stepRun->iteration(),
         );
     }
 
@@ -144,6 +145,7 @@ final readonly class WorkflowRetryScheduler
             $stepRun->stepName(),
             $delayMilliseconds,
             $this->transports->continuationStamps(),
+            $stepRun->iteration(),
         );
 
         return true;

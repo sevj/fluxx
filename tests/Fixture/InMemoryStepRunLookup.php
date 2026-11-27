@@ -47,12 +47,12 @@ final class InMemoryStepRunLookup implements WorkflowStepRunLookupInterface
         return $this->findByWorkflowRunOrdered($workflowRun);
     }
 
-    public function findLatestByWorkflowRunAndStepName(WorkflowRun $workflowRun, string $stepName): ?WorkflowStepRun
+    public function findLatestByWorkflowRunAndStepName(WorkflowRun $workflowRun, string $stepName, ?int $iteration = null): ?WorkflowStepRun
     {
         $latest = null;
 
         foreach ($this->stepRuns as $stepRun) {
-            if ($stepRun->workflowRun() === $workflowRun && $stepRun->stepName() === $stepName) {
+            if ($stepRun->workflowRun() === $workflowRun && $stepRun->stepName() === $stepName && ($iteration === null || $stepRun->iteration() === $iteration)) {
                 $latest = $stepRun;
             }
         }
@@ -60,7 +60,7 @@ final class InMemoryStepRunLookup implements WorkflowStepRunLookupInterface
         return $latest;
     }
 
-    public function findCompletedByWorkflowRunAndStepNames(WorkflowRun $workflowRun, array $stepNames): array
+    public function findCompletedByWorkflowRunAndStepNames(WorkflowRun $workflowRun, array $stepNames, ?int $iteration = null): array
     {
         $needed = array_flip($stepNames);
         $matching = [];
@@ -74,7 +74,7 @@ final class InMemoryStepRunLookup implements WorkflowStepRunLookupInterface
                 continue;
             }
 
-            if (!$stepRun->status()->isCompleted()) {
+            if (!$stepRun->status()->isCompleted() || ($iteration !== null && $stepRun->iteration() !== $iteration)) {
                 continue;
             }
 

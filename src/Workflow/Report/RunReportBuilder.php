@@ -76,7 +76,9 @@ final readonly class RunReportBuilder
      */
     public function build(WorkflowRun $run): array
     {
-        $stepRuns = $this->latestStepRunsByCode($run);
+        $allStepRuns = $this->stepRunLookup->findByWorkflowRunOrdered($run);
+        $stepRuns = self::latestByCode($allStepRuns);
+        $iterationsByCode = self::iterationsByCode($allStepRuns);
         $status = $this->reportedStatus($run, $stepRuns);
         $definition = $this->registry->has($run->workflowName()) ? $this->registry->get($run->workflowName())->definition() : null;
         $criticalPath = $definition !== null ? CriticalPath::compute($definition, $this->stepRunsOfThisRun($run, $stepRuns)) : [];
@@ -88,10 +90,18 @@ final readonly class RunReportBuilder
         $steps = [];
 
         foreach ($stepRuns as $code => $stepRun) {
-            $source = $this->collectStepContent($stepRun, $objects, $anomalies, $checks, $unreadable);
-            $steps[] = $this->describeStep($definition, $stepRun, $source, in_array($code, $criticalPath, true));
+            // An inner step of a loop reports once per iteration: the report adds them all up.
+            $iterations = $iterationsByCode[$code] ?? [$stepRun];
+            $sources = [];
+
+            foreach ($iterations as $iterationStepRun) {
+                $sources[] = $this->collectStepContent($iterationStepRun, $objects, $anomalies, $checks, $unreadable);
+            }
+
+            $steps[] = $this->describeStep($definition, $stepRun, self::combinedSource($sources), in_array($code, $criticalPath, true), $iterations);
         }
 
+        $anomalies = self::mergeAnomalies($anomalies);
         $links = array_values(array_map($this->finalizeLink(...), array_filter($objects, static fn (array $object): bool => $object['link'])));
         $objects = array_values(array_map($this->finalizeObject(...), array_filter($objects, static fn (array $object): bool => !$object['link'])));
 
@@ -159,11 +169,74 @@ final readonly class RunReportBuilder
     }
 
     /**
-     * @return array<string, WorkflowStepRun>
+     * Step runs of the inner steps of loops, one per iteration, by step code.
+     *
+     * @param iterable<WorkflowStepRun> $stepRuns
+     * @return array<string, list<WorkflowStepRun>>
      */
-    private function latestStepRunsByCode(WorkflowRun $run): array
+    private static function iterationsByCode(iterable $stepRuns): array
     {
-        return self::latestByCode($this->stepRunLookup->findByWorkflowRunOrdered($run));
+        $byIteration = [];
+
+        foreach ($stepRuns as $stepRun) {
+            if ($stepRun->iteration() !== null) {
+                // The latest step run of an iteration wins, as for any step.
+                $byIteration[$stepRun->stepName()][$stepRun->iteration()] = $stepRun;
+            }
+        }
+
+        return array_map(static function (array $iterations): array {
+            ksort($iterations);
+
+            return array_values($iterations);
+        }, $byIteration);
+    }
+
+    /**
+     * @param list<string> $sources where the content of each iteration came from
+     */
+    private static function combinedSource(array $sources): string
+    {
+        foreach (['unreadable', 'check', 'step', 'metadata'] as $source) {
+            if (in_array($source, $sources, true)) {
+                return $source;
+            }
+        }
+
+        return 'none';
+    }
+
+    /**
+     * The iterations of a loop raise the same anomaly once each: they become one anomaly whose line counts add up.
+     *
+     * @param list<array<string, mixed>> $anomalies
+     * @return list<array<string, mixed>>
+     */
+    private static function mergeAnomalies(array $anomalies): array
+    {
+        $merged = [];
+
+        foreach ($anomalies as $anomaly) {
+            $key = implode("\0", [$anomaly['step'], $anomaly['object'], $anomaly['title'], $anomaly['severity']]);
+
+            if (!isset($merged[$key])) {
+                $merged[$key] = $anomaly;
+
+                continue;
+            }
+
+            foreach ($anomaly['lines'] as $line => $value) {
+                $existing = $merged[$key]['lines'][$line] ?? null;
+                $merged[$key]['lines'][$line] = is_int($existing) && is_int($value) ? $existing + $value : ($existing ?? $value);
+            }
+        }
+
+        return array_values(array_map(static function (array $anomaly): array {
+            uasort($anomaly['lines'], self::compareAnomalyLines(...));
+            $anomaly['line_total'] = count($anomaly['lines']);
+
+            return $anomaly;
+        }, $merged));
     }
 
     /**
@@ -334,29 +407,50 @@ final readonly class RunReportBuilder
     /**
      * @return array<string, mixed>
      */
-    private function describeStep(?WorkflowDefinition $definition, WorkflowStepRun $stepRun, string $source, bool $critical): array
+    /**
+     * @param list<WorkflowStepRun> $iterations for an inner step of a loop, its step run of each iteration
+     */
+    private function describeStep(?WorkflowDefinition $definition, WorkflowStepRun $stepRun, string $source, bool $critical, array $iterations = []): array
     {
-        $durationMs = $this->durationMs($stepRun);
+        $runs = $iterations === [] ? [$stepRun] : $iterations;
+        $durations = array_filter(array_map($this->durationMs(...), $runs), static fn (?int $duration): bool => $duration !== null);
+        $durationMs = $durations === [] ? null : array_sum($durations);
+        $processed = array_sum(array_map(static fn (WorkflowStepRun $run): int => $run->processedCount(), $runs));
+        $memoryPeaks = array_filter(array_map(static fn (WorkflowStepRun $run): ?int => $run->memoryPeakBytes(), $runs), static fn (?int $peak): bool => $peak !== null);
+        $loop = $definition !== null && $stepRun->iteration() !== null
+            ? $this->loopCodeOf($definition, $stepRun->stepName())
+            : null;
 
         return [
             'code' => $stepRun->stepName(),
             'name' => $this->stepName($definition, $stepRun->stepName()),
             'type' => $stepRun->stepType(),
             'status' => $stepRun->status()->value,
-            'started_at' => $stepRun->startedAt()?->format(DateTimeInterface::ATOM),
+            'started_at' => $runs[0]->startedAt()?->format(DateTimeInterface::ATOM),
             'finished_at' => $stepRun->finishedAt()?->format(DateTimeInterface::ATOM),
             'duration_ms' => $durationMs,
-            'processed_count' => $stepRun->processedCount(),
-            'success_count' => $stepRun->successCount(),
-            'error_count' => $stepRun->errorCount(),
-            'memory_peak_bytes' => $stepRun->memoryPeakBytes(),
+            'processed_count' => $processed,
+            'success_count' => array_sum(array_map(static fn (WorkflowStepRun $run): int => $run->successCount(), $runs)),
+            'error_count' => array_sum(array_map(static fn (WorkflowStepRun $run): int => $run->errorCount(), $runs)),
+            'memory_peak_bytes' => $memoryPeaks === [] ? null : max($memoryPeaks),
             'throughput_per_second' => $durationMs !== null && $durationMs > 0
-                ? round($stepRun->processedCount() / ($durationMs / 1000), 2)
+                ? round($processed / ($durationMs / 1000), 2)
                 : null,
             'report' => $source,
             'critical' => $critical,
             'relaunch' => $this->relaunchStatus($stepRun),
+            'loop' => $loop,
+            'iterations' => $stepRun->iteration() !== null ? count($runs) : null,
         ];
+    }
+
+    private function loopCodeOf(WorkflowDefinition $definition, string $stepCode): ?string
+    {
+        try {
+            return $definition->loopOf($stepCode)?->code();
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
     }
 
     /**
@@ -495,7 +589,7 @@ final readonly class RunReportBuilder
 
     private function stepName(?WorkflowDefinition $definition, string $code): string
     {
-        foreach ($definition?->steps() ?? [] as $step) {
+        foreach ($definition?->allSteps() ?? [] as $step) {
             if ($step->code() === $code) {
                 return $step->name();
             }

@@ -51,8 +51,32 @@
                 {% if run.currentSteps is not empty %}
                     <div class="active-run-steps">
                         {% for step in run.currentSteps %}
-                            <div class="active-run-step step-tone-{{ step.typeTone }} step-tone-surface"{% if step.typeToneStyle %} style="{{ step.typeToneStyle }}"{% endif %}>
-                                <span class="step-tone-pill" title="{{ step.code }}">{{ icons.icon('activity') }} {{ step.name }}</span>
+                            <div class="active-run-step step-tone-{{ step.typeTone }} step-tone-surface{{ step.loop ? ' is-loop' : '' }}{{ step.isWaiting ? ' is-waiting' : '' }}"{% if step.typeToneStyle %} style="{{ step.typeToneStyle }}"{% endif %}>
+                                <span class="step-tone-pill" title="{{ step.code }}">{% if step.loop %}<span class="step-flow-glyph" aria-hidden="true">↻</span>{% elseif step.isWaiting %}<span class="step-flow-glyph" aria-hidden="true">⏳</span>{% else %}{{ icons.icon('activity') }}{% endif %} {{ step.name }}</span>
+                                {% if step.loop %}
+                                    {% set loop_state = step.loop %}
+                                    <span class="active-run-loop">
+                                        <span class="active-run-loop-position">{{ loop_state.totalIterations ? 'runs_active.loop_position_total'|trans({'%current%': loop_state.currentIteration, '%total%': loop_state.totalIterations}) : 'runs_active.loop_position'|trans({'%current%': loop_state.currentIteration}) }}</span>
+                                        <span class="active-run-loop-done">{{ 'runs_active.loop_done'|trans({'%count%': loop_state.completedIterations}) }}</span>
+                                        {% if loop_state.inFlight is not empty %}
+                                            <span class="active-run-loop-flight" title="{{ 'runs_active.loop_in_flight_help'|trans }}">
+                                                {% for busy in loop_state.inFlight %}<span class="active-run-loop-chip" title="{{ busy.name }}">{{ busy.code }} <b>{{ busy.iterations }}</b></span>{% endfor %}
+                                            </span>
+                                        {% endif %}
+                                        {% if loop_state.failedIteration %}
+                                            <span class="active-run-loop-failed">{{ 'runs_active.loop_failed'|trans({'%iteration%': loop_state.failedIteration}) }}</span>
+                                        {% endif %}
+                                        {% if loop_state.percent is not null %}
+                                            <span class="active-run-step-progress-bar active-run-loop-bar" role="progressbar" aria-valuenow="{{ loop_state.percent }}" aria-valuemin="0" aria-valuemax="100"><span class="active-run-step-progress-fill" style="width: {{ loop_state.percent }}%"></span></span>
+                                        {% endif %}
+                                    </span>
+                                {% elseif step.isWaiting %}
+                                    <span class="active-run-wait">
+                                        <span>{{ 'runs_active.poll_attempts'|trans({'%count%': step.pollAttempts}) }}</span>
+                                        {% if step.nextAttemptAt %}<span>{{ 'runs_active.poll_next'|trans({'%time%': step.nextAttemptAt|date('H:i:s')}) }}</span>{% endif %}
+                                        {% if step.pollMessage %}<span class="active-run-wait-message" title="{{ step.pollMessage|e('html_attr') }}">« {{ step.pollMessage|slice(0, 80) }} »</span>{% endif %}
+                                    </span>
+                                {% endif %}
                                 <span class="active-run-step-elapsed" title="{{ 'runs_active.current_step_since'|trans }}">{{ step.elapsedLabel }}</span>
                                 {% if step.progress %}
                                     <span class="active-run-step-progress">

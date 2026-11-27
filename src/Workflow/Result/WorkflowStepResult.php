@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Fluxx\Workflow\Result;
 
 use Fluxx\Workflow\Check\CheckReport;
+use Fluxx\Workflow\Loop\LoopControl;
+use Fluxx\Workflow\Poll\PollOutcome;
 use Fluxx\Workflow\Report\StepReport;
 
 final readonly class WorkflowStepResult
@@ -23,6 +25,8 @@ final readonly class WorkflowStepResult
         private array $branchOutputs = [],
         private ?StepReport $report = null,
         private ?CheckReport $checkReport = null,
+        private ?LoopControl $loop = null,
+        private ?PollOutcome $poll = null,
     ) {
         // Both are stored in the same column of the step run.
         if ($report !== null && $checkReport !== null) {
@@ -49,6 +53,22 @@ final readonly class WorkflowStepResult
     public function report(): ?StepReport
     {
         return $this->report;
+    }
+
+    /**
+     * Returned by the driver of a loop: whether another iteration follows.
+     */
+    public function loop(): ?LoopControl
+    {
+        return $this->loop;
+    }
+
+    /**
+     * Returned by a polling step: whether what it waits for is ready.
+     */
+    public function poll(): ?PollOutcome
+    {
+        return $this->poll;
     }
 
     public function checkReport(): ?CheckReport

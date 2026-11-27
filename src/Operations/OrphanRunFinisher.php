@@ -51,9 +51,10 @@ final readonly class OrphanRunFinisher
     }
 
     /**
+     * @param list<string> $sparedRunIds runs left alone this time, such as those whose lost steps were just sent again
      * @return list<array{runId: string, workflowCode: string, failedSteps: int, staleSeconds: int}>
      */
-    public function finishOrphanRuns(?int $staleSeconds = null, int $maxRuns = self::DEFAULT_MAX_RUNS): array
+    public function finishOrphanRuns(?int $staleSeconds = null, int $maxRuns = self::DEFAULT_MAX_RUNS, array $sparedRunIds = []): array
     {
         $staleSeconds ??= max($this->runtimeSettingsManager->get()->staleLockTimeoutSeconds, 1);
         $now = new DateTimeImmutable();
@@ -76,7 +77,8 @@ final readonly class OrphanRunFinisher
         $finished = [];
 
         foreach ($candidates as $run) {
-            if (in_array($run->runId(), $processingRunIds, true)) {
+            // A run whose lost steps were just sent again gets its chance to go on.
+            if (in_array($run->runId(), $processingRunIds, true) || in_array($run->runId(), $sparedRunIds, true)) {
                 continue;
             }
 
@@ -124,7 +126,7 @@ final readonly class OrphanRunFinisher
     private function hasScheduledRetry(array $stepRuns, DateTimeImmutable $now): bool
     {
         foreach ($stepRuns as $stepRun) {
-            if ($stepRun->status() === WorkflowStepRunStatus::Retrying && $stepRun->nextRetryAt() !== null && $stepRun->nextRetryAt() > $now) {
+            if (in_array($stepRun->status(), [WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Waiting], true) && $stepRun->nextRetryAt() !== null && $stepRun->nextRetryAt() > $now) {
                 return true;
             }
         }
@@ -148,6 +150,7 @@ final readonly class OrphanRunFinisher
                 WorkflowStepRunStatus::Running,
                 WorkflowStepRunStatus::Relaunched,
                 WorkflowStepRunStatus::Retrying,
+                WorkflowStepRunStatus::Waiting,
                 WorkflowStepRunStatus::Pending,
             ], true)) {
                 continue;

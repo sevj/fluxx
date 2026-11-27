@@ -15,6 +15,7 @@ use Fluxx\Workflow\Report\Utf8;
 #[ORM\Table(name: 'fluxx_workflow_step_run')]
 #[ORM\Index(name: 'idx_fluxx_workflow_step_run_idempotence_key', columns: ['step_name', 'idempotence_key'])]
 #[ORM\Index(name: 'idx_fluxx_workflow_step_run_dedup_from', columns: ['deduplicated_from_step_run_id'])]
+#[ORM\Index(name: 'idx_fluxx_workflow_step_run_iteration', columns: ['workflow_run_id', 'step_name', 'iteration'])]
 class WorkflowStepRun
 {
     #[ORM\Id]
@@ -92,8 +93,26 @@ class WorkflowStepRun
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $errorMessage = null;
 
+    #[ORM\Column(nullable: true)]
+    private ?int $iteration = null;
+
+    /** @var array<string, mixed>|null */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $loopCursor = null;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $pollAttempts = 0;
+
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?DateTimeImmutable $pollStartedAt = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $pollMessage = null;
+
     /**
      * @param array<string, mixed> $metadata
+     * @param int|null $iteration inside a loop, the iteration this step run belongs to
+     * @param array<string, mixed>|null $loopCursor for the driver of a loop, the cursor it receives
      */
     public function __construct(
         WorkflowRun $workflowRun,
@@ -101,12 +120,16 @@ class WorkflowStepRun
         string $stepName,
         int $position,
         array $metadata = [],
+        ?int $iteration = null,
+        ?array $loopCursor = null,
     ) {
         $this->workflowRun = $workflowRun;
         $this->stepType = $stepType;
         $this->stepName = $stepName;
         $this->position = $position;
         $this->metadata = $metadata;
+        $this->iteration = $iteration;
+        $this->loopCursor = $loopCursor;
         $this->status = WorkflowStepRunStatus::Pending;
         $this->deduplicationStatus = WorkflowStepDeduplicationStatus::None;
         $this->createdAt = new DateTimeImmutable();
@@ -333,6 +356,53 @@ class WorkflowStepRun
         $this->memoryPeakBytes = $memoryPeakBytes;
         $this->errorMessage = $errorMessage;
         $this->storeErrorPayload($errorPayload);
+    }
+
+    /**
+     * A polling step got "not yet": it is asked again at $nextAttemptAt.
+     */
+    public function markWaiting(
+        DateTimeImmutable $nextAttemptAt,
+        ?string $message = null,
+        ?int $durationMs = null,
+        ?int $memoryPeakBytes = null,
+    ): void {
+        ++$this->pollAttempts;
+        $this->pollStartedAt ??= $this->startedAt ?? new DateTimeImmutable();
+        $this->pollMessage = $message;
+        $this->nextRetryAt = $nextAttemptAt;
+        $this->status = WorkflowStepRunStatus::Waiting;
+        $this->finishedAt = null;
+        $this->durationMs = $durationMs;
+        $this->memoryPeakBytes = $memoryPeakBytes;
+    }
+
+    public function iteration(): ?int
+    {
+        return $this->iteration;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function loopCursor(): ?array
+    {
+        return $this->loopCursor;
+    }
+
+    public function pollAttempts(): int
+    {
+        return $this->pollAttempts;
+    }
+
+    public function pollStartedAt(): ?DateTimeImmutable
+    {
+        return $this->pollStartedAt;
+    }
+
+    public function pollMessage(): ?string
+    {
+        return $this->pollMessage;
     }
 
     public function markIdempotenceApplied(string $idempotenceKey): void

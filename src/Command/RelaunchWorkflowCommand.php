@@ -31,6 +31,7 @@ final class RelaunchWorkflowCommand extends Command
             ->addArgument('run-id', InputArgument::REQUIRED, 'Original workflow run id.')
             ->addOption('mode', null, InputOption::VALUE_REQUIRED, 'Relaunch mode: full, step, branch or resume.', WorkflowRelaunchMode::Full->value)
             ->addOption('step', null, InputOption::VALUE_REQUIRED, 'Restart step code for step or branch mode.')
+            ->addOption('iteration', null, InputOption::VALUE_REQUIRED, 'With a loop as restart step: the iteration to resume it from, keeping the ones before.')
             ->addOption('reason', null, InputOption::VALUE_REQUIRED, 'Optional relaunch reason.')
             ->addOption('operator', null, InputOption::VALUE_REQUIRED, 'Optional operator user identifier.')
             ->addOption('trigger', null, InputOption::VALUE_REQUIRED, 'Relaunch trigger source.', 'cli')
@@ -62,6 +63,7 @@ final class RelaunchWorkflowCommand extends Command
                 reason: is_string($reason) && $reason !== '' ? $reason : null,
                 operatorUser: is_string($operator) && $operator !== '' ? $operator : null,
                 force: (bool) $input->getOption('force'),
+                fromIteration: is_numeric($input->getOption('iteration')) ? (int) $input->getOption('iteration') : null,
             );
         } catch (WorkflowExecutionLockConflict $exception) {
             $io->error(sprintf(

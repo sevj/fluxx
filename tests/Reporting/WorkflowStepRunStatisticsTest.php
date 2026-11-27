@@ -124,6 +124,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
                 self::stringContains('SUM(workflow_step_run.processed_count) AS processed_total'),
                 [
                     'workflowRunIds' => [11, 22],
+                    'loopType' => 'loop',
                 ],
                 [
                     'workflowRunIds' => ArrayParameterType::INTEGER,

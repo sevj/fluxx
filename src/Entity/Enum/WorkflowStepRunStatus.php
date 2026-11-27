@@ -9,6 +9,7 @@ enum WorkflowStepRunStatus: string
     case Pending = 'pending';
     case Relaunched = 'relaunched';
     case Retrying = 'retrying';
+    case Waiting = 'waiting';
     case Running = 'running';
     case Cancelled = 'cancelled';
     case Completed = 'completed';
