@@ -1,6 +1,6 @@
 {% extends '@SwitchyardKit/shell.html.twig' %}
 {% trans_default_domain 'fluxx' %}
-{% block head %}<style>@layer fluxx, switchyard;</style>
+{% block head %}<style>@layer fluxx, switchyard, fluxx-ui;</style>
 <link rel="icon" type="image/png" href="{{ path('fluxx_favicon_asset', {v: fluxx_asset_version()}) }}">
 {% endblock %}
 {% block stylesheets %}<link rel="stylesheet" href="{{ path('fluxx_workflow_stylesheet', {v: fluxx_asset_version()}) }}">
