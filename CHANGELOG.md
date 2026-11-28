@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-11-28
+
 ### Added
 - A run started while another Switchyard product serves outside work records it as its cause: an API call
   served by Tollbooth that starts a workflow is shown as "Started by" on the run, with a link to the call
