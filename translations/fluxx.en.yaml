@@ -969,3 +969,10 @@ switchyard:
         cancelled: '%workflow% cancelled'
         relaunched: '%workflow% relaunched'
         status: '%workflow%: %status%'
+    search:
+        workflows: Workflows
+        runs: Runs
+        workflow_secondary: '%code% · %source% → %target%'
+        run_label: '%workflow% · %run%'
+        run_secondary: '%status% · %date%'
+        run_secondary_batch: '%status% · %date% · batch %batch%'

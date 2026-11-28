@@ -8,11 +8,13 @@ use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
+use Fluxx\Switchyard\FluxxSearchProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
+use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
@@ -30,6 +32,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         HealthCheckProviderInterface::class => [FluxxHealthProvider::class, 'switchyard.health'],
         ProductSummaryProviderInterface::class => [FluxxSummaryProvider::class, 'switchyard.summary'],
         ActivityProviderInterface::class => [FluxxActivityProvider::class, 'switchyard.activity'],
+        SearchProviderInterface::class => [FluxxSearchProvider::class, 'switchyard.search'],
     ];
 
     public function prepend(ContainerBuilder $container): void

@@ -7,6 +7,10 @@ namespace Fluxx\Tests\Integration;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Fluxx\FluxxBundle;
 use Fluxx\Runtime\FluxxRuntimeSnapshotProvider;
+use Fluxx\Switchyard\FluxxActivityProvider;
+use Fluxx\Switchyard\FluxxHealthProvider;
+use Fluxx\Switchyard\FluxxSearchProvider;
+use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Workflow\Message\RunWorkflowStepMessage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -82,6 +86,22 @@ final class BundleBootTest extends TestCase
         self::assertSame('Fluxx', $product->name);
         self::assertSame('/switchyard/fluxx', $product->href);
         self::assertSame('@Fluxx/switchyard/_mark.html.twig', $product->mark);
+    }
+
+    #[Test]
+    public function withSwitchyardKitTheSuitePagesGetFluxxsProviders(): void
+    {
+        $this->exceptionHandler = self::currentExceptionHandler();
+        $_SERVER['MESSENGER_TRANSPORT_FLUXX_DSN'] = 'in-memory://';
+        $this->kernel = new BootKernel('test', false, withKit: true);
+        $this->kernel->boot();
+
+        $container = $this->kernel->getContainer()->get('test.service_container');
+        self::assertInstanceOf(ContainerInterface::class, $container);
+
+        foreach ([FluxxHealthProvider::class, FluxxSummaryProvider::class, FluxxActivityProvider::class, FluxxSearchProvider::class] as $provider) {
+            self::assertInstanceOf($provider, $container->get($provider));
+        }
     }
 
     #[Test]
