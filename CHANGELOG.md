@@ -23,6 +23,17 @@ of `README.md` for the definition of the public API.
   `phpstan-baseline.neon` and existing dependencies between namespaces in `deptrac.yaml`, so new code is
   held to the rules while the old findings are cleaned up over time.
 
+### Fixed
+- Fluxx could only boot on Symfony 8.1: the runtime snapshot provider asked for the Messenger serializer
+  by an internal service id (`.signing.messenger.default_serializer`) that Symfony 8.1 creates and that
+  Symfony 7.x and 8.2 do not, so the container failed to compile there. It now asks for the public
+  `messenger.default_serializer`, which is the same serializer on 8.1 (signing included) and exists on
+  every version. A new test boots Fluxx in a whole host kernel (Messenger, Doctrine, Security, Twig) to
+  catch this kind of wiring error.
+- The continuation priority test now reads its in-memory queues one message per fetch, like Redis, so it
+  passes on Symfony 7.4 as on 8.x; the development requirements no longer accept PHPUnit 11, which lacks
+  an API the tests use.
+
 ### Upgrade notes
 - Upgrade Symfony to 7.4 or later if the application is still on 7.3.
 

@@ -31,7 +31,7 @@ final readonly class FluxxRuntimeSnapshotProvider
     public function __construct(
         #[Autowire('%env(MESSENGER_TRANSPORT_FLUXX_DSN)%')]
         private string $fluxxTransportDsn,
-        #[Autowire(service: '.signing.messenger.default_serializer')]
+        #[Autowire(service: 'messenger.default_serializer')]
         private SerializerInterface $transportSerializer,
         private RuntimeWorkerStateRepository $runtimeWorkerStateRepository,
         private WorkflowExecutionLockRepository $workflowExecutionLockRepository,
