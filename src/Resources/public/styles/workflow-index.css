@@ -4122,4 +4122,18 @@ a.run-report-check-cell.is-deviation:focus-visible {
 
 .fx-actions form {
     margin: 0;
+
+/* Step types: lower-case tinted pills (suite.md 2.7), statuses stay upper-case badges */
+
+.step-tone-pill {
+    padding: 1px 6px;
+    background: color-mix(in srgb, var(--step-tone-text) 14%, transparent);
+    font: 500 11px var(--sy-mono);
+    letter-spacing: 0;
+    text-transform: lowercase;
+}
+
+.fx-step-metrics {
+    margin-top: 24px;
+}
 }

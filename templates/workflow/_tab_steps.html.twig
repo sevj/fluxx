@@ -1,9 +1,5 @@
 {% trans_default_domain 'fluxx' %}
-<div class="section-heading">
-    <div>
-        <h2 class="section-title">{{ 'workflow_show.steps_group'|trans }}</h2>
-    </div>
-</div>
+<div class="fx-tab-head"><h2>{{ 'workflow_show.steps_group'|trans }}</h2></div>
 
 {{ include('@Fluxx/workflow/_step_graph.html.twig', {
     graph: {columns: workflow.graphColumnCount, rows: workflow.graphRowCount, viewBox: workflow.graphViewBox, edges: workflow.graphEdges, stepRows: workflow.stepRows},
