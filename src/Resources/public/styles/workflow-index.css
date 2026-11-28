@@ -4256,3 +4256,47 @@ a.run-report-check-cell.is-deviation:focus-visible {
 .fx-inline-form { display: inline-flex; margin: 0; }
 .fx-runtime-queue { margin: 0; padding: 16px 20px; }
 }
+
+/* Run lists: runs catalog and active runs (switchyard-ui). */
+@layer fluxx-ui {
+[data-run-catalog-poll-toggle][aria-pressed="true"] .fx-when-off,
+[data-run-catalog-poll-toggle][aria-pressed="false"] .fx-when-on,
+[data-run-active-poll-toggle][aria-pressed="true"] .fx-when-off,
+[data-run-active-poll-toggle][aria-pressed="false"] .fx-when-on { display: none; }
+.fx-row-link { cursor: pointer; }
+.sy-tr.fx-row-link:hover > * { background: var(--sy-row-hover); }
+.sy-tr.fx-row-link.bad:hover > * { background: var(--sy-tint-bad); }
+.fx-row-link:focus-visible { outline: 2px solid var(--sy-accent); outline-offset: -2px; }
+.fx-plain-link { color: var(--sy-text); }
+.fx-plain-link:hover { color: var(--sy-accent); }
+.fx-run-catalog .sy-tr > * { align-items: flex-start; }
+.fx-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--sy-faint); }
+.fx-status-cell { flex-wrap: wrap; }
+.fx-lock { display: inline-flex; color: var(--sy-muted); }
+.fx-lock svg { width: 14px; height: 14px; }
+.fx-error-line { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--sy-bad); }
+
+.sy-panel.fx-active-run { margin-bottom: 0; }
+.fx-active-run:hover { border-color: var(--sy-edge); }
+.fx-active-run-head { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 12px; }
+.fx-active-run-title, .fx-active-run-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.fx-active-run-title .strong { font: 600 14px var(--sy-sans); }
+.fx-active-run-meta { font: 12px var(--sy-mono); color: var(--sy-faint); }
+.fx-active-run-meta .sy-chip svg { width: 12px; height: 12px; }
+.fx-active-run-duration { margin-left: auto; color: var(--sy-text-soft); }
+.fx-active-steps { display: flex; flex-direction: column; gap: 8px; padding: 0 20px 12px; }
+.fx-active-step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 10px; background: var(--sy-sunken); border: 1px solid var(--sy-line-soft); font: 12px var(--sy-mono); color: var(--sy-text-soft); }
+.fx-active-step-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.fx-active-step-flight { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.fx-active-step-flight .sy-chip { padding: 1px 6px; font-size: 11px; }
+.fx-active-bar { min-width: 120px; max-width: 220px; }
+.fx-active-step-progress { flex: 1 1 260px; max-width: 420px; font-size: 11px; color: var(--sy-muted); }
+.fx-active-step-elapsed { margin-left: auto; color: var(--sy-faint); }
+.fx-active-workers { display: flex; align-items: center; gap: 6px; font: 11px var(--sy-mono); color: var(--sy-muted); }
+.fx-active-run-progress { display: flex; flex-direction: column; gap: 6px; padding: 12px 20px 16px; border-top: 1px solid var(--sy-line-soft); font: 12px var(--sy-mono); color: var(--sy-muted); }
+.fx-feed-text { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.fx-feed-text .sy-step { padding: 1px 7px 1px 5px; font-size: 11px; }
+.fx-feed-error { flex-basis: 100%; overflow-wrap: anywhere; }
+}
+@layer fluxx-ui { .fx-feed-scroll { max-height: 720px; overflow-y: auto; } }
+@layer fluxx-ui { .fx-run-catalog .fx-actions .sy-btn { white-space: nowrap; } }

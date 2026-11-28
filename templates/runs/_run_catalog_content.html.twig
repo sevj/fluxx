@@ -1,5 +1,6 @@
 {% trans_default_domain 'fluxx' %}
 {% import '@Fluxx/_icons.html.twig' as icons %}
+{% import '@Fluxx/_status.html.twig' as status %}
 {% set can_operate = is_granted('FLUXX_OPERATE') %}
 {% set filter_query = {
     'q': executionFilters.searchQuery,
@@ -9,150 +10,67 @@
     'from': executionFilters.dateFrom ? executionFilters.dateFrom|date('Y-m-d') : null,
     'to': executionFilters.dateTo ? executionFilters.dateTo|date('Y-m-d') : null
 } %}
+{# After an action, the list comes back on the same filters and page. #}
+{% set back_to_list = path('fluxx_run_index', filter_query|merge({'page': runPage.currentPage ?? null})) %}
 {% if runPage.items is empty %}
-    <section class="empty">
-        {{ executionFilters.hasActiveFilters ? 'run_index.empty_search'|trans : 'run_index.empty'|trans }}
-    </section>
+<div class="sy-empty">{{ executionFilters.hasActiveFilters ? 'run_index.empty_search'|trans : 'run_index.empty'|trans }}</div>
 {% else %}
-    <div class="count list-count">
-        {{ 'run_index.count'|trans({
-            '%from%': runPage.firstItemNumber,
-            '%to%': runPage.lastItemNumber,
-            '%total%': runPage.totalItems
-        }) }}
-    </div>
-    <section class="workflow-list">
-        <table class="workflow-table-compact run-catalog-table">
-            <colgroup>
-                <col style="width: 9%">
-                <col style="width: 19%">
-                <col style="width: 20%">
-                <col style="width: 10%">
-                <col style="width: 11%">
-                <col style="width: 21%">
-                {% if can_operate %}
-                    <col style="width: 10%">
-                {% endif %}
-            </colgroup>
-            <thead>
-                <tr>
-                    <th>{{ 'run_index.run'|trans }}</th>
-                    <th>{{ 'run_index.workflow'|trans }}</th>
-                    <th>{{ 'run_index.flow'|trans }}</th>
-                    <th>{{ 'run_index.status'|trans }}</th>
-                    <th>{{ 'run_index.timing'|trans }}</th>
-                    <th>{{ 'run_index.error'|trans }}</th>
-                    {% if can_operate %}
-                        <th>{{ 'run_index.actions'|trans }}</th>
-                    {% endif %}
-                </tr>
-            </thead>
-            <tbody>
-                {% for run in runPage.items %}
-                    <tr class="clickable-row" data-row-href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" tabindex="0" role="link">
-                        <td data-label="{{ 'run_index.run'|trans }}" class="execution-cell-run">
-                            <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="run-id run-id-short" title="{{ run.runId }}">{{ run.runId|slice(0, 8) }}</a>
-                            {% if run.synchronous %}
-                                <span class="system-chip system-chip-sync" title="{{ 'run_index.synchronous_title'|trans }}">{{ 'run_index.synchronous'|trans }}</span>
-                            {% endif %}
-                        </td>
-                        <td data-label="{{ 'run_index.workflow'|trans }}">
-                            <a href="{{ path('fluxx_workflow_show', {'code': run.workflowCode}) }}" class="workflow-link">
-                                <div class="workflow-name">{{ run.workflowName ?: run.workflowCode }}</div>
-                                <div class="item-code run-workflow-meta" title="{{ run.workflowCode }}{% if run.workflowCategory %} · {{ run.workflowCategory }}{% endif %}">{{ run.workflowCode }}{% if run.workflowCategory %} · {{ run.workflowCategory }}{% endif %}</div>
-                            </a>
-                        </td>
-                        <td data-label="{{ 'run_index.flow'|trans }}">
-                            <div class="run-flow">
-                                <span class="system-chip system-chip-source" title="{{ run.sourceSystem }}">{{ run.sourceSystem }}</span>
-                                <span class="run-flow-arrow" aria-hidden="true">→</span>
-                                <span class="system-chip system-chip-target" title="{{ run.targetSystem }}">{{ run.targetSystem }}</span>
-                            </div>
-                            <div class="item-code run-trigger" title="{{ 'run_index.trigger'|trans }}">{{ run.trigger }}</div>
-                        </td>
-                        <td data-label="{{ 'run_index.status'|trans }}" class="execution-cell-status">
-                            <span class="status-badge status-badge-{{ run.status|replace({'_': '-'}) }}">
-                                {{ ('workflow_status.' ~ run.status)|trans }}
-                            </span>
-                            {% if run.warningCount > 0 %}
-                                <span class="status-badge status-badge-completed-with-warnings" title="{{ 'run_index.warning_count'|trans({'%count%': run.warningCount}) }}">{{ run.warningCount }}</span>
-                            {% endif %}
-                            {% if run.lockKey and run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
-                                <span class="lock-badge" title="{{ 'run_index.locked'|trans({'%key%': run.lockKey}) }}" aria-label="{{ 'run_index.locked'|trans({'%key%': run.lockKey}) }}">{{ icons.icon('lock') }}</span>
-                            {% endif %}
-                        </td>
-                        <td data-label="{{ 'run_index.timing'|trans }}" class="execution-cell-dates">
-                            {% set timing_title %}{{ 'run_index.created_at'|trans }}: {{ run.createdAt|date('d/m/Y H:i:s') }} · {{ 'run_index.started_at'|trans }}: {{ run.startedAt ? run.startedAt|date('d/m/Y H:i:s') : 'run_index.not_started'|trans }} · {{ 'run_index.finished_at'|trans }}: {{ run.finishedAt ? run.finishedAt|date('d/m/Y H:i:s') : 'run_index.not_finished'|trans }}{% endset %}
-                            <div class="run-timing" title="{{ timing_title }}">
-                                <span class="metric-value">{{ run.createdAt|date('d/m H:i') }}</span>
-                                {% if run.durationMs is not null %}
-                                    <span class="item-code">{{ run.durationMs == 0 ? 'run_index.under_one_second'|trans : run.durationMs|fluxx_duration }}</span>
-                                {% elseif run.startedAt is null %}
-                                    <span class="metric-empty">{{ 'run_index.not_started'|trans }}</span>
-                                {% else %}
-                                    <span class="metric-empty">{{ 'run_index.not_finished'|trans }}</span>
-                                {% endif %}
-                            </div>
-                        </td>
-                        <td data-label="{{ 'run_index.error'|trans }}" class="execution-cell-error">
-                            {% if run.errorMessage %}
-                                <div class="execution-error-preview" title="{{ run.errorMessage|e('html_attr') }}">{{ run.errorMessage }}</div>
-                            {% else %}
-                                <span class="metric-empty">-</span>
-                            {% endif %}
-                        </td>
-                        {% if can_operate %}
-                        <td data-label="{{ 'run_index.actions'|trans }}" class="execution-cell-actions">
-                            <div class="execution-actions">
-                                {% if run.status in ['failed', 'partially_failed', 'cancelled'] %}
-                                    <form method="post" action="{{ path('fluxx_workflow_run_relaunch', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="execution-action-form">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.run.' ~ run.runId) }}">
-                                        <input type="hidden" name="_redirect" value="{{ path('fluxx_run_index') }}">
-                                        <button type="submit" class="secondary-button" data-run-catalog-action>
-                                            <span class="button-icon" aria-hidden="true">{{ icons.icon('rotate-ccw') }}</span>
-                                            <span class="button-label">{{ 'run_index.retry_run'|trans }}</span>
-                                        </button>
-                                    </form>
-                                {% endif %}
+<div class="sy-table-wrap">
+<div class="sy-table fx-run-catalog" role="table" style="--cols: minmax(140px, 1fr) minmax(150px, 1.2fr) minmax(150px, 1.1fr) minmax(120px, auto) 120px minmax(140px, 1.2fr){{ can_operate ? ' 140px' : '' }}; --min: {{ can_operate ? 990 : 850 }}px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'run_index.run'|trans }}</span>
+<span role="columnheader">{{ 'run_index.workflow'|trans }}</span>
+<span role="columnheader">{{ 'run_index.flow'|trans }}</span>
+<span role="columnheader">{{ 'run_index.status'|trans }}</span>
+<span role="columnheader">{{ 'run_index.timing'|trans }}</span>
+<span role="columnheader">{{ 'run_index.error'|trans }}</span>
+{% if can_operate %}<span role="columnheader" class="r">{{ 'run_index.actions'|trans }}</span>{% endif %}
+</div>
+{% for run in runPage.items %}
+{% set run_url = path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) %}
+<div class="sy-tr fx-row-link{{ run.status in ['failed', 'partially_failed'] ? ' bad' : '' }}" role="row" data-row-href="{{ run_url }}" tabindex="0">
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'run_index.run'|trans }}</span><a class="fx-run-id" href="{{ run_url }}">{{ run.runId }}</a>{% if run.synchronous %}<span class="sy-tag" title="{{ 'run_index.synchronous_title'|trans }}">{{ 'run_index.synchronous'|trans }}</span>{% endif %}</span>
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'run_index.workflow'|trans }}</span><a class="strong fx-plain-link" href="{{ path('fluxx_workflow_show', {'code': run.workflowCode}) }}">{{ run.workflowName ?: run.workflowCode }}</a><small>{{ run.workflowCode }}{% if run.workflowCategory %} · {{ run.workflowCategory }}{% endif %}</small></span>
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'run_index.flow'|trans }}</span><span class="fx-flow"><span class="sy-chip" title="{{ run.sourceSystem }}">{{ run.sourceSystem }}</span><span aria-hidden="true">→</span><span class="sy-chip" title="{{ run.targetSystem }}">{{ run.targetSystem }}</span></span><small title="{{ 'run_index.trigger'|trans }}">{{ run.trigger }}</small></span>
+<span role="cell" class="fx-status-cell"><span class="sy-cell-label">{{ 'run_index.status'|trans }}</span>{{ status.badge(run.status) }}{% if run.warningCount > 0 %}<span title="{{ 'run_index.warning_count'|trans({'%count%': run.warningCount}) }}">{{ status.badge('completed_with_warnings', run.warningCount) }}</span>{% endif %}{% if run.lockKey and run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}<span class="fx-lock" title="{{ 'run_index.locked'|trans({'%key%': run.lockKey}) }}" aria-label="{{ 'run_index.locked'|trans({'%key%': run.lockKey}) }}">{{ icons.icon('lock') }}</span>{% endif %}</span>
+<span role="cell" class="cell-stack fx-dates" title="{{ 'run_index.created_at'|trans }}: {{ run.createdAt|date('d/m/Y H:i:s') }} · {{ 'run_index.started_at'|trans }}: {{ run.startedAt ? run.startedAt|date('d/m/Y H:i:s') : 'run_index.not_started'|trans }} · {{ 'run_index.finished_at'|trans }}: {{ run.finishedAt ? run.finishedAt|date('d/m/Y H:i:s') : 'run_index.not_finished'|trans }}"><span class="sy-cell-label">{{ 'run_index.timing'|trans }}</span>
+<span>{{ run.createdAt|date('d/m H:i') }}</span>
+{% if run.durationMs is not null %}<small>{{ run.durationMs == 0 ? 'run_index.under_one_second'|trans : run.durationMs|fluxx_duration }}</small>{% elseif run.startedAt is null %}<small>{{ 'run_index.not_started'|trans }}</small>{% else %}<small>{{ 'run_index.not_finished'|trans }}</small>{% endif %}
+</span>
+<span role="cell"><span class="sy-cell-label">{{ 'run_index.error'|trans }}</span>{% if run.errorMessage %}<span class="fx-error-line" title="{{ run.errorMessage }}">{{ run.errorMessage }}</span>{% else %}<span class="sy-mu">-</span>{% endif %}</span>
+{% if can_operate %}
+<span role="cell" class="r fx-actions"><span class="sy-cell-label">{{ 'run_index.actions'|trans }}</span>
+{% if run.status in ['failed', 'partially_failed', 'cancelled'] %}
+<form method="post" action="{{ path('fluxx_workflow_run_relaunch', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" data-confirm="{{ 'workflow_show.relaunch_confirm'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.run.' ~ run.runId) }}">
+<input type="hidden" name="_redirect" value="{{ back_to_list }}">
+<button type="submit" class="sy-btn sm" data-run-catalog-action>{{ icons.icon('rotate-ccw') }}{{ 'run_index.retry_run'|trans }}</button>
+</form>
+{% endif %}
+{% if run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
+<form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" data-confirm="{{ 'run_index.cancel_confirm'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ run.runId) }}">
+<input type="hidden" name="_redirect" value="{{ back_to_list }}">
+<button type="submit" class="sy-btn sm dng" data-run-catalog-action>{{ icons.icon('x') }}{{ 'run_index.cancel_run'|trans }}</button>
+</form>
+{% endif %}
+</span>
+{% endif %}
+</div>
+{% endfor %}
+</div>
+</div>
 
-                                {% if run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
-                                    <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="execution-action-form">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ run.runId) }}">
-                                        <input type="hidden" name="_redirect" value="{{ path('fluxx_run_index') }}">
-                                        <button type="submit" class="danger-button" data-run-catalog-action onclick="return confirm('{{ 'run_index.cancel_confirm'|trans|e('js') }}');">
-                                            <span class="button-icon" aria-hidden="true">{{ icons.icon('x') }}</span>
-                                            <span class="button-label">{{ 'run_index.cancel_run'|trans }}</span>
-                                        </button>
-                                    </form>
-                                {% endif %}
-                            </div>
-                        </td>
-                        {% endif %}
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </section>
-
-    {% if runPage.totalPages > 1 %}
-        <nav class="pagination" aria-label="{{ 'pagination.label'|trans }}">
-            <a href="{{ path('fluxx_run_index', filter_query|merge({'page': runPage.previousPage})) }}" class="pagination-link{{ not runPage.hasPreviousPage ? ' is-disabled' : '' }}" {{ not runPage.hasPreviousPage ? 'aria-disabled="true"' : '' }}>
-                <span class="button-icon" aria-hidden="true">{{ icons.icon('arrow-left') }}</span>
-                <span class="button-label">{{ 'pagination.previous'|trans }}</span>
-            </a>
-
-            <div class="pagination-pages">
-                {% for pageNumber in runPage.pages %}
-                    <a href="{{ path('fluxx_run_index', filter_query|merge({'page': pageNumber})) }}" class="pagination-link{{ pageNumber == runPage.currentPage ? ' is-active' : '' }}">
-                        {{ pageNumber }}
-                    </a>
-                {% endfor %}
-            </div>
-
-            <a href="{{ path('fluxx_run_index', filter_query|merge({'page': runPage.nextPage})) }}" class="pagination-link{{ not runPage.hasNextPage ? ' is-disabled' : '' }}" {{ not runPage.hasNextPage ? 'aria-disabled="true"' : '' }}>
-                <span class="button-label">{{ 'pagination.next'|trans }}</span>
-                <span class="button-icon" aria-hidden="true">{{ icons.icon('arrow-right') }}</span>
-            </a>
-        </nav>
-    {% endif %}
+<div class="sy-foot">
+<span>{{ 'run_index.count'|trans({'%from%': runPage.firstItemNumber, '%to%': runPage.lastItemNumber, '%total%': runPage.totalItems}) }}</span>
+{% if runPage.totalPages > 1 %}
+<nav class="sy-pages" aria-label="{{ 'pagination.label'|trans }}">
+{% if runPage.hasPreviousPage %}<a href="{{ path('fluxx_run_index', filter_query|merge({'page': runPage.previousPage})) }}" aria-label="{{ 'pagination.previous'|trans }}">‹</a>{% else %}<span aria-disabled="true">‹</span>{% endif %}
+{% for pageNumber in runPage.pages %}
+<a href="{{ path('fluxx_run_index', filter_query|merge({'page': pageNumber})) }}"{% if pageNumber == runPage.currentPage %} aria-current="page"{% endif %}>{{ pageNumber }}</a>
+{% endfor %}
+{% if runPage.hasNextPage %}<a href="{{ path('fluxx_run_index', filter_query|merge({'page': runPage.nextPage})) }}" aria-label="{{ 'pagination.next'|trans }}">›</a>{% else %}<span aria-disabled="true">›</span>{% endif %}
+</nav>
+{% endif %}
+</div>
 {% endif %}
