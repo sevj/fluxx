@@ -4015,3 +4015,11 @@ a.run-report-check-cell.is-deviation:focus-visible {
 @layer fluxx-ui {
 .fx-health-facts { margin: 0; padding: 16px 20px; }
 }
+
+/* Admin screens: configuration. */
+@layer fluxx-ui {
+.fx-link-tabs a[role=tab] { display: inline-flex; align-items: center; }
+.fx-link-tabs a[role=tab]:hover { color: var(--sy-text); }
+.fx-form-intro { margin: 0; font-size: 13px; color: var(--sy-muted); line-height: 1.5; }
+.fx-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px 24px; align-items: start; }
+}

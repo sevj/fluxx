@@ -446,6 +446,27 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
+    public function theConfigurationPageKeepsBothFormsAndHidesTheInactiveTab(): void
+    {
+        $html = $this->twig(admin: true)->render('@Fluxx/configuration/index.html.twig', [
+            'activeTab' => 'daily_recap',
+            'runtimeSettings' => ['staleLockTimeoutSeconds' => 1800, 'workerHeartbeatTimeoutSeconds' => 120, 'healthWarningThresholdSeconds' => 60, 'healthCriticalThresholdSeconds' => 300, 'maxGlobalRetries' => 10],
+            'dailyRecapSettings' => ['enabled' => false, 'sendEmptyReport' => true, 'recipients' => ['ops@example.com', 'dev@example.com'], 'sender' => 'fluxx@example.com', 'subjectPrefix' => '[Fluxx]', 'timezone' => 'Europe/Paris'],
+        ]);
+
+        self::assertSame(2, substr_count($html, '<form method="post"'));
+        self::assertStringContainsString('id="configuration-runtime" class="sy-panel" role="tabpanel" aria-labelledby="configuration-runtime-title" hidden>', $html);
+        self::assertStringContainsString('id="configuration-daily-recap" class="sy-panel" role="tabpanel" aria-labelledby="configuration-daily-recap-title">', $html);
+        self::assertStringContainsString('fluxx_configuration_index?tab=daily_recap" aria-controls="configuration-daily-recap" aria-selected="true"', $html);
+        self::assertStringContainsString('name="stale_lock_timeout_seconds" value="1800" min="1" max="86400"', $html);
+        self::assertStringContainsString('name="max_global_retries" value="10" min="0" max="100"', $html);
+        self::assertStringContainsString('name="enabled" value="1"><span class="knob">', $html);
+        self::assertStringContainsString('name="send_empty_report" value="1" checked>', $html);
+        self::assertStringContainsString(">ops@example.com\ndev@example.com</textarea>", $html);
+        self::assertSame(2, substr_count($html, 'name="_token" value="token"'));
+    }
+
+    #[Test]
     public function theRunCatalogSearchesAndFiltersThroughASingleForm(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/runs/index.html.twig', [
