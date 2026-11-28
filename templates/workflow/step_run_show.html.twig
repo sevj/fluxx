@@ -4,7 +4,7 @@
 
 {% block title %}{{ stepRun.stepName }} - {{ 'step_run_show.title'|trans }}{% endblock %}
 
-{% block body %}
+{% block content %}
     {% set can_operate = is_granted('ROLE_ADMIN') %}
     <div class="page-stack">
         <header class="header">

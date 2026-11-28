@@ -1,3 +1,5 @@
+/* Fluxx's own rules; the Switchyard shell orders this layer before switchyard-ui's. */
+@layer fluxx {
 :root {
     color-scheme: dark;
     --bg: #0c0c0f;
@@ -48,6 +50,33 @@
     --pink: #b8367a;
     --blue: #2d5fc9;
 }
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+        color-scheme: light;
+        --bg: #f4f5f7;
+        --surface: #ffffff;
+        --surface-raised: #fafbfc;
+        --surface-hover: #f1f3f6;
+        --field: #eef0f3;
+        --border: #e1e4ea;
+        --border-strong: #c9ced8;
+        --graph-line: #aeb4c0;
+        --text: #1c1f26;
+        --text-dim: #5a6170;
+        --text-faint: #6b7280;
+        --accent: #0a7e90;
+        --accent-text: #ffffff;
+        --green: #2f7d32;
+        --red: #c0392b;
+        --amber: #9a6b0b;
+        --orange: #b9560f;
+        --purple: #6d4fc4;
+        --pink: #b8367a;
+        --blue: #2d5fc9;
+    }
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Base                                                                */
@@ -3955,4 +3984,15 @@ a.run-report-check-cell.is-deviation:focus-visible {
     color: var(--text-dim);
     font-family: var(--font-mono);
     font-size: 11px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Inside the Switchyard shell                                         */
+/* ------------------------------------------------------------------ */
+
+.sy-main > .page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
 }

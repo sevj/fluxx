@@ -80,8 +80,29 @@ final class BundleBootTest extends TestCase
 
         $product = $shell->build('fluxx')->product;
         self::assertSame('Fluxx', $product->name);
-        self::assertSame('/fluxx', $product->href);
+        self::assertSame('/switchyard/fluxx', $product->href);
         self::assertSame('@Fluxx/switchyard/_mark.html.twig', $product->mark);
+    }
+
+    #[Test]
+    public function theAddressesOfEarlierVersionsRedirectUnderTheSuitePrefix(): void
+    {
+        $this->exceptionHandler = self::currentExceptionHandler();
+        $_SERVER['MESSENGER_TRANSPORT_FLUXX_DSN'] = 'in-memory://';
+        $this->kernel = new BootKernel('test', false, withKit: true);
+
+        foreach ([
+            '/fluxx' => '/switchyard/fluxx',
+            '/fluxx/workflow' => '/switchyard/fluxx/workflows',
+            '/fluxx/workflow/sync/run/run-1?tab=report' => '/switchyard/fluxx/workflows/sync/runs/run-1?tab=report',
+            '/fluxx/workflow/sync/run/run-1/step/read' => '/switchyard/fluxx/workflows/sync/runs/run-1/steps/read',
+            '/fluxx/runs/active' => '/switchyard/fluxx/runs/active',
+        ] as $old => $new) {
+            $response = $this->kernel->handle(Request::create($old));
+
+            self::assertSame(301, $response->getStatusCode(), $old);
+            self::assertSame($new, $response->headers->get('Location'), $old);
+        }
     }
 
     private static function currentExceptionHandler(): mixed

@@ -28,6 +28,8 @@ use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Translation\Translator;
 use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
 use Twig\Source;
 use Twig\TwigFunction;
@@ -432,16 +434,16 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function flashesAreTranslatedAndThePageDeclaresTheRequestLocale(): void
+    public function flashesAreTranslatedAndTheStandalonePageDeclaresTheRequestLocale(): void
     {
         $html = $this->twig(admin: true, locale: 'fr_FR', flashes: [
             'success' => [new TranslatableMessage('flash.run_cancelled', ['%runId%' => 'abc'], 'fluxx')],
             'error' => ['An untranslated service error'],
         ])->render('@Fluxx/base.html.twig');
 
-        self::assertStringContainsString('<html lang="fr-FR"', $html);
         self::assertStringContainsString('Exécution abc annulée.', $html);
         self::assertStringContainsString('An untranslated service error', $html);
+        self::assertStringContainsString('<html lang="fr-FR"', $this->twig(admin: true, locale: 'fr_FR')->render('@Fluxx/standalone.html.twig'));
     }
 
     #[Test]
@@ -449,11 +451,12 @@ final class TemplateRenderingTest extends TestCase
     {
         $version = (new AssetVersion())->current();
         $html = $this->twig(admin: true)->render('@Fluxx/base.html.twig');
+        $standalone = $this->twig(admin: true)->render('@Fluxx/security/login.html.twig', ['last_username' => '', 'error' => null]);
 
         self::assertStringContainsString('fluxx_workflow_stylesheet?v='.$version, $html);
-        self::assertStringContainsString('fluxx_script_asset?v='.$version, $html);
         self::assertStringContainsString('fluxx_favicon_asset?v='.$version, $html);
-        self::assertStringContainsString('fluxx_logo_asset?v='.$version, $html);
+        self::assertStringContainsString('fluxx_script_asset?v='.$version, $standalone);
+        self::assertStringContainsString('fluxx_logo_asset?v='.$version, $standalone);
     }
 
     /**
@@ -492,8 +495,11 @@ final class TemplateRenderingTest extends TestCase
      */
     private function twig(bool $admin, string $locale = 'en', array $flashes = []): Environment
     {
-        $loader = new FilesystemLoader();
-        $loader->addPath(self::TEMPLATES, 'Fluxx');
+        $fluxx = new FilesystemLoader();
+        $fluxx->addPath(self::TEMPLATES, 'Fluxx');
+        $loader = new ChainLoader([$fluxx, new ArrayLoader([
+            '@SwitchyardKit/shell.html.twig' => '<!doctype html><title>{% block title %}{% endblock %}</title>{% block head %}{% endblock %}{% block stylesheets %}{% endblock %}<main class="sy-main">{% block body %}{% endblock %}</main>',
+        ])]);
 
         $translator = new Translator(str_starts_with($locale, 'fr') ? 'fr' : 'en');
         $translator->addLoader('yaml', new YamlFileLoader());

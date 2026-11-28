@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
-#[Route('/fluxx/login', name: 'fluxx_login', methods: ['GET', 'POST'])]
+#[Route('/login', name: 'fluxx_login', methods: ['GET', 'POST'])]
 final class LoginController extends AbstractController
 {
     public function __invoke(AuthenticationUtils $authenticationUtils): Response

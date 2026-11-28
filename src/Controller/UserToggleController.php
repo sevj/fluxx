@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/users/{id}/toggle', name: 'fluxx_user_toggle', methods: ['POST'])]
+#[Route('/users/{id}/toggle', name: 'fluxx_user_toggle', methods: ['POST'])]
 #[IsGranted('ROLE_ADMIN')]
 final class UserToggleController extends AbstractController
 {

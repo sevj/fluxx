@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/users/{id}/delete', name: 'fluxx_user_delete', methods: ['POST'])]
+#[Route('/users/{id}/delete', name: 'fluxx_user_delete', methods: ['POST'])]
 #[IsGranted('ROLE_ADMIN')]
 final class UserDeleteController extends AbstractController
 {

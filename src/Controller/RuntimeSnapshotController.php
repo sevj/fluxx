@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/runtime/snapshot', name: 'fluxx_runtime_snapshot', methods: ['GET'])]
+#[Route('/runtime/snapshot', name: 'fluxx_runtime_snapshot', methods: ['GET'])]
 #[IsGranted('ROLE_ADMIN')]
 final class RuntimeSnapshotController extends AbstractController
 {

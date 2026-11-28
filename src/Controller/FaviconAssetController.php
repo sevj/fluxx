@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/fluxx/assets/favicon.png', name: 'fluxx_favicon_asset', methods: ['GET'])]
+#[Route('/assets/favicon.png', name: 'fluxx_favicon_asset', methods: ['GET'])]
 final class FaviconAssetController extends AbstractController
 {
     public function __invoke(): BinaryFileResponse

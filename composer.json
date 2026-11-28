@@ -8,6 +8,8 @@
         "doctrine/orm": "^3.7",
         "doctrine/persistence": "^4.0",
         "php": "^8.4",
+        "sevj/switchyard-kit": "dev-feature/shell",
+        "sevj/switchyard-ui": "^0.1.2",
         "ext-redis": "*",
         "symfony/console": "^7.4 || ^8.0",
         "symfony/config": "^7.4 || ^8.0",
@@ -47,9 +49,6 @@
             "dev-main": "1.x-dev"
         }
     },
-    "suggest": {
-        "sevj/switchyard-kit": "To list Fluxx in the launcher of the other Switchyard back offices (Tollbooth...)"
-    },
     "repositories": [
         { "type": "vcs", "url": "https://github.com/sevj/switchyard-ui" },
         { "type": "vcs", "url": "https://github.com/sevj/switchyard-kit" }
@@ -60,7 +59,6 @@
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.0",
         "psr/log": "^3.0",
-        "sevj/switchyard-kit": "dev-feature/shell",
         "symfony/validator": "^7.4 || ^8.0"
     },
     "scripts": {

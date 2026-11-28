@@ -14,7 +14,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/users/{id}/edit', name: 'fluxx_user_edit', methods: ['GET', 'POST'])]
+#[Route('/users/{id}/edit', name: 'fluxx_user_edit', methods: ['GET', 'POST'])]
 #[IsGranted('ROLE_ADMIN')]
 final class UserEditController extends AbstractController
 {

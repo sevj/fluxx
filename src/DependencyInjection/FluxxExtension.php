@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fluxx\DependencyInjection;
 
+use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Switchyard\Kit\Product\ProductInterface;
@@ -109,6 +110,9 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxProduct::class, FluxxProduct::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.product');
+            $container->register(FluxxNavigation::class, FluxxNavigation::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.navigation');
         }
     }
 

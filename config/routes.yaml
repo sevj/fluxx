@@ -1,11 +1,33 @@
 fluxx_controllers:
     resource: ../src/Controller/
     type: attribute
+    prefix: /switchyard/fluxx
+    trailing_slash_on_root: false
 
 fluxx_settings_redirect:
-    path: /fluxx/settings
+    path: /switchyard/fluxx/settings
     controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController::urlRedirectAction
     defaults:
-        path: /fluxx/configuration?tab=daily_recap
+        path: /switchyard/fluxx/configuration?tab=daily_recap
         permanent: true
+    methods: [GET]
+
+switchyard_ui_asset:
+    path: /switchyard/fluxx/assets/{package}/{file}
+    controller: Switchyard\Ui\Asset\AssetController
+    requirements:
+        package: '[a-z0-9_-]+'
+        file: '[A-Za-z0-9_-]+(/[A-Za-z0-9_.-]+)*\.(css|js|woff2|svg|png)'
+    methods: [GET]
+
+fluxx_legacy_home:
+    path: /fluxx
+    controller: Fluxx\Controller\LegacyRedirectController
+    methods: [GET]
+
+fluxx_legacy:
+    path: /fluxx/{path}
+    controller: Fluxx\Controller\LegacyRedirectController
+    requirements:
+        path: '.+'
     methods: [GET]
