@@ -8,10 +8,25 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
-### Added
-- With [switchyard-kit](https://github.com/sevj/switchyard-kit) installed, Fluxx declares itself as a
-  Switchyard product: the other Switchyard back offices (Tollbooth's dashboard) list it in their product
-  launcher and show the suite bar. Without the kit nothing changes, and Fluxx's own pages are unchanged.
+### Changed
+- The back office is drawn inside the shell of [switchyard-kit](https://github.com/sevj/switchyard-kit),
+  the Switchyard suite's shared back office: a side menu replaces the top navigation, and with another
+  Switchyard product installed (Tollbooth) a suite bar with a product launcher appears above the pages.
+  The theme is shared with the other Switchyard back offices. The content of the pages is unchanged for
+  now; it moves to the suite's components screen by screen in the next releases.
+- The back office moves to the Switchyard suite's URLs: `/switchyard/fluxx/workflows/{code}/runs/{id}`
+  instead of `/fluxx/workflow/{code}/run/{id}` (plural paths, under one prefix for the whole suite). The
+  `/fluxx/...` addresses answer with a permanent redirect, query string included, so bookmarks and the
+  links in sent recap emails keep working.
+- `sevj/switchyard-kit` and `sevj/switchyard-ui` are now required.
+
+### Upgrade notes
+- Register `Switchyard\Ui\SwitchyardUiBundle` and `Switchyard\Kit\SwitchyardKitBundle` before
+  `Fluxx\FluxxBundle` in `config/bundles.php` if Symfony Flex did not.
+- Move the firewall and the access rules to the new prefix: firewall `pattern: ^/(switchyard|fluxx)` (the
+  old prefix stays covered for the redirects), `^/switchyard/fluxx/login` public and `^/switchyard/fluxx`
+  for `ROLE_FLUXX_USER`. Update `login_path` or `default_target_path` if they are paths rather than route
+  names.
 
 ## [1.24.0] - 2026-11-28
 
