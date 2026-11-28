@@ -4,24 +4,21 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\User;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
-use Doctrine\Persistence\ObjectRepository;
-use Fluxx\Entity\User as FluxxUser;
-use Fluxx\User\MigratingUserProvider;
 use Fluxx\User\SuiteUserMigrator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\User\AccessLevel;
 use Switchyard\Kit\User\User as SuiteUser;
 use Switchyard\Kit\User\UserManager;
-use Switchyard\Kit\User\UserProvider;
 use Switchyard\Kit\User\UserStore;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory;
-use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 
 final class SuiteUserMigrationTest extends TestCase
 {
-    private UserStore $store;
+    private Connection $connection;
+    private UserManager $users;
 
     protected function setUp(): void
     {
@@ -29,29 +26,32 @@ final class SuiteUserMigrationTest extends TestCase
             self::markTestSkipped('Requires pdo_sqlite.');
         }
 
-        $this->store = new UserStore(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]));
+        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->users = new UserManager(new UserStore($this->connection), new PasswordHasherFactory([]));
     }
 
     #[Test]
     public function aFluxxAdminBecomesASuiteAdminAndAnyOtherUserAViewerOfFluxxWithTheirPassword(): void
     {
-        $admin = new FluxxUser('Ops@Example.com', '$2y$13$adminhash', ['ROLE_USER', 'ROLE_ADMIN'], 'Ops');
-        $viewer = new FluxxUser('anna@example.com', '$2y$13$annahash', ['ROLE_USER', 'ROLE_FLUXX_USER']);
-        $viewer->disable();
+        $this->legacyTable([
+            ['Ops@Example.com', '["ROLE_USER","ROLE_ADMIN"]', '$2y$13$adminhash', 'Ops', 1, '2024-03-04 05:06:07'],
+            ['anna@example.com', '["ROLE_USER","ROLE_FLUXX_USER"]', '$2y$13$annahash', null, 0, '2025-01-02 03:04:05'],
+        ]);
 
-        $result = $this->migrator([$admin, $viewer])->migrateAll();
+        $result = $this->migrator()->migrateAll();
 
         self::assertSame(['ops@example.com', 'anna@example.com'], $result['copied']);
         self::assertSame([], $result['skipped']);
 
-        $suiteAdmin = $this->store->findByEmail('ops@example.com');
+        $suiteAdmin = $this->users->findByEmail('ops@example.com');
         self::assertInstanceOf(SuiteUser::class, $suiteAdmin);
         self::assertTrue($suiteAdmin->suiteAdmin);
         self::assertSame('$2y$13$adminhash', $suiteAdmin->password);
         self::assertSame('Ops', $suiteAdmin->displayName);
         self::assertTrue($suiteAdmin->enabled);
+        self::assertSame('2024-03-04', $suiteAdmin->createdAt->format('Y-m-d'));
 
-        $suiteViewer = $this->store->findByEmail('anna@example.com');
+        $suiteViewer = $this->users->findByEmail('anna@example.com');
         self::assertInstanceOf(SuiteUser::class, $suiteViewer);
         self::assertFalse($suiteViewer->suiteAdmin);
         self::assertSame(AccessLevel::Viewer, $suiteViewer->accessTo('fluxx'));
@@ -62,85 +62,52 @@ final class SuiteUserMigrationTest extends TestCase
     #[Test]
     public function aUserTheSuiteAlreadyKnowsIsLeftAsItIs(): void
     {
-        $this->store->setup();
-        $this->store->insert(new SuiteUser(null, 'ops@example.com', '$2y$13$suitehash', access: ['fluxx' => AccessLevel::Operator]));
+        $this->users->setup();
+        $this->users->import('ops@example.com', '$2y$13$suitehash', access: ['fluxx' => AccessLevel::Operator]);
+        $this->legacyTable([['ops@example.com', '["ROLE_USER","ROLE_ADMIN"]', '$2y$13$fluxxhash', null, 1, '2024-03-04 05:06:07']]);
 
-        $result = $this->migrator([new FluxxUser('ops@example.com', '$2y$13$fluxxhash', ['ROLE_USER', 'ROLE_ADMIN'])])->migrateAll();
+        $result = $this->migrator()->migrateAll();
 
         self::assertSame([], $result['copied']);
         self::assertSame(['ops@example.com'], $result['skipped']);
-        $kept = $this->store->findByEmail('ops@example.com');
+        $kept = $this->users->findByEmail('ops@example.com');
         self::assertInstanceOf(SuiteUser::class, $kept);
         self::assertSame('$2y$13$suitehash', $kept->password);
         self::assertFalse($kept->suiteAdmin);
     }
 
     #[Test]
-    public function theFluxxProviderCopiesAFluxxUserOnTheirFirstSignInOnly(): void
+    public function theLegacyTableIsDroppedOnlyWhenAsked(): void
     {
-        $provider = new MigratingUserProvider(
-            new UserProvider($this->store, []),
-            $this->migrator([new FluxxUser('anna@example.com', '$2y$13$annahash', ['ROLE_USER'])]),
-        );
+        $migrator = $this->migrator();
+        self::assertFalse($migrator->hasLegacyTable());
+        self::assertSame(['copied' => [], 'skipped' => []], $migrator->migrateAll(), 'nothing to do without the table');
 
-        $user = $provider->loadUserByIdentifier('anna@example.com');
+        $this->legacyTable([['anna@example.com', '[]', '$2y$13$annahash', null, 1, '2025-01-02 03:04:05']]);
+        $migrator->migrateAll();
+        self::assertTrue($migrator->hasLegacyTable());
 
-        self::assertInstanceOf(SuiteUser::class, $user);
-        self::assertSame('$2y$13$annahash', $user->getPassword());
-        self::assertContains('ROLE_FLUXX_VIEWER', $user->getRoles());
-        self::assertNotNull($this->store->findByEmail('anna@example.com'));
+        $migrator->dropLegacyTable();
+        self::assertFalse($migrator->hasLegacyTable());
+        self::assertNotNull($this->users->findByEmail('anna@example.com'));
+    }
 
-        $this->expectException(UserNotFoundException::class);
-        $provider->loadUserByIdentifier('nobody@example.com');
+    private function migrator(): SuiteUserMigrator
+    {
+        return new SuiteUserMigrator($this->connection, $this->users);
     }
 
     /**
-     * @param list<FluxxUser> $users
+     * The Fluxx 1.x table, as its last mapping created it.
+     *
+     * @param list<array{string, string, string, ?string, int, string}> $rows
      */
-    private function migrator(array $users): SuiteUserMigrator
+    private function legacyTable(array $rows): void
     {
-        return new SuiteUserMigrator(new InMemoryFluxxUsers($users), new UserManager($this->store, new PasswordHasherFactory([])));
-    }
-}
+        $this->connection->executeStatement('CREATE TABLE fluxx_user (id INTEGER PRIMARY KEY AUTOINCREMENT, email VARCHAR(180) NOT NULL, roles CLOB NOT NULL, password VARCHAR(255) NOT NULL, display_name VARCHAR(180) DEFAULT NULL, enabled BOOLEAN DEFAULT 1 NOT NULL, created_at DATETIME NOT NULL)');
 
-/**
- * @implements ObjectRepository<FluxxUser>
- */
-final readonly class InMemoryFluxxUsers implements ObjectRepository
-{
-    /**
-     * @param list<FluxxUser> $users
-     */
-    public function __construct(private array $users)
-    {
-    }
-
-    public function find(mixed $id): ?object
-    {
-        return null;
-    }
-
-    public function findAll(): array
-    {
-        return $this->users;
-    }
-
-    public function findBy(array $criteria, ?array $orderBy = null, ?int $limit = null, ?int $offset = null): array
-    {
-        return array_values(array_filter($this->users, static fn (FluxxUser $user): bool => !isset($criteria['email']) || $user->email() === $criteria['email']));
-    }
-
-    /**
-     * @param array<string, mixed>       $criteria
-     * @param array<string, string>|null $orderBy
-     */
-    public function findOneBy(array $criteria, ?array $orderBy = null): ?object
-    {
-        return $this->findBy($criteria)[0] ?? null;
-    }
-
-    public function getClassName(): string
-    {
-        return FluxxUser::class;
+        foreach ($rows as [$email, $roles, $password, $name, $enabled, $createdAt]) {
+            $this->connection->insert('fluxx_user', ['email' => $email, 'roles' => $roles, 'password' => $password, 'display_name' => $name, 'enabled' => $enabled, 'created_at' => $createdAt]);
+        }
     }
 }

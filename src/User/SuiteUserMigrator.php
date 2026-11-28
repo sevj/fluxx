@@ -4,29 +4,32 @@ declare(strict_types=1);
 
 namespace Fluxx\User;
 
-use Doctrine\Persistence\ObjectRepository;
-use Fluxx\Entity\User as FluxxUser;
+use Doctrine\DBAL\Connection;
 use Switchyard\Kit\User\AccessLevel;
 use Switchyard\Kit\User\UserManager;
 use Switchyard\Kit\User\UserRuleException;
 
 /**
- * Copies Fluxx 1.x users into the Switchyard suite's users, password hashes included.
+ * Copies the users of a Fluxx 1.x database (table `fluxx_user`) into the Switchyard suite's users,
+ * password hashes included, then drops that table when asked.
  *
  * A Fluxx admin (ROLE_ADMIN) becomes a suite admin; any other user becomes a viewer of Fluxx. Users the
- * suite already knows (same email) are left as they are.
+ * suite already knows (same email) are left as they are. The table is read with SQL: Fluxx no longer maps it.
  */
 final readonly class SuiteUserMigrator
 {
     public const string PRODUCT = 'fluxx';
+    public const string LEGACY_TABLE = 'fluxx_user';
 
-    /**
-     * @param ObjectRepository<FluxxUser> $legacyUsers
-     */
     public function __construct(
-        private ObjectRepository $legacyUsers,
+        private Connection $connection,
         private UserManager $suiteUsers,
     ) {
+    }
+
+    public function hasLegacyTable(): bool
+    {
+        return $this->connection->createSchemaManager()->tablesExist([self::LEGACY_TABLE]);
     }
 
     /**
@@ -34,58 +37,62 @@ final readonly class SuiteUserMigrator
      */
     public function migrateAll(): array
     {
-        $this->ensureSuiteTable();
         $copied = [];
         $skipped = [];
 
-        foreach ($this->legacyUsers->findBy([], ['id' => 'ASC']) as $user) {
-            if ($this->copy($user)) {
-                $copied[] = $user->email();
+        if (!$this->hasLegacyTable()) {
+            return ['copied' => $copied, 'skipped' => $skipped];
+        }
+
+        $this->suiteUsers->setup();
+
+        foreach ($this->connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY id', self::LEGACY_TABLE)) as $row) {
+            $email = mb_strtolower(trim(self::text($row['email'] ?? null)));
+
+            if ($this->copy($email, $row)) {
+                $copied[] = $email;
             } else {
-                $skipped[] = $user->email();
+                $skipped[] = $email;
             }
         }
 
         return ['copied' => $copied, 'skipped' => $skipped];
     }
 
-    /**
-     * Copies the Fluxx user with this email, if there is one and the suite does not know it yet.
-     */
-    public function migrateOne(string $email): bool
+    public function dropLegacyTable(): void
     {
-        $user = $this->legacyUsers->findOneBy(['email' => mb_strtolower(trim($email))]);
-
-        if (!$user instanceof FluxxUser) {
-            return false;
+        if ($this->hasLegacyTable()) {
+            $this->connection->createSchemaManager()->dropTable(self::LEGACY_TABLE);
         }
-
-        $this->ensureSuiteTable();
-
-        return $this->copy($user);
     }
 
-    private function copy(FluxxUser $user): bool
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function copy(string $email, array $row): bool
     {
-        $admin = \in_array('ROLE_ADMIN', $user->getRoles(), true);
+        $roles = json_decode(self::text($row['roles'] ?? null), true);
+        $admin = \is_array($roles) && \in_array('ROLE_ADMIN', $roles, true);
+        $createdAt = \is_string($row['created_at'] ?? null) ? new \DateTimeImmutable($row['created_at']) : null;
+        $name = $row['display_name'] ?? null;
 
         try {
             return null !== $this->suiteUsers->import(
-                email: $user->email(),
-                passwordHash: $user->getPassword(),
-                displayName: $user->displayName(),
+                email: $email,
+                passwordHash: self::text($row['password'] ?? null),
+                displayName: \is_string($name) ? $name : null,
                 suiteAdmin: $admin,
                 access: $admin ? [] : [self::PRODUCT => AccessLevel::Viewer],
-                enabled: $user->enabled(),
-                createdAt: $user->createdAt(),
+                enabled: (bool) ($row['enabled'] ?? true),
+                createdAt: $createdAt,
             );
         } catch (UserRuleException) {
             return false;
         }
     }
 
-    public function ensureSuiteTable(): void
+    private static function text(mixed $value): string
     {
-        $this->suiteUsers->setup();
+        return \is_string($value) ? $value : '';
     }
 }

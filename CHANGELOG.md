@@ -8,6 +8,29 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-11-28
+
+Fluxx no longer keeps its own users: the Switchyard suite's are the only ones. No host runs Fluxx 2.x
+yet, so this is a minor version; a host still on Fluxx 1.x reads the upgrade notes below.
+
+### Changed
+- The `fluxx_users` provider is the suite's provider (`switchyard_kit.user_provider`) under Fluxx's name, so
+  a firewall written for Fluxx 1.x keeps working. It no longer copies a Fluxx 1.x user on their first
+  sign-in: `fluxx:user:migrate` does it once for everyone.
+- `fluxx:user:migrate` reads the `fluxx_user` table with SQL, says so when there is none, and with `--drop`
+  drops it once its users are in the suite.
+
+### Removed
+- The `Fluxx\Entity\User` entity, its repository and its mapping: Fluxx persists nine tables, no longer
+  `fluxx_user`, which the reference schema drops too.
+- `fluxx:user:create`: create users with switchyard-kit's `switchyard:user:create`.
+- Without switchyard-kit's bundle (a worker-only kernel), Fluxx registers no user provider.
+
+### Upgrade notes
+- From Fluxx 1.x: register switchyard-ui and switchyard-kit (see 2.0.0), update, then run
+  `bin/console switchyard:user:setup` and `bin/console fluxx:user:migrate --drop`. Until the migration
+  runs, Fluxx 1.x users can't sign in. Fluxx admins become suite admins, the other users viewers of Fluxx.
+
 ## [2.3.1] - 2026-11-28
 
 ### Fixed

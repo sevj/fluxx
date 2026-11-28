@@ -11,7 +11,6 @@ use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxSearchProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
-use Fluxx\User\MigratingUserProvider;
 use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Message\RunWorkflowStepMessage;
 use PHPUnit\Framework\Attributes\Test;
@@ -19,7 +18,6 @@ use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Shell\ShellBuilder;
 use Switchyard\Kit\SwitchyardKitBundle;
 use Switchyard\Ui\SwitchyardUiBundle;
-use Symfony\Bridge\Doctrine\Security\User\EntityUserProvider;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
@@ -108,7 +106,7 @@ final class BundleBootTest extends TestCase
     }
 
     #[Test]
-    public function withSwitchyardKitTheFluxxUsersAreTheSuitesAndTheFluxxProviderMigratesThem(): void
+    public function withSwitchyardKitTheFluxxProviderIsTheSuitesAndTheMigrationCommandIsThere(): void
     {
         $this->exceptionHandler = self::currentExceptionHandler();
         $_SERVER['MESSENGER_TRANSPORT_FLUXX_DSN'] = 'in-memory://';
@@ -117,8 +115,9 @@ final class BundleBootTest extends TestCase
 
         $container = $this->kernel->getContainer()->get('test.service_container');
         self::assertInstanceOf(ContainerInterface::class, $container);
-        self::assertInstanceOf(MigratingUserProvider::class, $container->get('security.user.provider.concrete.fluxx_users'));
+        self::assertSame($container->get('switchyard_kit.user_provider'), $container->get('security.user.provider.concrete.fluxx_users'));
         self::assertInstanceOf(SuiteUserMigrator::class, $container->get(SuiteUserMigrator::class));
+        self::assertFalse($container->get(SuiteUserMigrator::class)->hasLegacyTable());
         self::assertTrue($container->has('switchyard_kit.user_manager'));
         self::assertTrue($container->getParameter('fluxx.suite_users'));
 
@@ -145,7 +144,7 @@ final class BundleBootTest extends TestCase
     }
 
     #[Test]
-    public function withoutSwitchyardKitTheFluxxProviderStaysFluxxsOwn(): void
+    public function withoutSwitchyardKitFluxxRegistersNoUsers(): void
     {
         $this->exceptionHandler = self::currentExceptionHandler();
         $_SERVER['MESSENGER_TRANSPORT_FLUXX_DSN'] = 'in-memory://';
@@ -154,7 +153,7 @@ final class BundleBootTest extends TestCase
 
         $container = $this->kernel->getContainer()->get('test.service_container');
         self::assertInstanceOf(ContainerInterface::class, $container);
-        self::assertInstanceOf(EntityUserProvider::class, $container->get('security.user.provider.concrete.fluxx_users'));
+        self::assertFalse($container->has('security.user.provider.concrete.fluxx_users'));
         self::assertFalse($container->has(SuiteUserMigrator::class));
     }
 
@@ -245,8 +244,12 @@ final class BootKernel extends Kernel
             'dbal' => ['url' => 'sqlite:///:memory:'],
             'orm' => ['naming_strategy' => 'doctrine.orm.naming_strategy.underscore_number_aware'],
         ]);
-        $container->extension('security', [
+        // Without switchyard-kit's bundle (a worker-only kernel, say) Fluxx has no users to offer.
+        $container->extension('security', $this->withKit ? [
             'firewalls' => ['fluxx' => ['pattern' => '^/fluxx', 'provider' => 'fluxx_users', 'lazy' => true]],
+        ] : [
+            'providers' => ['nobody' => ['memory' => null]],
+            'firewalls' => ['fluxx' => ['pattern' => '^/fluxx', 'provider' => 'nobody', 'lazy' => true]],
         ]);
     }
 

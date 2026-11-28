@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Fluxx\DependencyInjection;
 
-use Fluxx\Command\CreateUserCommand;
 use Fluxx\Command\MigrateUsersCommand;
-use Fluxx\Repository\UserRepository;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxAlertTypes;
 use Fluxx\Switchyard\FluxxCausedRuns;
@@ -19,7 +17,6 @@ use Fluxx\Switchyard\FluxxSchedulableTargets;
 use Fluxx\Switchyard\FluxxSearchProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Switchyard\RunSignals;
-use Fluxx\User\MigratingUserProvider;
 use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
@@ -94,10 +91,11 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         $fluxxUsers = $fluxxSecurity && $container->hasExtension('switchyard');
         $suiteUsersByHost = self::suiteUsersEnabledByHost($container);
 
-        // Since 2.1 the users are the Switchyard suite's. With fluxx.security.enabled (the default), Fluxx
-        // turns them on for the host and keeps its `fluxx_users` provider, which copies each Fluxx 1.x user
-        // into the suite on their first sign-in. switchyard-kit adds its own provider in its prepend, which
-        // runs before Fluxx's, so Fluxx adds it here when the host did not turn the users on itself.
+        // The users are the Switchyard suite's. With fluxx.security.enabled (the default), Fluxx turns them
+        // on for the host and keeps the `fluxx_users` provider name, now the suite's provider, so a firewall
+        // written for Fluxx 1.x keeps working (`fluxx:user:migrate` brings the 1.x users over).
+        // switchyard-kit adds its own provider in its prepend, which runs before Fluxx's, so Fluxx adds it
+        // here when the host did not turn the users on itself.
         if ($fluxxUsers) {
             if (!$suiteUsersByHost) {
                 $container->prependExtensionConfig('switchyard', ['security' => ['enabled' => true]]);
@@ -112,17 +110,8 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                     'ROLE_ADMIN' => ['ROLE_FLUXX_USER'],
                 ],
                 'providers' => [
-                    'fluxx_users' => ['id' => MigratingUserProvider::class],
+                    'fluxx_users' => ['id' => 'switchyard_kit.user_provider'],
                 ],
-            ]);
-        }
-
-        // Without switchyard-kit's bundle (a worker-only kernel, say), `fluxx_users` stays Fluxx 1.x's provider.
-        if ($fluxxSecurity && !$container->hasExtension('switchyard')) {
-            $container->prependExtensionConfig('security', [
-                'password_hashers' => ['Fluxx\\Entity\\User' => 'auto'],
-                'role_hierarchy' => ['ROLE_ADMIN' => ['ROLE_FLUXX_USER']],
-                'providers' => ['fluxx_users' => ['entity' => ['class' => 'Fluxx\\Entity\\User', 'property' => 'email']]],
             ]);
         }
 
@@ -174,13 +163,8 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
 
         if ($container->hasParameter('fluxx.suite_users') && true === $container->getParameter('fluxx.suite_users')) {
             $container->register(SuiteUserMigrator::class, SuiteUserMigrator::class)
-                ->setArguments([new Reference(UserRepository::class), new Reference('switchyard_kit.user_manager')]);
-            $container->register(MigratingUserProvider::class, MigratingUserProvider::class)
-                ->setArguments([new Reference('switchyard_kit.user_provider'), new Reference(SuiteUserMigrator::class)]);
+                ->setArguments([new Reference('doctrine.dbal.default_connection'), new Reference('switchyard_kit.user_manager')]);
             $container->register(MigrateUsersCommand::class, MigrateUsersCommand::class)
-                ->setAutowired(true)
-                ->addTag('console.command');
-            $container->register(CreateUserCommand::class, CreateUserCommand::class)
                 ->setAutowired(true)
                 ->addTag('console.command');
         }
