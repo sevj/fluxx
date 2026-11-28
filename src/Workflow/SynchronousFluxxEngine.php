@@ -22,6 +22,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
         private WorkflowExecutionLockManagerInterface $workflowExecutionLockManager,
         private WorkflowErrorPayloadFactory $workflowErrorPayloadFactory,
         private FluxxRuntime $runtime,
+        private RunCause $causes = new RunCause(),
     ) {
     }
 
@@ -50,6 +51,9 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
         return $this->execute($workflowCode, $trigger, $batchId, $metadata, $output);
     }
 
+    /**
+     * @param array<string, mixed> $metadata
+     */
     private function execute(
         string $workflowCode,
         string $trigger,
@@ -67,7 +71,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
             targetSystem: $definition->targetSystem(),
             trigger: $trigger,
             batchId: $batchId,
-            metadata: $metadata,
+            metadata: $this->causes->complete($metadata),
         );
         $workflowRun->markRunning();
         $workflowRun->markSynchronous();

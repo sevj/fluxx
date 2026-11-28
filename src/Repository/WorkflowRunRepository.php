@@ -635,6 +635,44 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     }
 
     /**
+     * The runs another product's object caused (an API call, a scheduled job), most recent first. The cause
+     * only exists in the JSON metadata: the query narrows the candidates, whatever the JSON formatting of
+     * the database, and the exact match is checked on the decoded metadata.
+     *
+     * @return list<WorkflowRun>
+     */
+    public function findCausedBy(string $cause, int $limit): array
+    {
+        $runIds = array_map(
+            static fn (mixed $runId): string => \is_scalar($runId) ? (string) $runId : '',
+            $this->getEntityManager()->getConnection()->fetchFirstColumn(
+                \sprintf(
+                    "SELECT run_id FROM fluxx_workflow_run
+                     WHERE %s LIKE :marker ESCAPE '!'
+                     ORDER BY created_at DESC, id DESC
+                     LIMIT %d",
+                    $this->jsonTextExpression('metadata'),
+                    max($limit, 1) + self::SPARE_RELAUNCH_CANDIDATES,
+                ),
+                ['marker' => '%"'.strtr($cause, ['!' => '!!', '%' => '!%', '_' => '!_']).'"%'],
+            ),
+        );
+
+        $runs = $this->findByRunIdsIndexed($runIds);
+        $caused = [];
+
+        foreach ($runIds as $runId) {
+            $run = $runs[$runId] ?? null;
+
+            if (null !== $run && $run->cause() === $cause) {
+                $caused[] = $run;
+            }
+        }
+
+        return \array_slice($caused, 0, max($limit, 1));
+    }
+
+    /**
      * The runs started by relaunching the given run, oldest first. The reference only exists
      * in the JSON metadata: the query narrows the candidates, whatever the JSON formatting of
      * the database, and the exact match is checked on the decoded metadata.

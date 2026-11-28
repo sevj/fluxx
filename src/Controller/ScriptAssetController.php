@@ -13,7 +13,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ScriptAssetController extends AbstractController
 {
     private const SCRIPT_MAP = [
-        'theme' => 'theme.js',
         'clickable-rows' => 'clickable-rows.js',
         'workflow-detail' => 'workflow-detail.js',
         'runtime-monitor' => 'runtime-monitor.js',

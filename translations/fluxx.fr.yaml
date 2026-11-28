@@ -46,14 +46,6 @@ configuration:
     max_global_retries: Nombre max de tentatives globales
     max_global_retries_help: Garde-fou contre les boucles de tentatives infinies par étape.
 
-login:
-    title: Connexion Fluxx
-    heading: Se connecter
-    subtitle: Authentifiez-vous avec un compte utilisateur Fluxx pour accéder au back office.
-    email: E-mail
-    password: Mot de passe
-    submit: Se connecter
-
 workflow_index:
     title: Workflows
     heading: Workflows

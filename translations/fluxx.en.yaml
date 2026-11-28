@@ -46,14 +46,6 @@ configuration:
     max_global_retries: Max global retries
     max_global_retries_help: Safety guard against infinite retry loops per step.
 
-login:
-    title: Fluxx login
-    heading: Sign in
-    subtitle: Authenticate with a Fluxx user account to access the back office.
-    email: Email
-    password: Password
-    submit: Sign in
-
 workflow_index:
     title: Workflows
     heading: Workflows
