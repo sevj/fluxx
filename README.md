@@ -34,7 +34,7 @@ The bundle extension already prepends Doctrine mapping, Twig paths, and translat
 
 ## Database schema
 
-Fluxx persists ten tables under the `fluxx_` prefix: `fluxx_user`, `fluxx_setting`,
+Fluxx persists nine tables under the `fluxx_` prefix: `fluxx_setting`,
 `fluxx_workflow_run`, `fluxx_workflow_step_run`, `fluxx_workflow_loop_run`, `fluxx_workflow_run_report`, `fluxx_workflow_payload`,
 `fluxx_workflow_payload_content`, `fluxx_workflow_execution_lock`, and
 `fluxx_runtime_worker_state`.
@@ -91,10 +91,12 @@ checks three permissions: `FLUXX_VIEW` (every screen), `FLUXX_OPERATE` (relaunch
 and `FLUXX_ADMIN` (runtime, health, configuration).
 
 When `fluxx.security.enabled` is `true` (default), Fluxx turns the suite's users on
-(`switchyard.security.enabled`) and registers the `fluxx_users` provider: it reads the suite's users and
-copies a user of Fluxx 1.x or 2.0 into them the first time they sign in (password hash kept, `ROLE_ADMIN`
-becomes a suite admin, any other user a viewer of Fluxx). `bin/console fluxx:user:migrate` copies them all at
-once. Fluxx does **not** register a firewall or `access_control`: those belong to the host application.
+(`switchyard.security.enabled`) and keeps the `fluxx_users` provider name for the suite's users, so a firewall
+written for Fluxx 1.x still boots. Coming from Fluxx 1.x, run `bin/console fluxx:user:migrate --drop` once:
+it copies the users of the `fluxx_user` table into the suite (password hash kept, `ROLE_ADMIN` becomes a
+suite admin, any other user a viewer of Fluxx), then drops the table. Create users with
+`bin/console switchyard:user:create`. Fluxx does **not** register a firewall or `access_control`: those
+belong to the host application.
 
 ```yaml
 # config/routes/switchyard.yaml: the suite's pages, including the users and My account
@@ -622,7 +624,6 @@ Main operational commands:
 
 ```text
 fluxx:user:migrate
-fluxx:user:create
 fluxx:workflow:run
 fluxx:workflow:relaunch
 fluxx:run:list
