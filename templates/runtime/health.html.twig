@@ -31,6 +31,18 @@
 {% endfor %}
 </div>
 </section>
+
+<section class="sy-panel" aria-labelledby="health-findings-title">
+<div class="sy-ph"><h2 id="health-findings-title">{{ 'system_health.findings_title'|trans }}<small>{{ health.findings|length }}</small></h2></div>
+<div class="sy-checks">
+{% for finding in health.findings %}
+{% set tone = state_tones[finding.state] ?? 'warning' %}
+<div class="sy-check-row {{ tone }}"><span class="sy-dot {{ tone }}"></span><span class="n">{{ finding.title }}</span><span>{{ finding.message }}</span>{{ status.badge(state_statuses[finding.state] ?? 'warning', ('system_health.state_' ~ finding.state)|trans) }}</div>
+{% else %}
+<div class="sy-check-row fx-check-empty"><span class="sy-dot ok"></span><span class="sy-mu">{{ 'system_health.findings_empty'|trans }}</span></div>
+{% endfor %}
+</div>
+</section>
 </div>
 
 <div class="sy-col" style="flex: 1 1 320px">

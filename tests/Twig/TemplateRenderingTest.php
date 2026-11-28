@@ -16,6 +16,7 @@ use Fluxx\Ui\RunTimelineStepView;
 use Fluxx\Ui\RunTimelineView;
 use Fluxx\Ui\SystemHealthCheckView;
 use Fluxx\Ui\SystemHealthFactView;
+use Fluxx\Ui\SystemHealthFindingView;
 use Fluxx\Ui\SystemHealthView;
 use Fluxx\Ui\WorkflowChoiceView;
 use Fluxx\Ui\WorkflowStatisticsPointView;
@@ -430,7 +431,7 @@ final class TemplateRenderingTest extends TestCase
                     new SystemHealthCheckView('system_health.check_locks', 'warning', 'One old lock.'),
                     new SystemHealthCheckView('system_health.check_alerts', 'healthy', 'No alert.'),
                 ],
-                findings: [],
+                findings: [new SystemHealthFindingView('critical', 'No active worker detected', 'Messages are waiting and no worker reads them.')],
                 workers: [],
                 activeLocks: [],
             ),
@@ -443,6 +444,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('<dd>8.4.28</dd>', $html);
         self::assertStringContainsString('Last refresh 14:05:12', $html);
         self::assertStringContainsString('fluxx_runtime_index', $html);
+        self::assertStringContainsString('<div class="sy-check-row bad"><span class="sy-dot bad"></span><span class="n">No active worker detected</span><span>Messages are waiting and no worker reads them.</span>', $html);
     }
 
     #[Test]

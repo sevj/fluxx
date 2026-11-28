@@ -4014,6 +4014,7 @@ a.run-report-check-cell.is-deviation:focus-visible {
 /* Admin screens: system health. */
 @layer fluxx-ui {
 .fx-health-facts { margin: 0; padding: 16px 20px; }
+.fx-check-empty { grid-template-columns: 10px minmax(0, 1fr); }
 }
 
 /* Admin screens: configuration. */
