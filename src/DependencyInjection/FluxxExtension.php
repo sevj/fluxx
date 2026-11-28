@@ -28,6 +28,7 @@ use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Switchyard\Kit\User\User as SuiteUser;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
@@ -186,6 +187,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxNavigation::class, FluxxNavigation::class)
                 ->setAutowired(true)
                 ->setArgument('$suiteUsers', '%fluxx.suite_users%')
+                ->setArgument('$products', new TaggedIteratorArgument('switchyard.product'))
                 ->addTag('switchyard.navigation');
             foreach (self::SUITE_PROVIDERS as $interface => [$class, $tag]) {
                 if (interface_exists($interface)) {

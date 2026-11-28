@@ -15,9 +15,11 @@ of `README.md` for the definition of the public API.
   configuration keeps working: the provider reads the suite's users and copies a Fluxx user into them on
   their first sign-in, password hash, display name and state included. A Fluxx admin (`ROLE_ADMIN`) becomes
   an admin of the suite, any other user a viewer of Fluxx.
-- Fluxx's own user screens are removed: `/switchyard/fluxx/users/...` redirects to `/switchyard/users`, and
-  the side menu links Users (for suite admins) and My account, when the host imports switchyard-kit's
-  routes.
+- Fluxx's own user screens are removed: `/switchyard/fluxx/users/...` redirects to `/switchyard/users`. When
+  Fluxx is the only Switchyard product and the host imports switchyard-kit's routes, its side menu links
+  Users for suite admins; My account and Log out are in the side menu's foot (switchyard-kit 0.3.3 logs out
+  through the firewall's own logout path, `fluxx_logout` included). With several products, both are in
+  the suite bar.
 - `fluxx:user:create` creates a user of the suite (a suite admin with `--admin`, else a viewer of Fluxx).
 - The health page shows OPcache's state and the disk's free space in the page's language.
 
@@ -26,6 +28,7 @@ of `README.md` for the definition of the public API.
   knows are left as they are).
 
 ### Upgrade notes
+- Requires `sevj/switchyard-kit` ^0.3.3.
 - Import switchyard-kit's routes (`config/routes/switchyard.yaml`: `resource: .`, `type: switchyard`) to get
   the user screens and My account, and allow `^/switchyard/users` to `ROLE_SWITCHYARD_ADMIN` in
   `access_control` (see README, Security). Without the import, signing in keeps working but nobody can

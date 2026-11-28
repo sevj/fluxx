@@ -15,6 +15,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Kept for Fluxx 1.x scripts: creates a user of the Switchyard suite, an admin of the suite with
@@ -25,6 +26,7 @@ final class CreateUserCommand extends Command
 {
     public function __construct(
         private readonly UserManager $users,
+        private readonly ?TranslatorInterface $translator = null,
     ) {
         parent::__construct();
     }
@@ -55,7 +57,7 @@ final class CreateUserCommand extends Command
                 access: $admin ? [] : [SuiteUserMigrator::PRODUCT => AccessLevel::Viewer],
             );
         } catch (UserRuleException $exception) {
-            $io->error($exception->getMessage());
+            $io->error(null !== $this->translator ? $this->translator->trans($exception->getMessage(), [], 'switchyard', 'en') : $exception->getMessage());
 
             return Command::FAILURE;
         }

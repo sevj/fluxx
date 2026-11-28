@@ -16,10 +16,14 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  */
 final readonly class FluxxNavigation implements NavigationProviderInterface
 {
+    /**
+     * @param iterable<object> $products the installed Switchyard products
+     */
     public function __construct(
         private ?AuthorizationCheckerInterface $authorization = null,
         private bool $suiteUsers = false,
         private ?UrlGeneratorInterface $urls = null,
+        private iterable $products = [],
     ) {
     }
 
@@ -31,8 +35,10 @@ final readonly class FluxxNavigation implements NavigationProviderInterface
     public function sections(): array
     {
         $admin = null !== $this->authorization && $this->authorization->isGranted('FLUXX_ADMIN');
-        // The suite's user pages exist when the host imports switchyard-kit's routes (type: switchyard).
-        $suitePages = $this->suiteUsers && $this->routeExists('switchyard_account');
+        // The suite's user pages exist when the host imports switchyard-kit's routes (type: switchyard). With
+        // several products they belong to the suite's own app and the suite bar's user menu, so Fluxx's menu
+        // shows them only when Fluxx is the one product.
+        $suitePages = $this->suiteUsers && $this->alone() && $this->routeExists('switchyard_users');
         $suiteAdmin = $suitePages && null !== $this->authorization && $this->authorization->isGranted('ROLE_SWITCHYARD_ADMIN');
 
         return [
@@ -47,9 +53,21 @@ final readonly class FluxxNavigation implements NavigationProviderInterface
                 self::item('health', 'fluxx_system_health', 'pulse', 'fluxx_system_health', $admin),
                 self::item('users', 'switchyard_users', 'users', 'switchyard_user', $suiteAdmin),
                 self::item('configuration', 'fluxx_configuration_index', 'sliders', 'fluxx_configuration', $admin),
-                self::item('account', 'switchyard_account', 'key', 'switchyard_account', $suitePages),
             ]),
         ];
+    }
+
+    private function alone(): bool
+    {
+        $count = 0;
+
+        foreach ($this->products as $product) {
+            if (++$count > 1) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function routeExists(string $route): bool

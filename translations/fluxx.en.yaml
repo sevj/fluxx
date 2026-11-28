@@ -1,7 +1,6 @@
 navigation:
     label: Fluxx navigation
     users: Users
-    account: My account
     configuration: Configuration
     workflows: Workflows
     statistics: Statistics
