@@ -47,7 +47,7 @@ final readonly class SuiteUserMigrator
         $this->suiteUsers->setup();
 
         foreach ($this->connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY id', self::LEGACY_TABLE)) as $row) {
-            $email = mb_strtolower(trim((string) ($row['email'] ?? '')));
+            $email = mb_strtolower(trim(self::text($row['email'] ?? null)));
 
             if ($this->copy($email, $row)) {
                 $copied[] = $email;
@@ -71,7 +71,7 @@ final readonly class SuiteUserMigrator
      */
     private function copy(string $email, array $row): bool
     {
-        $roles = json_decode((string) ($row['roles'] ?? '[]'), true);
+        $roles = json_decode(self::text($row['roles'] ?? null), true);
         $admin = \is_array($roles) && \in_array('ROLE_ADMIN', $roles, true);
         $createdAt = \is_string($row['created_at'] ?? null) ? new \DateTimeImmutable($row['created_at']) : null;
         $name = $row['display_name'] ?? null;
@@ -79,7 +79,7 @@ final readonly class SuiteUserMigrator
         try {
             return null !== $this->suiteUsers->import(
                 email: $email,
-                passwordHash: (string) ($row['password'] ?? ''),
+                passwordHash: self::text($row['password'] ?? null),
                 displayName: \is_string($name) ? $name : null,
                 suiteAdmin: $admin,
                 access: $admin ? [] : [self::PRODUCT => AccessLevel::Viewer],
@@ -89,5 +89,10 @@ final readonly class SuiteUserMigrator
         } catch (UserRuleException) {
             return false;
         }
+    }
+
+    private static function text(mixed $value): string
+    {
+        return \is_string($value) ? $value : '';
     }
 }

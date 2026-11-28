@@ -367,18 +367,6 @@ parameters:
 			path: src/Entity/RuntimeWorkerState.php
 
 		-
-			message: '#^Method Fluxx\\Entity\\User\:\:getUserIdentifier\(\) should return non\-empty\-string but returns string\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Entity/User.php
-
-		-
-			message: '#^Property Fluxx\\Entity\\User\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
-			identifier: property.unusedType
-			count: 1
-			path: src/Entity/User.php
-
-		-
 			message: '#^Property Fluxx\\Entity\\WorkflowExecutionLock\:\:\$activeLockKey is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
@@ -599,18 +587,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Repository/RuntimeWorkerStateRepository.php
-
-		-
-			message: '#^Method Fluxx\\Repository\\UserRepository\:\:findAllOrdered\(\) should return list\<Fluxx\\Entity\\User\> but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Repository/UserRepository.php
-
-		-
-			message: '#^Method Fluxx\\Repository\\UserRepository\:\:findPaginatedBySearch\(\) should return list\<Fluxx\\Entity\\User\> but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Repository/UserRepository.php
 
 		-
 			message: '#^Method Fluxx\\Repository\\WorkflowExecutionLockRepository\:\:findActiveOrdered\(\) should return list\<Fluxx\\Entity\\WorkflowExecutionLock\> but returns mixed\.$#'
