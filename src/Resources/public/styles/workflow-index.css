@@ -649,7 +649,7 @@ td .system-chip,
 
 .status-badge-running,
 .status-badge-started {
-    color: var(--accent);
+    color: var(--sy-amber, var(--accent));
 }
 
 .status-badge-running::before,
@@ -1252,7 +1252,7 @@ tbody tr:hover > td {
 }
 
 .step-status-dot-running {
-    background: var(--accent);
+    background: var(--sy-amber, var(--accent));
     animation: status-pulse 1.6s ease-in-out infinite;
 }
 
@@ -1496,9 +1496,9 @@ tbody tr:hover > td {
 
 .run-timeline-bar.step-status-bar-running,
 .run-timeline-bar.is-running {
-    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-    background: color-mix(in srgb, var(--accent) 18%, var(--surface));
-    color: var(--accent);
+    border-color: color-mix(in srgb, var(--sy-amber, var(--accent)) 50%, transparent);
+    background: color-mix(in srgb, var(--sy-amber, var(--accent)) 18%, var(--surface));
+    color: var(--sy-amber, var(--accent));
     animation: status-pulse 1.6s ease-in-out infinite;
 }
 
@@ -1723,8 +1723,8 @@ tbody tr:hover > td {
 }
 
 .run-report-swatch-critical {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+    border-color: var(--sy-amber, var(--accent));
+    background: color-mix(in srgb, var(--sy-amber, var(--accent)) 35%, var(--surface));
 }
 
 .run-report-timeline .run-timeline-bar {
@@ -1734,8 +1734,8 @@ tbody tr:hover > td {
 }
 
 .run-report-timeline .run-timeline-bar.is-critical {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+    border-color: var(--sy-amber, var(--accent));
+    background: color-mix(in srgb, var(--sy-amber, var(--accent)) 30%, var(--surface));
     color: var(--text);
 }
 
@@ -1782,7 +1782,7 @@ tbody tr:hover > td {
 
 .run-report-anomaly-summary::before {
     content: "▸";
-    color: var(--accent);
+    color: var(--sy-amber, var(--accent));
 }
 
 .run-report-anomaly[open] > .run-report-anomaly-summary::before {
