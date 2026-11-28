@@ -146,7 +146,6 @@ textarea:focus-visible,
     outline-offset: 2px;
 }
 
-.visually-hidden,
 .search-label {
     position: absolute;
     width: 1px;
@@ -178,156 +177,9 @@ textarea:focus-visible,
     min-width: 0;
 }
 
-.page-runtime {
-    display: grid;
-    gap: 20px;
-    align-content: start;
-}
-
-.page-runtime > .fluxx-topbar,
-.page-runtime > .header {
-    margin-bottom: 0;
-}
-
 /* ------------------------------------------------------------------ */
 /* Top bar                                                             */
 /* ------------------------------------------------------------------ */
-
-.fluxx-topbar {
-    display: flex;
-    align-items: stretch;
-    justify-content: space-between;
-    gap: 16px;
-    min-height: 48px;
-    margin: 0 -24px 28px;
-    padding: 0 24px;
-    border-bottom: 1px solid var(--border-strong);
-}
-
-.fluxx-topbar-main {
-    display: flex;
-    align-items: stretch;
-    gap: 0;
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.fluxx-brand {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-    padding-right: 18px;
-    margin-right: 18px;
-    border-right: 1px solid var(--border-strong);
-    color: var(--text);
-    line-height: 1;
-}
-
-.fluxx-brand-logo {
-    display: block;
-    width: auto;
-    height: 26px;
-    max-width: min(140px, 28vw);
-    object-fit: contain;
-}
-
-.fluxx-nav {
-    display: flex;
-    align-items: stretch;
-    gap: 22px;
-    flex: 1 1 auto;
-    min-width: 0;
-    margin-bottom: -1px;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.fluxx-nav::-webkit-scrollbar {
-    display: none;
-}
-
-.fluxx-nav-link {
-    display: inline-flex;
-    align-items: center;
-    flex: none;
-    padding: 0 2px;
-    border-bottom: 2px solid transparent;
-    color: var(--text-dim);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    white-space: nowrap;
-}
-
-.fluxx-nav-link:hover {
-    color: var(--text);
-    border-bottom-color: var(--border-strong);
-}
-
-.fluxx-nav-link.is-active {
-    color: var(--text);
-    border-bottom-color: var(--accent);
-}
-
-.fluxx-nav-link-admin {
-    color: var(--text-faint);
-}
-
-.fluxx-nav-separator {
-    flex: none;
-    width: 1px;
-    margin: 14px 2px;
-    background: var(--border-strong);
-}
-
-.fluxx-topbar-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 16px;
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--text-dim);
-}
-
-.fluxx-topbar-user {
-    color: var(--text-faint);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 22ch;
-}
-
-.fluxx-theme-toggle {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px;
-    border: 0;
-    background: none;
-    color: var(--text-dim);
-    cursor: pointer;
-}
-
-.fluxx-theme-toggle:hover {
-    color: var(--accent);
-}
-
-.fluxx-theme-toggle .button-icon-svg {
-    width: 15px;
-    height: 15px;
-}
-
-.fluxx-theme-toggle .icon-when-light {
-    display: none;
-}
-
-:root[data-theme="light"] .fluxx-theme-toggle .icon-when-light {
-    display: inline-flex;
-}
-
-:root[data-theme="light"] .fluxx-theme-toggle .icon-when-dark {
-    display: none;
-}
 
 /* ------------------------------------------------------------------ */
 /* Typography                                                          */
@@ -370,10 +222,6 @@ textarea:focus-visible,
     color: var(--accent);
 }
 
-.title-icon {
-    display: none;
-}
-
 .subtitle {
     margin: 6px 0 0;
     max-width: 72ch;
@@ -393,39 +241,7 @@ textarea:focus-visible,
     line-height: 1.4;
 }
 
-.item-code-hero {
-    margin-top: 6px;
-    letter-spacing: 0.04em;
-}
-
-.workflow-description {
-    margin-top: 2px;
-    color: var(--text-dim);
-    font-size: 12px;
-    line-height: 1.4;
-}
-
-.workflow-description-hero {
-    margin: 8px 0 0;
-    max-width: 72ch;
-    color: var(--text-dim);
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-.workflow-category-chip {
-    display: inline-block;
-    margin-top: 8px;
-    padding: 1px 6px;
-    border: 1px solid var(--border-strong);
-    color: var(--text-dim);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.04em;
-}
-
-.header-tools,
-.header-actions {
+.header-tools {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
@@ -439,11 +255,6 @@ textarea:focus-visible,
     font-size: 12px;
     color: var(--text-faint);
     white-space: nowrap;
-}
-
-.list-count {
-    margin-bottom: 10px;
-    text-align: right;
 }
 
 /* ------------------------------------------------------------------ */
@@ -545,23 +356,12 @@ textarea:focus-visible,
     height: 14px;
 }
 
-.button-icon-toggle .icon-when-active,
-.button-icon-toggle .icon-when-inactive {
-    display: inline-flex;
-}
-
-[aria-pressed="true"] .button-icon-toggle .icon-when-inactive,
-[aria-pressed="false"] .button-icon-toggle .icon-when-active {
-    display: none;
-}
-
 .button-label {
     white-space: nowrap;
 }
 
 .inline-form,
-.inline-action-form,
-.execution-action-form {
+.inline-action-form {
     display: inline-flex;
     margin: 0;
 }
@@ -583,7 +383,6 @@ textarea:focus-visible,
 }
 
 .search-input,
-.operation-textarea,
 .login-field input {
     width: 100%;
     min-height: 34px;
@@ -595,13 +394,11 @@ textarea:focus-visible,
     font-size: 13px;
 }
 
-.search-input::placeholder,
-.operation-textarea::placeholder {
+.search-input::placeholder {
     color: var(--text-faint);
 }
 
 .search-input:focus,
-.operation-textarea:focus,
 .login-field input:focus {
     outline: 1px solid var(--accent);
     outline-offset: 1px;
@@ -640,72 +437,6 @@ input[type="checkbox"] {
     width: min(360px, calc(100vw - 48px));
 }
 
-.run-filter-form {
-    display: grid;
-    gap: 14px;
-    align-items: end;
-    margin-bottom: 16px;
-}
-
-.run-filter-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.run-filter-grid-executions {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: start;
-}
-
-.run-filter-grid-executions .run-filter-field:first-child {
-    grid-column: span 2;
-}
-
-.run-filter-field {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-}
-
-.run-filter-actions {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    align-items: center;
-}
-
-.operation-form {
-    display: grid;
-    gap: 16px;
-}
-
-.operation-field {
-    display: grid;
-    gap: 6px;
-}
-
-.operation-textarea {
-    min-height: 92px;
-    padding: 10px;
-    line-height: 1.5;
-    resize: vertical;
-}
-
-.operation-confirm {
-    display: inline-flex;
-    align-items: flex-start;
-    gap: 10px;
-    color: var(--text);
-    font-size: 13px;
-}
-
-.operation-confirm input {
-    width: 15px;
-    height: 15px;
-    margin-top: 2px;
-}
-
 .user-form {
     display: grid;
     gap: 18px;
@@ -728,15 +459,13 @@ input[type="checkbox"] {
     gap: 10px;
 }
 
-.user-form-hint,
-.settings-help {
+.user-form-hint {
     color: var(--text-faint);
     font-size: 12px;
     line-height: 1.45;
 }
 
-.user-form-actions,
-.settings-actions {
+.user-form-actions {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
@@ -788,39 +517,6 @@ input[type="checkbox"] {
     border-left: 3px solid var(--red);
     color: var(--text);
     font-size: 13px;
-}
-
-.settings-fieldset {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 24px;
-}
-
-.settings-field-wide {
-    grid-column: 1 / -1;
-}
-
-.settings-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.settings-toggle-card {
-    padding: 14px 16px;
-}
-
-.settings-switch {
-    align-items: flex-start;
-}
-
-.settings-switch > span {
-    display: grid;
-    gap: 4px;
-}
-
-.settings-switch-title {
-    font-weight: 600;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1072,15 +768,10 @@ input[type="checkbox"] {
 
 /* Definition panels (key / value) */
 
-.workflow-definition-groups,
-.definition-grid {
+.workflow-definition-groups {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
-}
-
-.workflow-definition-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .definition-block {
@@ -1146,12 +837,6 @@ input[type="checkbox"] {
     gap: 2px 8px;
 }
 
-.definition-metric {
-    font-size: 26px;
-    font-weight: 700;
-    line-height: 1.1;
-}
-
 /* ------------------------------------------------------------------ */
 /* Chips, badges, metrics                                              */
 /* ------------------------------------------------------------------ */
@@ -1170,31 +855,6 @@ input[type="checkbox"] {
     vertical-align: middle;
 }
 
-.system-chip-source {
-    color: var(--accent);
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.system-chip-target {
-    color: var(--green);
-    border-color: color-mix(in srgb, var(--green) 45%, transparent);
-}
-
-.system-chip-sync {
-    color: var(--blue);
-    border-color: color-mix(in srgb, var(--blue) 45%, transparent);
-}
-
-.system-chip-lock {
-    color: var(--text-faint);
-    font-variant-numeric: tabular-nums;
-}
-
-.system-chip-lock .button-icon-svg {
-    width: 12px;
-    height: 12px;
-}
-
 .system-chip .item-code {
     color: inherit;
     font-size: inherit;
@@ -1205,19 +865,6 @@ td .system-chip,
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
-}
-
-.lock-badge {
-    display: inline-flex;
-    align-items: center;
-    margin-left: 6px;
-    color: var(--text-faint);
-    vertical-align: middle;
-}
-
-.lock-badge .button-icon-svg {
-    width: 12px;
-    height: 12px;
 }
 
 .status-badge,
@@ -1314,22 +961,6 @@ td .system-chip,
     color: var(--red);
 }
 
-.execution-count,
-.error-count {
-    display: inline-block;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-}
-
-.error-count {
-    color: var(--red);
-}
-
-.error-count.is-zero {
-    color: var(--text-faint);
-}
-
 .run-id {
     font-family: var(--font-mono);
     font-size: 12px;
@@ -1363,10 +994,6 @@ a.run-id:hover {
 
 .table-note .system-chip + .system-chip {
     margin-left: 6px;
-}
-
-.table-note-compact {
-    margin-top: 2px;
 }
 
 .payload-chip {
@@ -1438,80 +1065,6 @@ tbody tr:hover > td {
     font-size: 12px;
 }
 
-.run-catalog-table {
-    min-width: 1180px;
-}
-
-.workflow-table-compact .execution-cell-run .system-chip {
-    display: table;
-    margin-top: 4px;
-    padding: 1px 4px;
-    font-size: 10px;
-    letter-spacing: 0;
-    white-space: nowrap;
-}
-
-.run-id-short {
-    white-space: nowrap;
-}
-
-.run-workflow-meta {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.run-flow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-}
-
-.run-flow-arrow {
-    color: var(--text-faint);
-    font-size: 11px;
-}
-
-td .run-flow .system-chip {
-    display: inline-block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.run-trigger {
-    margin-top: 4px;
-    font-size: 11px;
-}
-
-.run-timing {
-    display: grid;
-    gap: 4px;
-}
-
-.run-timing .item-code,
-.run-timing .metric-empty {
-    font-size: 11px;
-}
-
-.workflow-table-compact .execution-cell-trigger,
-/* Long statuses such as "completed with warnings" wrap inside their column instead of overflowing. */
-.workflow-table-compact .execution-cell-status {
-    white-space: normal;
-}
-
-.workflow-table-compact .execution-cell-status .status-badge {
-    align-items: flex-start;
-    white-space: normal;
-    line-height: 1.35;
-}
-
-.workflow-table-compact .execution-cell-status .status-badge::before {
-    margin-top: 0.3em;
-}
-
 .clickable-row {
     cursor: pointer;
 }
@@ -1535,94 +1088,6 @@ td .run-flow .system-chip {
     line-height: 1.3;
 }
 
-.workflow-group-header {
-    cursor: pointer;
-    user-select: none;
-}
-
-.workflow-group-header td {
-    padding: 8px 10px;
-    background: var(--field);
-    border-bottom: 1px solid var(--border-strong);
-}
-
-.workflow-group-header:hover td {
-    background: var(--field);
-}
-
-.workflow-group-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-}
-
-.workflow-group-chevron {
-    display: inline-flex;
-    align-items: center;
-    color: var(--text-faint);
-    transition: transform 0.15s ease;
-}
-
-.workflow-group-chevron .button-icon-svg {
-    width: 12px;
-    height: 12px;
-}
-
-.workflow-group-header:not(.is-collapsed) .workflow-group-chevron {
-    color: var(--accent);
-    transform: rotate(90deg);
-}
-
-.workflow-group-title {
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-
-.workflow-group-count {
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 12px;
-}
-
-.runtime-table-empty {
-    padding: 20px 12px;
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    text-align: center;
-}
-
-.runtime-messages-table td {
-    vertical-align: top;
-}
-
-.execution-dates {
-    display: grid;
-    gap: 4px;
-}
-
-.execution-dates-item {
-    display: grid;
-    gap: 0;
-}
-
-.execution-dates-label {
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 9px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-
 .execution-actions {
     display: flex;
     flex-direction: column;
@@ -1636,32 +1101,12 @@ td .run-flow .system-chip {
     gap: 10px;
 }
 
-.execution-error-preview {
-    display: -webkit-box;
-    overflow: hidden;
-    color: var(--red);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.4;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-}
-
 .execution-status-legend {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 16px;
     margin-bottom: 12px;
-}
-
-.execution-status-legend-label {
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
 }
 
 .execution-status-legend-item {
@@ -1720,58 +1165,6 @@ td .run-flow .system-chip {
 /* ------------------------------------------------------------------ */
 /* Polling                                                             */
 /* ------------------------------------------------------------------ */
-
-.polling-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 14px;
-}
-
-.polling-controls-inline {
-    margin-bottom: 0;
-}
-
-.polling-indicator {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 11px;
-}
-
-.polling-spinner {
-    width: 10px;
-    height: 10px;
-    border: 1px solid var(--border-strong);
-    border-top-color: var(--accent);
-    animation: polling-spin 0.8s linear infinite;
-}
-
-@keyframes polling-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-.runtime-refresh {
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-}
-
-.runtime-status {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-}
 
 /* ------------------------------------------------------------------ */
 /* Step tones                                                          */
@@ -1882,19 +1275,6 @@ td .run-flow .system-chip {
 
 .step-definition-card-compact {
     padding: 8px 10px;
-}
-
-.step-definition-list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 16px;
-}
-
-.step-definition-list-compact {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    margin-top: 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -2232,12 +1612,6 @@ td .run-flow .system-chip {
     gap: 8px;
 }
 
-.payload-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
 .payload-table {
     width: 100%;
     table-layout: auto;
@@ -2459,49 +1833,6 @@ td .run-flow .system-chip {
 /* Statistics                                                          */
 /* ------------------------------------------------------------------ */
 
-.statistics-controls {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-.statistics-range {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 0;
-    border-bottom: 1px solid transparent;
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-}
-
-.statistics-range:hover {
-    color: var(--text);
-}
-
-.statistics-range.is-active {
-    color: var(--text);
-    border-bottom-color: var(--accent);
-}
-
-.statistics-controls-top {
-    display: flex;
-    margin-bottom: 16px;
-}
-
-.statistics-filter-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 12px;
-    min-width: 220px;
-}
-
-.statistics-filter-form .run-filter-field {
-    flex: 1 1 220px;
-}
-
 .statistics-summary {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -2509,13 +1840,7 @@ td .run-flow .system-chip {
     margin-bottom: 12px;
 }
 
-.statistics-summary-extended {
-    margin-bottom: 0;
-}
-
-.statistics-summary-item,
-.runtime-overview-card,
-.active-runs-summary-item {
+.statistics-summary-item {
     display: grid;
     gap: 2px;
     align-content: start;
@@ -2524,11 +1849,7 @@ td .run-flow .system-chip {
     background: var(--field);
 }
 
-.statistics-summary-label,
-.runtime-overview-label,
-.active-runs-summary-label,
-.health-fact-label,
-.health-metric-label {
+.statistics-summary-label {
     color: var(--text-faint);
     font-family: var(--font-mono);
     font-size: 11px;
@@ -2537,10 +1858,7 @@ td .run-flow .system-chip {
     text-transform: uppercase;
 }
 
-.statistics-summary-value,
-.runtime-overview-value,
-.active-runs-summary-value,
-.health-metric-value {
+.statistics-summary-value {
     font-size: 24px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -2555,591 +1873,17 @@ td .run-flow .system-chip {
     color: var(--amber);
 }
 
-.statistics-chart-section {
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
-}
-
-.statistics-chart {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
-    gap: 8px;
-    margin-top: 14px;
-    padding: 8px 0 22px;
-}
-
-.statistics-y-axis {
-    position: relative;
-    height: 190px;
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 10px;
-}
-
-.statistics-y-axis span {
-    position: absolute;
-    right: 0;
-    transform: translateY(50%);
-    line-height: 1;
-}
-
-.statistics-bars {
-    position: relative;
-    display: flex;
-    gap: 2px;
-    height: 190px;
-    border-left: 1px solid var(--border-strong);
-    border-bottom: 1px solid var(--border-strong);
-}
-
-.statistics-gridline {
-    position: absolute;
-    left: 0;
-    right: 0;
-    border-top: 1px dashed var(--border);
-    pointer-events: none;
-}
-
-.statistics-bar-group {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-}
-
-.statistics-bar {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    min-height: 2px;
-    transform: translateX(-50%);
-}
-
-.statistics-bar-executions {
-    width: min(12px, 100%);
-    background: color-mix(in srgb, var(--accent) 70%, var(--surface));
-}
-
-.statistics-bar-errors {
-    width: min(5px, 45%);
-    background: var(--red);
-}
-
-.statistics-axis-label {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 50%;
-    transform: translateX(-50%);
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    text-align: center;
-    white-space: nowrap;
-}
-
-.statistics-step-section {
-    margin-top: 24px;
-}
-
 /* ------------------------------------------------------------------ */
 /* Active runs                                                         */
 /* ------------------------------------------------------------------ */
-
-.active-runs-summary {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 16px;
-}
-
-.active-runs-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.active-run-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 14px 16px;
-    border: 1px solid var(--border);
-    background: var(--field);
-}
-
-.active-run-card:hover {
-    border-color: var(--border-strong);
-}
-
-.active-run-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.active-run-title {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-}
-
-.active-run-meta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.active-run-arrow {
-    display: inline-flex;
-    color: var(--text-faint);
-}
-
-.active-run-arrow .button-icon-svg {
-    width: 12px;
-    height: 12px;
-}
-
-.active-run-duration {
-    color: var(--text-dim);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-}
-
-.active-run-steps {
-    display: flex;
-    align-items: center;
-    gap: 8px 16px;
-    flex-wrap: wrap;
-}
-
-.active-run-step {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    padding: 6px 10px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface);
-}
-
-.active-run-step .step-tone-pill {
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    text-transform: none;
-}
-
-.active-run-step-elapsed,
-.active-run-step-progress,
-.active-run-worker {
-    color: var(--text-dim);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-}
-
-.active-run-step-progress {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.active-run-step-progress-bar {
-    position: relative;
-    display: inline-block;
-    width: 72px;
-    height: 4px;
-    background: var(--border-strong);
-    overflow: hidden;
-}
-
-.active-run-step-progress-fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: var(--step-tone-text, var(--accent));
-    transition: width 0.4s ease;
-}
-
-.active-run-worker {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.active-run-worker .button-icon-svg {
-    width: 12px;
-    height: 12px;
-}
-
-.active-run-progress {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.active-run-progress-bar {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    height: 4px;
-    background: var(--border-strong);
-    overflow: hidden;
-}
-
-.active-run-progress-fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: var(--accent);
-    transition: width 0.4s ease;
-}
-
-.active-run-progress-failed {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    background: var(--red);
-}
-
-.active-run-progress-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-dim);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.active-run-progress-failed-label {
-    color: var(--red);
-}
-
-.runtime-limiter-fill-warn {
-    background: var(--amber);
-}
-
-.runtime-limiter-fill-danger {
-    background: var(--red);
-}
-
-.active-run-activity {
-    margin-top: 24px;
-}
-
-.active-run-activity-title {
-    margin: 0 0 10px;
-    color: var(--text-dim);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-}
-
-.active-run-activity-empty {
-    margin: 0;
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 12px;
-}
-
-.active-run-activity-list {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--border-strong);
-    max-height: 280px;
-    overflow: hidden auto;
-    scrollbar-width: thin;
-}
-
-.active-run-activity-item {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    padding: 7px 10px;
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
-}
-
-.active-run-activity-item:hover {
-    background: var(--surface-hover);
-}
-
-.active-run-activity-time {
-    min-width: 4.2rem;
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-}
-
-.active-run-activity-item .status-badge {
-    min-width: 7rem;
-}
-
-.active-run-activity-step {
-    color: var(--text);
-    font-size: 13px;
-}
-
-.active-run-activity-run {
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 14rem;
-}
-
-.active-run-activity-run:hover {
-    color: var(--accent);
-}
-
-.active-run-activity-error {
-    flex-basis: 100%;
-    color: var(--red);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
 
 /* ------------------------------------------------------------------ */
 /* Runtime & health                                                    */
 /* ------------------------------------------------------------------ */
 
-.runtime-overview-grid {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.runtime-overview-card-warning .runtime-overview-value {
-    color: var(--amber);
-}
-
-.runtime-overview-card-error .runtime-overview-value {
-    color: var(--red);
-}
-
-.runtime-overview-hint {
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 11px;
-}
-
-.runtime-self-heal {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-}
-
-.runtime-self-heal-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
-}
-
-.runtime-step-cell {
-    display: grid;
-    gap: 2px;
-    padding: 8px 10px;
-    border: 1px solid var(--border-strong);
-    background: var(--field);
-}
-
-.runtime-step-name {
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-}
-
-.runtime-worker-empty {
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: 12px;
-}
-
-.health-layout {
-    display: grid;
-    grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr);
-    gap: 20px;
-    align-items: start;
-}
-
-.health-panel {
-    min-height: 0;
-}
-
-.health-fact-list {
-    display: grid;
-    gap: 0;
-}
-
-.health-fact-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 4px 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border);
-}
-
-.health-fact-row:last-child {
-    border-bottom: 0;
-}
-
-.health-fact-value {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-}
-
-.health-fact-row-warning .health-fact-value {
-    color: var(--amber);
-}
-
-.health-fact-row-error .health-fact-value {
-    color: var(--red);
-}
-
-.health-metric-list {
-    display: grid;
-    gap: 8px;
-}
-
-.health-metric-row {
-    display: grid;
-    gap: 4px;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--green);
-    background: var(--field);
-}
-
-.health-metric-row-warning {
-    border-left-color: var(--amber);
-}
-
-.health-metric-row-error {
-    border-left-color: var(--red);
-}
-
-.health-metric-main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.health-metric-hint {
-    color: var(--text-faint);
-    font-size: 12px;
-}
-
-.health-panel-separator {
-    height: 1px;
-    margin: 20px 0;
-    background: var(--border);
-}
-
-.health-findings,
-.health-check-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 10px;
-}
-
-.health-check,
-.health-finding {
-    display: grid;
-    gap: 6px;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--green);
-    background: var(--field);
-}
-
-.health-check-warning,
-.health-finding-warning {
-    border-left-color: var(--amber);
-}
-
-.health-check-critical,
-.health-finding-critical {
-    border-left-color: var(--red);
-}
-
-.health-check-head,
-.health-finding-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 8px 12px;
-}
-
-.health-check-title,
-.health-finding-title {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-}
-
-.health-check-message,
-.health-finding-message {
-    margin: 0;
-    color: var(--text-dim);
-    font-size: 12px;
-    line-height: 1.45;
-}
-
 /* ------------------------------------------------------------------ */
 /* Home                                                                */
 /* ------------------------------------------------------------------ */
-
-.home-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.home-tile {
-    display: grid;
-    gap: 6px;
-    padding: 16px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-}
-
-.home-tile:hover {
-    border-color: var(--border-strong);
-    color: var(--text);
-}
-
-.home-tile-label {
-    font-size: 15px;
-    font-weight: 600;
-}
-
-.home-tile-copy {
-    color: var(--text-dim);
-    font-size: 13px;
-}
 
 /* ------------------------------------------------------------------ */
 /* Login                                                               */
@@ -3214,10 +1958,6 @@ td .run-flow .system-chip {
         display: none;
     }
 
-    .run-catalog-table {
-        min-width: 0;
-    }
-
     table:not(.payload-table) tr {
         padding: 6px 0;
         border-bottom: 1px solid var(--border-strong);
@@ -3243,49 +1983,13 @@ td .run-flow .system-chip {
         content: none;
     }
 
-    .workflow-group-header td::before {
-        content: none;
-    }
-
     .page {
         padding-left: 16px;
         padding-right: 16px;
     }
 
-    .fluxx-topbar {
-        flex-wrap: wrap;
-        margin: 0 -16px 24px;
-        padding: 8px 16px 0;
-        gap: 0;
-    }
-
-    .fluxx-topbar-main {
-        flex-wrap: wrap;
-    }
-
-    .fluxx-brand {
-        padding: 0 0 8px;
-        margin: 0;
-        border-right: 0;
-    }
-
-    .fluxx-topbar-actions {
-        margin-left: auto;
-        padding-bottom: 8px;
-    }
-
-    .fluxx-nav {
-        flex: 0 0 100%;
-        order: 3;
-        min-height: 36px;
-        margin-bottom: -1px;
-        border-top: 1px solid var(--border);
-    }
-
     .header-tools,
-    .header-actions,
-    .search-form,
-    .run-filter-actions {
+    .search-form {
         justify-content: flex-start;
         width: 100%;
     }
@@ -3298,24 +2002,9 @@ td .run-flow .system-chip {
         gap: 18px;
     }
 
-    .home-grid,
-    .runtime-overview-grid,
-    .health-layout,
     .workflow-definition-groups,
-    .workflow-definition-summary,
-    .definition-grid,
-    .step-definition-list,
-    .payload-grid,
-    .run-filter-grid,
-    .run-filter-grid-executions,
-    .settings-fieldset,
-    .settings-grid,
-    .active-runs-summary {
+    .payload-grid {
         grid-template-columns: 1fr;
-    }
-
-    .run-filter-grid-executions .run-filter-field:first-child {
-        grid-column: auto;
     }
 
     .workflow-step-flow,
@@ -3348,11 +2037,6 @@ td .run-flow .system-chip {
         gap: 4px;
     }
 
-    .active-run-progress {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
     .section-card {
         padding: 16px;
     }
@@ -3361,10 +2045,6 @@ td .run-flow .system-chip {
 /* ------------------------------------------------------------------ */
 /* Run detail                                                          */
 /* ------------------------------------------------------------------ */
-
-.header-actions {
-    display: contents;
-}
 
 .run-parameters {
     margin-top: 12px;
@@ -3782,67 +2462,6 @@ a.run-report-check-cell.is-deviation:focus-visible {
     box-shadow: inset 0 0 0 1.5px currentColor;
 }
 
-.active-run-step.is-loop {
-    border-style: dashed;
-    border-color: var(--orange);
-    flex-wrap: wrap;
-}
-
-.active-run-step.is-waiting {
-    border-style: dashed;
-    border-color: var(--blue);
-    flex-wrap: wrap;
-}
-
-.active-run-loop,
-.active-run-wait {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    color: var(--text-dim);
-    font-family: var(--font-mono);
-    font-size: 12px;
-}
-
-.active-run-loop-position {
-    color: var(--text);
-    font-weight: 600;
-}
-
-.active-run-loop-flight {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.active-run-loop-chip {
-    padding: 1px 6px;
-    border: 1px solid var(--border-strong);
-    color: var(--text-dim);
-}
-
-.active-run-loop-chip b {
-    color: var(--orange);
-    font-weight: 600;
-}
-
-.active-run-loop-failed {
-    color: var(--red);
-}
-
-.active-run-loop-bar .active-run-step-progress-fill {
-    background: var(--orange);
-}
-
-.active-run-wait-message {
-    color: var(--text);
-    max-width: 40ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 /* Iterations of a loop under its row of the run timeline */
 .run-timeline-loop {
     display: grid;
@@ -3951,20 +2570,6 @@ a.run-report-check-cell.is-deviation:focus-visible {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.step-run-loop-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-}
-
-.active-run-loop-idle {
-    padding: 1px 6px;
-    border: 1px dashed var(--blue);
-    color: var(--blue);
 }
 
 /* Inner step of a loop in the steps of a run: one row adds up its batches */
@@ -4304,3 +2909,18 @@ a.run-report-check-cell.is-deviation:focus-visible {
 }
 @layer fluxx-ui { .fx-feed-scroll { max-height: 720px; overflow-y: auto; } }
 @layer fluxx-ui { .fx-run-catalog .fx-actions .sy-btn { white-space: nowrap; } }
+
+/* Workflow detail: executions tab step cards and figures (fixes after review). */
+@layer fluxx-ui {
+/* Cards are links: switchyard's link colour must not tint the step name. */
+.step-status-link, .step-status-link:hover { color: var(--sy-text); }
+.execution-step-flow { grid-template-columns: repeat(var(--workflow-graph-columns, 1), 144px); grid-template-rows: repeat(var(--workflow-graph-rows, 1), 92px); }
+.execution-step-card { width: 132px; padding: 7px 8px 7px 10px; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; align-items: center; }
+.execution-step-card > .execution-step-name, .execution-step-card > .execution-step-meta { grid-column: 1 / -1; }
+.execution-step-card .execution-step-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; color: var(--sy-text); font: 600 12px/1.3 var(--sy-sans); }
+.fx-executions .execution-step-flow-scroll { max-width: 100%; }
+.fx-executions .sy-badge, .fx-run-catalog .sy-badge { white-space: normal; text-align: left; }
+.sy-kpi .value.fx-systems { flex-wrap: wrap; white-space: normal; }
+.fx-wf-kpis { display: flex; flex-wrap: wrap; }
+.fx-wf-kpis .sy-kpi { flex: 1 1 180px; }
+}

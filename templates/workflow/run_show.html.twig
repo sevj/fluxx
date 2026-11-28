@@ -111,6 +111,7 @@
                             <span class="definition-inline-key">{{ 'run_show.trigger'|trans }}</span>
                             <span class="sy-chip">{{ run.trigger }}</span>
                         </div>
+                        {% if run.cause %}{% set cause = fluxx_reference_link(run.cause) %}<div class="definition-inline-item"><span class="definition-inline-key">{{ 'run_show.started_by'|trans }}</span>{% if cause.url %}<a class="system-chip" href="{{ cause.url }}">{{ cause.label }}</a>{% else %}<span class="system-chip">{{ cause.label }}</span>{% endif %}</div>{% endif %}
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'run_show.source_system'|trans }}</span>
                             <span class="sy-chip">{{ run.sourceSystem }}</span>

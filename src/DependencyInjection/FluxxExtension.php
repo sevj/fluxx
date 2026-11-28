@@ -8,9 +8,13 @@ use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
+use Fluxx\Switchyard\FluxxRecurringTasks;
+use Fluxx\Switchyard\FluxxReferenceResolver;
+use Fluxx\Switchyard\FluxxSchedulableTargets;
 use Fluxx\Switchyard\FluxxSearchProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
+use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
@@ -150,6 +154,18 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                         ->addTag($tag);
                 }
             }
+        }
+
+        if (interface_exists(SchedulableTargetProviderInterface::class)) {
+            $container->register(FluxxRecurringTasks::class, FluxxRecurringTasks::class)
+                ->setArgument('$observerConfigured', '' !== $container->getParameter('fluxx.observer.url') && '' !== $container->getParameter('fluxx.observer.token'))
+                ->addTag('switchyard.recurring_task_provider');
+            $container->register(FluxxSchedulableTargets::class, FluxxSchedulableTargets::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.schedulable_target_provider');
+            $container->register(FluxxReferenceResolver::class, FluxxReferenceResolver::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.reference_resolver');
         }
     }
 

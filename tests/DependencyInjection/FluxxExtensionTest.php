@@ -7,6 +7,9 @@ namespace Fluxx\Tests\DependencyInjection;
 use Fluxx\DependencyInjection\FluxxExtension;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxHealthProvider;
+use Fluxx\Switchyard\FluxxRecurringTasks;
+use Fluxx\Switchyard\FluxxReferenceResolver;
+use Fluxx\Switchyard\FluxxSchedulableTargets;
 use Fluxx\Switchyard\FluxxSearchProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -63,6 +66,17 @@ final class FluxxExtensionTest extends TestCase
             self::assertTrue($container->hasDefinition($class), $class);
             self::assertTrue($container->getDefinition($class)->hasTag($tag), $class);
         }
+    }
+
+    #[Test]
+    public function itOffersItsTasksAndWorkflowsToASwitchyardScheduler(): void
+    {
+        $container = $this->load([]);
+
+        self::assertArrayHasKey(FluxxRecurringTasks::class, $container->findTaggedServiceIds('switchyard.recurring_task_provider'));
+        self::assertArrayHasKey(FluxxSchedulableTargets::class, $container->findTaggedServiceIds('switchyard.schedulable_target_provider'));
+        self::assertArrayHasKey(FluxxReferenceResolver::class, $container->findTaggedServiceIds('switchyard.reference_resolver'));
+        self::assertFalse($container->getDefinition(FluxxRecurringTasks::class)->getArgument('$observerConfigured'));
     }
 
     /**

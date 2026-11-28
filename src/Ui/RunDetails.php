@@ -105,6 +105,7 @@ final readonly class RunDetails
             report: null !== $storedReport && self::TAB_REPORT === $activeTab ? self::readReport($storedReport, $timeline) : null,
             reportRebuildable: RunReportBuilder::isReportableWith($run, $stepRuns),
             activeTab: $activeTab,
+            cause: $run->cause(),
         );
     }
 

@@ -12,7 +12,7 @@
 {% block body %}
     <section class="login-shell">
         <div class="login-panel">
-            <img src="{{ path('fluxx_logo_asset', {v: fluxx_asset_version()}) }}" alt="Fluxx" class="login-brand">
+            <div class="login-brand" style="display: flex; align-items: center; gap: 10px; font: 600 20px/30px var(--sy-mono, monospace)">{{ include('@Fluxx/switchyard/_mark.html.twig') }}<span>fluxx</span></div>
             <h1 class="title">{{ 'login.heading'|trans }}</h1>
             <p class="subtitle">{{ 'login.subtitle'|trans }}</p>
 
