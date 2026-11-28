@@ -164,6 +164,7 @@ workflow_show:
     retry_run: Réessayer l'exécution
     cancel_run: Annuler l'exécution
     cancel_confirm: Annuler cette exécution ?
+    relaunch_confirm: Relancer toute cette exécution depuis le début ?
     relaunch_from: 'Relancée depuis %runId% (%mode%)'
     not_started: Non démarrée
     not_finished: Non terminée

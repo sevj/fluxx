@@ -3995,7 +3995,13 @@ a.run-report-check-cell.is-deviation:focus-visible {
     margin: 0;
     padding: 0;
 }
+}
 
+/* ------------------------------------------------------------------ */
+/* Screens moved to switchyard-ui: Fluxx-only rules. This layer comes  */
+/* after switchyard's (see base.html.twig), so it can adjust its rules. */
+/* ------------------------------------------------------------------ */
+@layer fluxx-ui {
 /* Workflows list (switchyard-ui) */
 
 .sy-group .fx-chevron {
@@ -4047,4 +4053,73 @@ a.run-report-check-cell.is-deviation:focus-visible {
 .fx-tab {
     padding: 20px;
 }
+
+/* Workflow detail: executions tab (switchyard-ui) */
+
+.fx-tab-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.fx-tab-head h2 {
+    margin: 0;
+    font: 600 14px var(--sy-sans);
+    color: var(--sy-text-strong);
+}
+
+.fx-tab-head small {
+    margin-left: 8px;
+    font: 12px var(--sy-mono);
+    color: var(--sy-muted);
+}
+
+.fx-status-legend {
+    margin: 0 0 12px;
+    color: var(--sy-text-soft);
+}
+
+.fx-executions {
+    border: 1px solid var(--sy-line);
+}
+
+.fx-executions .sy-tr > * {
+    align-items: flex-start;
+}
+
+.fx-run-id {
+    color: var(--sy-text);
+    font: 500 12px var(--sy-mono);
+    overflow-wrap: anywhere;
+}
+
+.fx-run-id:hover {
+    color: var(--sy-accent);
+}
+
+.fx-graph-cell {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.fx-dates > span {
+    white-space: nowrap;
+}
+
+.fx-dates small {
+    display: inline-block;
+    min-width: 54px;
+    color: var(--sy-faint);
+}
+
+.sy-tr .fx-actions {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.fx-actions form {
+    margin: 0;
 }

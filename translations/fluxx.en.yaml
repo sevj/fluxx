@@ -164,6 +164,7 @@ workflow_show:
     retry_run: Retry run
     cancel_run: Cancel run
     cancel_confirm: Cancel this run?
+    relaunch_confirm: Relaunch this whole run from the start?
     relaunch_from: 'Relaunched from %runId% (%mode%)'
     not_started: Not started
     not_finished: Not finished

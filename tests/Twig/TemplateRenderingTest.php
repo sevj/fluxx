@@ -344,10 +344,11 @@ final class TemplateRenderingTest extends TestCase
         $admin = $this->twig(admin: true)->render('@Fluxx/workflow/_tab_executions.html.twig', $context);
         $user = $this->twig(admin: false)->render('@Fluxx/workflow/_tab_executions.html.twig', $context);
 
-        self::assertStringContainsString('execution-cell-actions', $admin);
+        self::assertStringContainsString('fx-actions', $admin);
         self::assertStringContainsString('fluxx_workflow_run_relaunch', $admin);
-        self::assertStringNotContainsString('execution-cell-actions', $user);
+        self::assertStringNotContainsString('fx-actions', $user);
         self::assertStringNotContainsString('fluxx_workflow_run_relaunch', $user);
+        self::assertStringContainsString('data-confirm="Relaunch this whole run from the start?"', $admin);
     }
 
     #[Test]
