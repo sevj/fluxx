@@ -33,6 +33,19 @@ of `README.md` for the definition of the public API.
 - The back office follows the language a Switchyard user chose (switchyard-ui's locale preference).
 - Relaunching a whole run asks for confirmation, like cancelling it.
 
+### Added
+- Fluxx on the Switchyard suite pages (`/switchyard`), with switchyard-kit's suite-pages providers:
+  - its card on the home page shows the runs of the day, the failed ones (in red when there are some)
+    and the active runs, then the latest three failures of the past week, each linked to its run;
+  - the suite's recent activity lists the runs of the past week that failed, partially failed, completed
+    with warnings or were cancelled, and the relaunches, with who did it when Fluxx knows (the operator,
+    else the trigger: `cron`, `api`, `ui`, `cli`);
+  - the suite search (Ctrl K) finds workflows by name or code and runs by id prefix or batch reference;
+  - the suite's health page shows Fluxx's system health checks.
+
+  Each needs `FLUXX_VIEW`, and each is registered only when the installed switchyard-kit has its
+  interface.
+
 ### Upgrade notes
 - Register `Switchyard\Ui\SwitchyardUiBundle` and `Switchyard\Kit\SwitchyardKitBundle` before
   `Fluxx\FluxxBundle` in `config/bundles.php` if Symfony Flex did not.

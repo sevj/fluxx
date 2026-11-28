@@ -957,3 +957,23 @@ email_recap:
     memory_label: memory
     time: Time
     error: Error
+
+switchyard:
+    summary:
+        runs_today: Runs today
+        failed_today: Failed today
+        active_runs: Active runs
+    run:
+        failed: '%workflow% failed'
+        partially_failed: '%workflow% partially failed'
+        completed_with_warnings: '%workflow% completed with warnings'
+        cancelled: '%workflow% cancelled'
+        relaunched: '%workflow% relaunched'
+        status: '%workflow%: %status%'
+    search:
+        workflows: Workflows
+        runs: Runs
+        workflow_secondary: '%code% · %source% → %target%'
+        run_label: '%workflow% · %run%'
+        run_secondary: '%status% · %date%'
+        run_secondary_batch: '%status% · %date% · batch %batch%'

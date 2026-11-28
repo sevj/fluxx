@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Fluxx\Tests\DependencyInjection;
 
 use Fluxx\DependencyInjection\FluxxExtension;
+use Fluxx\Switchyard\FluxxActivityProvider;
+use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxRecurringTasks;
 use Fluxx\Switchyard\FluxxReferenceResolver;
 use Fluxx\Switchyard\FluxxSchedulableTargets;
+use Fluxx\Switchyard\FluxxSearchProvider;
+use Fluxx\Switchyard\FluxxSummaryProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -46,6 +50,22 @@ final class FluxxExtensionTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         $this->load(['runtime' => ['continuation_transport_name' => '']]);
+    }
+
+    #[Test]
+    public function itGivesTheSuitePagesFluxxsProviders(): void
+    {
+        $container = $this->load([]);
+
+        foreach ([
+            FluxxHealthProvider::class => 'switchyard.health',
+            FluxxSummaryProvider::class => 'switchyard.summary',
+            FluxxActivityProvider::class => 'switchyard.activity',
+            FluxxSearchProvider::class => 'switchyard.search',
+        ] as $class => $tag) {
+            self::assertTrue($container->hasDefinition($class), $class);
+            self::assertTrue($container->getDefinition($class)->hasTag($tag), $class);
+        }
     }
 
     #[Test]
