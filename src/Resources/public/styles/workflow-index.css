@@ -4202,6 +4202,10 @@ a.run-report-check-cell.is-deviation:focus-visible {
     padding: 0;
 }
 
+.fx-card td .sy-badge {
+    white-space: normal;
+}
+
 .sy-head .sub .sy-chip {
     margin: 0 2px;
 }
