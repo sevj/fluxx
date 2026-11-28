@@ -3995,4 +3995,24 @@ a.run-report-check-cell.is-deviation:focus-visible {
     margin: 0;
     padding: 0;
 }
+
+/* Workflows list (switchyard-ui) */
+
+.sy-group .fx-chevron {
+    flex: none;
+    transition: transform 0.15s;
+}
+
+.sy-group[aria-expanded="true"] .fx-chevron {
+    transform: rotate(90deg);
+}
+
+.fx-bad {
+    color: var(--sy-bad);
+}
+
+.fx-nowrap,
+.fx-workflows .sy-chip {
+    white-space: nowrap;
+}
 }

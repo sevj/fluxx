@@ -1,80 +1,71 @@
+// Workflows list: category groups fold and unfold; the page filter of the Switchyard shell unfolds
+// every group while it holds text, and Enter searches every page on the server (?q=).
 (function () {
-    function getGroupItems(group) {
-        const items = [];
+    function items(group) {
+        const found = [];
         let next = group.nextElementSibling;
 
-        while (next && !next.classList.contains('workflow-group-header')) {
-            if (next.classList.contains('workflow-group-item')) {
-                items.push(next);
+        while (next && !next.hasAttribute('data-workflow-group')) {
+            if (next.hasAttribute('data-workflow-item')) {
+                found.push(next);
             }
 
             next = next.nextElementSibling;
         }
 
-        return items;
+        return found;
     }
 
-    function toggleGroup(group) {
-        const isCollapsed = group.classList.toggle('is-collapsed');
-        const button = group.querySelector('.workflow-group-toggle');
-
-        if (button) {
-            button.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
-        }
-
-        getGroupItems(group).forEach(function (item) {
-            item.hidden = isCollapsed;
-        });
-    }
-
-    function bindGroup(group) {
-        const button = group.querySelector('.workflow-group-toggle');
-
-        if (button) {
-            button.setAttribute('aria-expanded', group.classList.contains('is-collapsed') ? 'false' : 'true');
-
-            button.addEventListener('click', function (event) {
-                event.stopPropagation();
-                toggleGroup(group);
-            });
-        }
-
-        group.addEventListener('click', function (event) {
-            if (event.target.closest('a, button, input, select, textarea')) {
-                return;
-            }
-
-            toggleGroup(group);
-        });
-
-        group.addEventListener('keydown', function (event) {
-            if (event.key !== 'Enter' && event.key !== ' ') {
-                return;
-            }
-
-            if (event.target.closest('a, button, input, select, textarea')) {
-                return;
-            }
-
-            event.preventDefault();
-            toggleGroup(group);
+    function setOpen(group, open) {
+        group.setAttribute('aria-expanded', open ? 'true' : 'false');
+        items(group).forEach(function (item) {
+            item.hidden = !open;
         });
     }
 
     function init() {
-        const groups = Array.from(document.querySelectorAll('.workflow-group-header'));
+        const list = document.querySelector('[data-workflow-list]');
 
-        if (groups.length === 0) {
+        if (!list) {
             return;
         }
 
+        const groups = Array.from(list.querySelectorAll('[data-workflow-group]'));
+
         groups.forEach(function (group) {
-            if (group.dataset.workflowGroupBound === '1') {
+            group.addEventListener('click', function () {
+                setOpen(group, group.getAttribute('aria-expanded') !== 'true');
+            });
+            group.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setOpen(group, group.getAttribute('aria-expanded') !== 'true');
+                }
+            });
+        });
+
+        const search = document.querySelector('[data-search]');
+
+        if (!search) {
+            return;
+        }
+
+        search.value = list.dataset.searchQuery || '';
+        search.addEventListener('input', function () {
+            if (search.value.trim() !== '') {
+                groups.forEach(function (group) {
+                    setOpen(group, true);
+                });
+            }
+        });
+        search.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter') {
                 return;
             }
 
-            group.dataset.workflowGroupBound = '1';
-            bindGroup(group);
+            event.preventDefault();
+            const query = search.value.trim();
+            window.location.href = list.dataset.searchUrl + (query === '' ? '' : '?q=' + encodeURIComponent(query));
         });
     }
 
