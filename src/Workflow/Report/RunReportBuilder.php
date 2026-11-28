@@ -179,7 +179,8 @@ final readonly class RunReportBuilder
         $byIteration = [];
 
         foreach ($stepRuns as $stepRun) {
-            if ($stepRun->iteration() !== null) {
+            // The request of an idle driver that found nothing left is no batch.
+            if ($stepRun->iteration() !== null && ($stepRun->metadata()['loop_end'] ?? null) === null) {
                 // The latest step run of an iteration wins, as for any step.
                 $byIteration[$stepRun->stepName()][$stepRun->iteration()] = $stepRun;
             }

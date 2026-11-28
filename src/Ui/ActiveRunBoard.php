@@ -60,7 +60,6 @@ final readonly class ActiveRunBoard
                 now: $now,
                 stepProgress: $this->stepProgressStore->forRun($run->runId()),
                 loopRuns: $loopRunsByRunId[$run->runId()] ?? [],
-                loopRuns: $loopRunsByRunId[$run->runId()] ?? [],
             );
 
             $rows[] = $row;

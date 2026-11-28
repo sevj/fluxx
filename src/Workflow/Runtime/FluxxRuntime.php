@@ -185,6 +185,7 @@ final class FluxxRuntime
             }
 
             $loopControl = $result->loop();
+            $loopHasNothingLeft = false;
 
             if ($loop !== null && $loopControl?->isIdle() === true) {
                 $othersInFlight = $this->loopHasOtherStepsInFlight($workflowRun, $definition, $loop->code(), $stepRun);
@@ -205,10 +206,12 @@ final class FluxxRuntime
                     );
                 }
 
+                // This request found no batch: the loop ends with the previous one, and nothing runs for this one.
                 $loopControl = LoopControl::done();
+                $loopHasNothingLeft = true;
             }
 
-            $stepRun->replaceMetadata($result->metadata());
+            $stepRun->replaceMetadata(($loopHasNothingLeft ? ['loop_end' => 'nothing_left'] : []) + $result->metadata());
             $stepRun->replaceReport($checkReport?->toArray() ?? $result->report()?->toArray());
             $this->idempotenceResolver->applyKey($stepDefinition, $stepRun, $context, $input);
 
@@ -281,7 +284,7 @@ final class FluxxRuntime
                 return [];
             }
 
-            $loopAdvance = $loop === null ? null : $this->advanceLoop($workflowRun, $definition, $stepRun, $loopControl);
+            $loopAdvance = $loop === null ? null : $this->advanceLoop($workflowRun, $definition, $stepRun, $loopControl, $loopHasNothingLeft);
             $completed = $this->finalizeWorkflowRunState($workflowRun, $definition);
             $this->entityManager->flush();
             $this->entityManager->commit();
@@ -420,7 +423,7 @@ final class FluxxRuntime
     /**
      * Called in the transaction that saves the outcome of an inner step, once that outcome is flushed.
      */
-    private function advanceLoop(WorkflowRun $workflowRun, WorkflowDefinition $definition, WorkflowStepRun $stepRun, ?LoopControl $control): LoopAdvance
+    private function advanceLoop(WorkflowRun $workflowRun, WorkflowDefinition $definition, WorkflowStepRun $stepRun, ?LoopControl $control, bool $nothingLeft = false): LoopAdvance
     {
         $this->entityManager->flush();
         $advance = $this->loopScheduler->advance(
@@ -429,6 +432,7 @@ final class FluxxRuntime
             $stepRun,
             $control,
             $this->workflowStepRunRepository->lockRunAndFindStepRunsOrdered($workflowRun),
+            $nothingLeft,
         );
         $this->entityManager->flush();
 

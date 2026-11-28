@@ -24,7 +24,9 @@ final class LoopPlanner
         $driver = $definition->loopDriver($loopCode);
         $terminal = $definition->loopTerminal($loopCode);
 
-        $starts = $this->startInnerSteps($definition, $loopCode, $driver, $state->openedCount, $progress);
+        // A driver that found nothing left closes the loop on the batch before its own: nothing runs past it.
+        $runnableCount = $state->lastIteration === null ? $state->openedCount : min($state->openedCount, $state->lastIteration);
+        $starts = $this->startInnerSteps($definition, $loopCode, $driver, $runnableCount, $progress);
         $completedCount = $this->completedIterationCount($terminal, $state->openedCount, $progress);
 
         // Iterations in flight run to completion; no iteration opens after a failure.

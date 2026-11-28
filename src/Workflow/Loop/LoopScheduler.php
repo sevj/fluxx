@@ -77,6 +77,7 @@ final class LoopScheduler
         WorkflowStepRun $finishedStepRun,
         ?LoopControl $control,
         array $stepRuns,
+        bool $nothingLeft = false,
     ): LoopAdvance {
         $loop = $definition->loopOf($finishedStepRun->stepName())
             ?? throw new \InvalidArgumentException(sprintf('Step "%s" is not an inner step of a loop.', $finishedStepRun->stepName()));
@@ -92,7 +93,8 @@ final class LoopScheduler
             if ($control->hasNext()) {
                 $loopRun->recordNext($control->cursor() ?? [], $control->total());
             } else {
-                $loopRun->recordLast($iteration);
+                // An idle driver that found nothing left opened no batch: the previous one is the last.
+                $loopRun->recordLast($nothingLeft ? $iteration - 1 : $iteration);
             }
         }
 

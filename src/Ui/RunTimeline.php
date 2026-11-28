@@ -360,7 +360,10 @@ final readonly class RunTimeline
         $latest = [];
 
         foreach ($innerStepRuns as $stepRun) {
-            $latest[(int) $stepRun->iteration()][$stepRun->stepName()] = $stepRun;
+            // The request of an idle driver that found nothing left is no batch.
+            if (($stepRun->metadata()['loop_end'] ?? null) === null) {
+                $latest[(int) $stepRun->iteration()][$stepRun->stepName()] = $stepRun;
+            }
         }
 
         ksort($latest);

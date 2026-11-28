@@ -27,6 +27,16 @@ use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Operations\LostStepRedispatcher;
 use Fluxx\Repository\FluxxSettingLookupInterface;
 use Fluxx\Repository\RuntimeWorkerStateRepository;
+use Fluxx\Repository\WorkflowLoopRunRepository;
+use Fluxx\StepType\BuiltinStepTypeProvider;
+use Fluxx\StepType\StepTypeRegistry;
+use Fluxx\Repository\WorkflowRunReportRepository;
+use Fluxx\Ui\ActiveRunBoard;
+use Fluxx\Ui\ActiveRunsViewFactory;
+use Fluxx\Ui\RunDetails;
+use Fluxx\Ui\RunTimeline;
+use Fluxx\Ui\StepRunDetails;
+use Fluxx\Workflow\Progress\StepProgressStoreInterface;
 use Fluxx\Repository\WorkflowPayloadRepository;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Repository\WorkflowStepRunRepository;
@@ -282,7 +292,9 @@ final class LoopRuntimeDatabaseTest extends TestCase
         sort($written);
         self::assertSame([1, 2, 3, 4, 5, 6, 7], $written, 'Every item the batches added is processed.');
         self::assertSame(WorkflowLoopRunStatus::Completed, $this->loopRun()->status());
-        self::assertSame(8, $this->loopRun()->lastIteration(), 'The last batch is the one whose driver found nothing left.');
+        self::assertSame(7, $this->loopRun()->lastIteration(), 'The request that found nothing left opens no batch.');
+        self::assertCount(7, array_filter($this->stepRuns(), static fn (WorkflowStepRun $stepRun): bool => $stepRun->stepName() === 'write'), 'No inner step runs on an empty batch.');
+        self::assertSame('nothing_left', $this->stepRun('read_batch', 8)->metadata()['loop_end'] ?? null);
     }
 
     #[Test]
@@ -505,6 +517,60 @@ final class LoopRuntimeDatabaseTest extends TestCase
 
         self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
         self::assertCount(8, $this->written);
+    }
+
+    #[Test]
+    public function the_active_runs_board_shows_a_run_held_in_its_loop(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 4, maxInFlight: 2);
+        $this->drive($definition, 'fifo', lose: static fn (array $step): bool => $step['code'] === 'map' && ($step['iteration'] ?? null) === 2);
+        $registry = $this->registry();
+        $settings = $this->createStub(FluxxSettingLookupInterface::class);
+        $settings->method('findValue')->willReturn(null);
+        $workflow = $this->createStub(WorkflowInterface::class);
+        $workflow->method('definition')->willReturn($definition);
+        $progressStore = $this->createStub(StepProgressStoreInterface::class);
+        $progressStore->method('forRun')->willReturn([]);
+
+        $page = (new ActiveRunBoard(
+            new WorkflowRunRepository($registry),
+            new WorkflowStepRunRepository($registry),
+            new WorkflowLoopRunRepository($registry),
+            new RuntimeWorkerStateRepository($registry),
+            new RuntimeSettingsManager($settings, 1800, 120, 60, 300, 10),
+            new ActiveRunsViewFactory(new SynchronizationRegistry([$workflow]), new StepTypeRegistry([new BuiltinStepTypeProvider()])),
+            $progressStore,
+        ))->page();
+
+        self::assertCount(1, $page->rows());
+        $loop = $page->rows()[0]->currentSteps()[0]->loop();
+        self::assertNotNull($loop);
+        self::assertSame([['code' => 'map', 'name' => 'Map', 'iterations' => '2']], $loop->inFlight());
+
+        // The run page and the page of one batch of an inner step, built as their controllers build them.
+        $stepTypes = new StepTypeRegistry([new BuiltinStepTypeProvider()]);
+        $workflows = new SynchronizationRegistry([$workflow]);
+        $run = (new RunDetails(
+            $workflows,
+            $stepTypes,
+            new WorkflowRunRepository($registry),
+            new WorkflowStepRunRepository($registry),
+            new RunTimeline($workflows, $stepTypes),
+            new WorkflowRunReportRepository($registry),
+        ))->forWorkflowCodeAndRunId('contacts', 'run-1');
+        $loopRow = array_values(array_filter($run->timeline()->steps(), static fn ($step): bool => $step->code() === 'batches'))[0];
+        self::assertSame(['read_batch', 'map', 'write'], array_column($loopRow->loop()?->lanes() ?? [], 'code'));
+
+        $batch = (new StepRunDetails(
+            $workflows,
+            $stepTypes,
+            new WorkflowStepRunRepository($registry),
+            new WorkflowPayloadRepository($registry),
+            new WorkflowPayloadStore($this->entityManager),
+        ))->forWorkflowRunAndStepCode('contacts', 'run-1', 'read_batch', 3);
+        self::assertSame(3, $batch->iteration());
+        self::assertSame('batches', $batch->loopCode());
+        self::assertSame('{"page":3}', $batch->loopCursorJson());
     }
 
     #[Test]
