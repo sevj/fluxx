@@ -99,25 +99,7 @@
             // Ignore storage failures and keep polling enabled by default.
         }
 
-        runtimeMonitor.addEventListener('submit', function (event) {
-            const form = event.target instanceof HTMLFormElement
-                ? event.target
-                : event.target.closest('form');
-
-            if (!form) {
-                return;
-            }
-
-            const confirmMessage = form.getAttribute('data-lock-release-confirm');
-            if (!confirmMessage) {
-                return;
-            }
-
-            if (!window.confirm(confirmMessage)) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-        });
+        // The lock release forms carry data-confirm: switchyard.js asks before they are sent.
 
         const escapeHtml = function (value) {
             return String(value)
@@ -322,7 +304,7 @@
                 const runId = lock.runId || '';
                 const releaseUrl = lockReleaseUrlTemplate.replace('__RUN_ID__', encodeURIComponent(runId));
                 const releaseAction = runId && lockReleaseUrlTemplate
-                    ? '<form method="post" action="' + escapeHtml(releaseUrl) + '" class="fx-inline-form" data-lock-release-confirm="' + escapeHtml(labels.releaseLockConfirm) + '">'
+                    ? '<form method="post" action="' + escapeHtml(releaseUrl) + '" class="fx-inline-form" data-confirm="' + escapeHtml(labels.releaseLockConfirm) + '">'
                         + '<input type="hidden" name="_token" value="' + escapeHtml(lockReleaseToken) + '">'
                         + '<input type="hidden" name="_redirect" value="' + escapeHtml(window.location.pathname) + '">'
                         + '<button type="submit" class="sy-btn sm dng">' + escapeHtml(labels.releaseLock) + '</button>'

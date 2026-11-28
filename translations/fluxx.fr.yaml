@@ -784,6 +784,11 @@ runtime_index:
         reclaim_pending: Récupérer les messages en attente
         release_stale_locks: Libérer les verrous périmés
         finish_orphan_runs: Clôturer les runs orphelins
+        confirm_prune_workers: 'Supprimer les workers arrêtés et marquer comme arrêtés ceux sans battement depuis 2 minutes ?'
+        confirm_purge_dead_consumers: 'Retirer du groupe Redis les consumers inactifs depuis au moins 60 secondes ?'
+        confirm_reclaim_pending: 'Confier à un consumer actif jusqu''à 100 messages en attente depuis au moins 60 secondes ?'
+        confirm_release_stale_locks: 'Libérer les verrous de workflow dont le battement date de plus de 2 minutes ? Les runs qui les attendent démarreront.'
+        confirm_finish_orphan_runs: 'Renvoyer les étapes de boucle perdues et les attentes échues, puis clôturer les runs que plus aucun worker ne traite ?'
     lock_actions: Actions
     release_lock: Libérer
     release_lock_confirm: 'Libérer le verrou actif de cette exécution ? Les exécutions en aval bloquées pourront ensuite reprendre.'

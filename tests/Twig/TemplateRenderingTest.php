@@ -477,6 +477,8 @@ final class TemplateRenderingTest extends TestCase
             self::assertStringContainsString('<input type="hidden" name="action" value="'.$action.'">', $html);
         }
         self::assertSame(5, substr_count($html, '<input type="hidden" name="_redirect" value="fluxx_runtime_index">'));
+        self::assertSame(5, substr_count($html, '<form method="post" action="fluxx_runtime_self_heal" data-confirm="'));
+        self::assertStringContainsString('data-confirm="Release the workflow locks whose heartbeat is older than 2 minutes? Runs waiting on them will start."', $html);
 
         foreach (['data-runtime-summary', 'data-runtime-queue', 'data-runtime-ratelimit-section', 'data-runtime-ratelimit', 'data-runtime-locks', 'data-runtime-workers', 'data-runtime-messages', 'data-runtime-state', 'data-runtime-refresh', 'data-runtime-error', 'data-runtime-loader', 'data-runtime-poll-toggle', 'data-runtime-live', 'data-runtime-dot'] as $target) {
             self::assertStringContainsString($target, $html);

@@ -98,31 +98,31 @@
 <section class="sy-panel" aria-labelledby="runtime-maintenance-title">
 <div class="sy-ph"><h2 id="runtime-maintenance-title">{{ 'runtime_index.self_heal.title'|trans }}</h2>
 <div class="sy-actions">
-<form method="post" action="{{ path('fluxx_runtime_self_heal') }}">
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_prune_workers'|trans }}">
 <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.prune_workers') }}">
 <input type="hidden" name="action" value="prune_workers">
 <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
 <button type="submit" class="sy-btn sm">{{ 'runtime_index.self_heal.prune_workers'|trans }}</button>
 </form>
-<form method="post" action="{{ path('fluxx_runtime_self_heal') }}">
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_purge_dead_consumers'|trans }}">
 <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.purge_dead_consumers') }}">
 <input type="hidden" name="action" value="purge_dead_consumers">
 <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
 <button type="submit" class="sy-btn sm">{{ 'runtime_index.self_heal.purge_dead_consumers'|trans }}</button>
 </form>
-<form method="post" action="{{ path('fluxx_runtime_self_heal') }}">
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_reclaim_pending'|trans }}">
 <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.reclaim_pending') }}">
 <input type="hidden" name="action" value="reclaim_pending">
 <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
 <button type="submit" class="sy-btn sm">{{ 'runtime_index.self_heal.reclaim_pending'|trans }}</button>
 </form>
-<form method="post" action="{{ path('fluxx_runtime_self_heal') }}">
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_release_stale_locks'|trans }}">
 <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.release_stale_locks') }}">
 <input type="hidden" name="action" value="release_stale_locks">
 <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
 <button type="submit" class="sy-btn sm">{{ 'runtime_index.self_heal.release_stale_locks'|trans }}</button>
 </form>
-<form method="post" action="{{ path('fluxx_runtime_self_heal') }}">
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_finish_orphan_runs'|trans }}">
 <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.finish_orphan_runs') }}">
 <input type="hidden" name="action" value="finish_orphan_runs">
 <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">

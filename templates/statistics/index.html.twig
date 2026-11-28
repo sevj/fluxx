@@ -21,7 +21,7 @@
 <form method="get" action="{{ path('fluxx_statistics_index') }}" class="fx-inline-filter">
 <input type="hidden" name="range" value="{{ globalStatistics.selectedRange }}">
 <label class="sy-flt{{ globalStatistics.workflowCode ? ' on' : '' }}"><span>{{ 'statistics_index.filter_workflow_label'|trans }}</span>
-<select name="workflow" onchange="this.form.requestSubmit()">
+<select name="workflow" data-autosubmit>
 <option value="">{{ 'statistics_index.filter_workflow_all'|trans }}</option>
 {% for choice in workflowChoices %}
 <option value="{{ choice.code }}"{{ globalStatistics.workflowCode == choice.code ? ' selected' : '' }}>{{ choice.name }}</option>
