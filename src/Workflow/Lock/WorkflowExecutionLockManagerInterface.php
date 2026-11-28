@@ -8,7 +8,6 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Fluxx\Entity\WorkflowExecutionLock;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Workflow\WorkflowDefinition;
-use Throwable;
 
 interface WorkflowExecutionLockManagerInterface
 {
@@ -20,5 +19,5 @@ interface WorkflowExecutionLockManagerInterface
      * Tells what to report when flushing an acquired lock fails: another run claiming
      * the same key at the same moment is a lock conflict, anything else stays as is.
      */
-    public function flushFailure(WorkflowRun $workflowRun, UniqueConstraintViolationException $exception): Throwable;
+    public function flushFailure(WorkflowRun $workflowRun, UniqueConstraintViolationException $exception): \Throwable;
 }

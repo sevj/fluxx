@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Workflow\Relaunch;
 
-use Fluxx\Workflow\Result\WorkflowStepResult;
+use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Relaunch\WorkflowRelaunchMode;
 use Fluxx\Workflow\Relaunch\WorkflowRelaunchPlanner;
+use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepInput;
 use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
-use Fluxx\Workflow\Context\WorkflowContext;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class WorkflowRelaunchPlannerTest extends TestCase
 {
     #[Test]
-    public function it_plans_a_full_relaunch_from_roots(): void
+    public function itPlansAFullRelaunchFromRoots(): void
     {
         $plan = (new WorkflowRelaunchPlanner())->plan($this->definition(), WorkflowRelaunchMode::Full);
 
@@ -31,7 +31,7 @@ final class WorkflowRelaunchPlannerTest extends TestCase
     }
 
     #[Test]
-    public function it_plans_a_step_relaunch_with_preserved_ancestors(): void
+    public function itPlansAStepRelaunchWithPreservedAncestors(): void
     {
         $plan = (new WorkflowRelaunchPlanner())->plan($this->definition(), WorkflowRelaunchMode::Step, 'transform_person');
 
@@ -41,7 +41,7 @@ final class WorkflowRelaunchPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_resume_keeps_a_completed_sibling_branch_that_a_step_relaunch_leaves_out(): void
+    public function aResumeKeepsACompletedSiblingBranchThatAStepRelaunchLeavesOut(): void
     {
         $plan = (new WorkflowRelaunchPlanner())->planResume(
             $this->definition(),
@@ -55,7 +55,7 @@ final class WorkflowRelaunchPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_resume_restarts_every_failed_branch_at_once(): void
+    public function aResumeRestartsEveryFailedBranchAtOnce(): void
     {
         $plan = (new WorkflowRelaunchPlanner())->planResume($this->definition(), ['read_contacts', 'split_contacts']);
 
@@ -65,7 +65,7 @@ final class WorkflowRelaunchPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_resume_restarts_from_the_roots_when_nothing_completed(): void
+    public function aResumeRestartsFromTheRootsWhenNothingCompleted(): void
     {
         $plan = (new WorkflowRelaunchPlanner())->planResume($this->definition(), []);
 
@@ -74,7 +74,7 @@ final class WorkflowRelaunchPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_resume_refuses_a_run_where_every_step_completed(): void
+    public function aResumeRefusesARunWhereEveryStepCompleted(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -87,9 +87,21 @@ final class WorkflowRelaunchPlannerTest extends TestCase
     private function definition(): WorkflowDefinition
     {
         $handler = new class implements ExecutableWorkflowStepInterface {
-            public function code(): string { return 'stub'; }
-            public function name(): string { return 'Stub'; }
-            public static function staticCode(): string { return 'stub'; }
+            public function code(): string
+            {
+                return 'stub';
+            }
+
+            public function name(): string
+            {
+                return 'Stub';
+            }
+
+            public static function staticCode(): string
+            {
+                return 'stub';
+            }
+
             public function execute(WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult
             {
                 return new WorkflowStepResult();

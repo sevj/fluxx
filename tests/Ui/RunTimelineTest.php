@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 final class RunTimelineTest extends TestCase
 {
     #[Test]
-    public function it_is_empty_when_no_step_has_started(): void
+    public function itIsEmptyWhenNoStepHasStarted(): void
     {
         $timeline = $this->timeline($this->linearDefinition());
         $run = $this->createRun();
@@ -35,7 +35,7 @@ final class RunTimelineTest extends TestCase
     }
 
     #[Test]
-    public function it_lays_sequential_steps_end_to_end_from_duration_ms(): void
+    public function itLaysSequentialStepsEndToEndFromDurationMs(): void
     {
         $timeline = $this->timeline($this->linearDefinition());
         $start = new \DateTimeImmutable('2026-09-30 10:00:00');
@@ -68,7 +68,7 @@ final class RunTimelineTest extends TestCase
     }
 
     #[Test]
-    public function it_aligns_parallel_branches_and_chains_after_their_join(): void
+    public function itAlignsParallelBranchesAndChainsAfterTheirJoin(): void
     {
         $definition = $this->fanOutDefinition();
         $timeline = $this->timeline($definition);
@@ -115,7 +115,7 @@ final class RunTimelineTest extends TestCase
     }
 
     #[Test]
-    public function it_positions_steps_on_their_real_start_time_and_orders_them_chronologically(): void
+    public function itPositionsStepsOnTheirRealStartTimeAndOrdersThemChronologically(): void
     {
         $definition = $this->fanOutDefinition();
         $timeline = $this->timeline($definition);
@@ -142,14 +142,14 @@ final class RunTimelineTest extends TestCase
 
         $view = $timeline->for($run, [$read, $branchA, $branchB, $join]);
 
-        self::assertSame(['read', 'branch_b', 'branch_a', 'join'], array_map(static fn($step) => $step->code(), $view->steps()));
-        self::assertSame([0, 1, 1, 2], array_map(static fn($step) => $step->level(), $view->steps()));
+        self::assertSame(['read', 'branch_b', 'branch_a', 'join'], array_map(static fn ($step) => $step->code(), $view->steps()));
+        self::assertSame([0, 1, 1, 2], array_map(static fn ($step) => $step->level(), $view->steps()));
         self::assertEqualsWithDelta(3000 / 5000 * 100.0, $view->steps()[2]->leftPercent(), 0.001);
         self::assertSame(5000, $view->totalDurationMs());
     }
 
     #[Test]
-    public function it_marks_an_in_flight_step_as_running_on_a_live_run(): void
+    public function itMarksAnInFlightStepAsRunningOnALiveRun(): void
     {
         $timeline = $this->timeline($this->linearDefinition());
         $start = new \DateTimeImmutable('-10 seconds');
@@ -166,7 +166,7 @@ final class RunTimelineTest extends TestCase
     }
 
     #[Test]
-    public function it_clamps_tiny_durations_to_a_visible_width(): void
+    public function itClampsTinyDurationsToAVisibleWidth(): void
     {
         $timeline = $this->timeline($this->linearDefinition());
         $start = new \DateTimeImmutable('2026-09-30 10:00:00');
@@ -189,7 +189,7 @@ final class RunTimelineTest extends TestCase
     }
 
     #[Test]
-    public function it_keeps_started_step_not_running_when_run_is_terminal(): void
+    public function itKeepsStartedStepNotRunningWhenRunIsTerminal(): void
     {
         $timeline = $this->timeline($this->linearDefinition());
         $start = new \DateTimeImmutable('2026-09-30 10:00:00');
@@ -246,7 +246,7 @@ final class RunTimelineTest extends TestCase
     private function createRun(string $workflowName = 'contacts', ?\DateTimeImmutable $startedAt = null): WorkflowRun
     {
         $run = new WorkflowRun(
-            runId: 'run-' . uniqid('', true),
+            runId: 'run-'.uniqid('', true),
             workflowName: $workflowName,
             sourceSystem: 'CSV',
             targetSystem: 'Hubspot',

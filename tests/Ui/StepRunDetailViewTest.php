@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Ui\StepRunDetailView;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -12,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 final class StepRunDetailViewTest extends TestCase
 {
     #[Test]
-    public function it_exposes_lock_and_deduplication_fields(): void
+    public function itExposesLockAndDeduplicationFields(): void
     {
         $view = $this->view('completed');
 
@@ -35,7 +34,7 @@ final class StepRunDetailViewTest extends TestCase
     }
 
     #[Test]
-    public function it_allows_relaunching_a_step_only_when_the_relaunch_service_would_accept_it(): void
+    public function itAllowsRelaunchingAStepOnlyWhenTheRelaunchServiceWouldAcceptIt(): void
     {
         foreach (['completed', 'failed', 'partially_failed', 'cancelled'] as $status) {
             self::assertTrue($this->view($status)->canRelaunch(), $status);
@@ -74,9 +73,9 @@ final class StepRunDetailViewTest extends TestCase
             durationMs: 90,
             memoryPeakBytes: 1024,
             retryCount: 2,
-            lastRetryAt: new DateTimeImmutable('-5 minutes'),
-            nextRetryAt: new DateTimeImmutable('+5 minutes'),
-            createdAt: new DateTimeImmutable(),
+            lastRetryAt: new \DateTimeImmutable('-5 minutes'),
+            nextRetryAt: new \DateTimeImmutable('+5 minutes'),
+            createdAt: new \DateTimeImmutable(),
             startedAt: null,
             finishedAt: null,
             errorMessage: null,

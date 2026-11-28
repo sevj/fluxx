@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Runtime;
 
-use DateTimeImmutable;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\RuntimeWorkerState;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
@@ -25,7 +24,7 @@ use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
 final class FluxxRuntimeSnapshotProviderTest extends TestCase
 {
     #[Test]
-    public function it_marks_a_stale_processing_worker_as_offline(): void
+    public function itMarksAStaleProcessingWorkerAsOffline(): void
     {
         $provider = $this->createProvider();
         $workerState = new RuntimeWorkerState(
@@ -41,7 +40,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
             workflowCode: 'insee_organisation_webhook',
             runId: '31a739ed45be0b00fa34764ba8e17fb5',
             stepCode: 'insee_fetch',
-            startedAt: new DateTimeImmutable('2026-07-22 13:39:39'),
+            startedAt: new \DateTimeImmutable('2026-07-22 13:39:39'),
             memoryBytes: 14 * 1024 * 1024,
         );
 
@@ -55,7 +54,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
                 'lastSeenAt' => '2026-07-22T14:20:49+00:00',
             ],
             $workerState,
-            new DateTimeImmutable('2026-07-22 14:20:49'),
+            new \DateTimeImmutable('2026-07-22 14:20:49'),
         );
 
         self::assertSame('offline', $row['state']);
@@ -71,7 +70,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
     }
 
     #[Test]
-    public function it_keeps_a_fresh_processing_worker_visible_as_processing(): void
+    public function itKeepsAFreshProcessingWorkerVisibleAsProcessing(): void
     {
         $provider = $this->createProvider();
         $workerState = new RuntimeWorkerState(
@@ -87,7 +86,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
             workflowCode: 'insee_organisation_webhook',
             runId: 'run-current',
             stepCode: 'insee_fetch',
-            startedAt: new DateTimeImmutable('2026-07-22 14:20:40'),
+            startedAt: new \DateTimeImmutable('2026-07-22 14:20:40'),
             memoryBytes: 8 * 1024 * 1024,
         );
 
@@ -101,7 +100,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
                 'lastSeenAt' => '2026-07-22T14:20:44+00:00',
             ],
             $workerState,
-            new DateTimeImmutable('2026-07-22 14:20:45'),
+            new \DateTimeImmutable('2026-07-22 14:20:45'),
         );
 
         self::assertSame('processing', $row['state']);
@@ -114,7 +113,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
     }
 
     #[Test]
-    public function it_marks_a_stale_redis_consumer_without_worker_state_as_offline(): void
+    public function itMarksAStaleRedisConsumerWithoutWorkerStateAsOffline(): void
     {
         $provider = $this->createProvider();
 
@@ -128,7 +127,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
                 'lastSeenAt' => '2026-07-22T14:17:45+00:00',
             ],
             null,
-            new DateTimeImmutable('2026-07-22 14:20:45'),
+            new \DateTimeImmutable('2026-07-22 14:20:45'),
         );
 
         self::assertSame('offline', $row['state']);
@@ -137,7 +136,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
     }
 
     #[Test]
-    public function it_marks_a_redis_consumer_without_fresh_worker_heartbeat_as_offline_even_if_redis_looks_recent(): void
+    public function itMarksARedisConsumerWithoutFreshWorkerHeartbeatAsOfflineEvenIfRedisLooksRecent(): void
     {
         $provider = $this->createProvider();
 
@@ -151,7 +150,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
                 'lastSeenAt' => '2026-07-22T14:20:44+00:00',
             ],
             null,
-            new DateTimeImmutable('2026-07-22 14:20:45'),
+            new \DateTimeImmutable('2026-07-22 14:20:45'),
         );
 
         self::assertSame('offline', $row['state']);
@@ -178,7 +177,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
     }
 
     #[Test]
-    public function it_exposes_the_live_progress_of_the_step_a_worker_is_processing(): void
+    public function itExposesTheLiveProgressOfTheStepAWorkerIsProcessing(): void
     {
         $store = new class implements StepProgressStoreInterface {
             public function save(string $runId, string $stepCode, StepProgress $progress): void
@@ -191,7 +190,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
 
             public function forRun(string $runId): array
             {
-                return $runId === 'run-current' ? ['insee_fetch' => new StepProgress(3, 12, 'lots')] : [];
+                return 'run-current' === $runId ? ['insee_fetch' => new StepProgress(3, 12, 'lots')] : [];
             }
         };
         $workerState = new RuntimeWorkerState(
@@ -207,7 +206,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
             workflowCode: 'insee_organisation_webhook',
             runId: 'run-current',
             stepCode: 'insee_fetch',
-            startedAt: new DateTimeImmutable('2026-07-22 14:20:40'),
+            startedAt: new \DateTimeImmutable('2026-07-22 14:20:40'),
             memoryBytes: 1024,
         );
 
@@ -215,14 +214,14 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
             $this->createProvider($store),
             ['name' => 'worker', 'state' => 'active', 'pendingCount' => 1, 'idleMs' => 1000],
             $workerState,
-            new DateTimeImmutable('2026-07-22 14:20:45'),
+            new \DateTimeImmutable('2026-07-22 14:20:45'),
         );
 
         self::assertSame(['done' => 3, 'total' => 12, 'label' => 'lots', 'percent' => 25], $row['stepProgress']);
     }
 
     #[Test]
-    public function it_merges_the_streams_of_both_fluxx_transports_into_one_view(): void
+    public function itMergesTheStreamsOfBothFluxxTransportsIntoOneView(): void
     {
         $continuation = [
             'stream' => 'fluxx_continue',
@@ -268,7 +267,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
         FluxxRuntimeSnapshotProvider $provider,
         array $redisWorker,
         ?RuntimeWorkerState $workerState,
-        DateTimeImmutable $refreshedAt,
+        \DateTimeImmutable $refreshedAt,
     ): array {
         $workflowDefinitions = [];
         $callable = \Closure::bind(
@@ -277,7 +276,7 @@ final class FluxxRuntimeSnapshotProviderTest extends TestCase
                 array $redisWorker,
                 ?RuntimeWorkerState $workerState,
                 array &$workflowDefinitions,
-                DateTimeImmutable $refreshedAt,
+                \DateTimeImmutable $refreshedAt,
             ): array {
                 return $provider->buildWorkerRow($redisWorker, $workerState, $workflowDefinitions, $refreshedAt);
             },

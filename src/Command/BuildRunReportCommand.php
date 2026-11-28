@@ -37,8 +37,8 @@ final class BuildRunReportCommand extends Command
         $runId = (string) $input->getArgument('run-id');
         $run = $this->workflowRunRepository->findOneByRunId($runId);
 
-        if ($run === null) {
-            $io->error(sprintf('Run "%s" was not found.', $runId));
+        if (null === $run) {
+            $io->error(\sprintf('Run "%s" was not found.', $runId));
 
             return Command::FAILURE;
         }
@@ -52,7 +52,7 @@ final class BuildRunReportCommand extends Command
         }
 
         $this->reportRepository->save($run, RunReportBuilder::FORMAT_VERSION, $content);
-        $io->success(sprintf('Built the report of run "%s".', $runId));
+        $io->success(\sprintf('Built the report of run "%s".', $runId));
 
         return Command::SUCCESS;
     }

@@ -42,7 +42,7 @@ final class PruneWorkersCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success(sprintf(
+        $io->success(\sprintf(
             'Pruned %d stopped worker(s) (deleted), %d stale ghost(s) marked as stopped.',
             $result['deletedStopped'],
             $result['markedStaleAsStopped'],

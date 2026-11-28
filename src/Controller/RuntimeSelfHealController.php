@@ -37,7 +37,7 @@ final class RuntimeSelfHealController extends AbstractController
         $token = (string) $request->request->get('_token');
         $action = (string) $request->request->get('action');
 
-        if (!$this->isCsrfTokenValid('fluxx.runtime.self_heal.' . $action, $token)) {
+        if (!$this->isCsrfTokenValid('fluxx.runtime.self_heal.'.$action, $token)) {
             throw $this->createAccessDeniedException('Invalid self-healing token.');
         }
 
@@ -48,7 +48,7 @@ final class RuntimeSelfHealController extends AbstractController
                 'reclaim_pending' => $this->reclaimPending(),
                 'release_stale_locks' => $this->releaseStaleLocks(),
                 'finish_orphan_runs' => $this->finishOrphanRuns(),
-                default => throw new \InvalidArgumentException(sprintf('Unknown self-healing action "%s".', $action)),
+                default => throw new \InvalidArgumentException(\sprintf('Unknown self-healing action "%s".', $action)),
             };
 
             $this->addFlash('success', $message);
@@ -58,7 +58,7 @@ final class RuntimeSelfHealController extends AbstractController
 
         $redirect = InternalRedirectTarget::extract($request);
 
-        if ($redirect !== null) {
+        if (null !== $redirect) {
             return $this->redirect($redirect);
         }
 
@@ -80,7 +80,7 @@ final class RuntimeSelfHealController extends AbstractController
         $result = $this->consumerPurger->purge(minIdleSeconds: 60);
 
         return new TranslatableMessage('flash.self_heal.consumers_purged', [
-            '%purged%' => count($result['purged']),
+            '%purged%' => \count($result['purged']),
             '%skipped%' => $result['skipped'],
         ], 'fluxx');
     }
@@ -89,7 +89,7 @@ final class RuntimeSelfHealController extends AbstractController
     {
         $result = $this->messageReclaimer->reclaim(minIdleSeconds: 60, count: 100);
 
-        if ($result['claimed'] === 0) {
+        if (0 === $result['claimed']) {
             return new TranslatableMessage('flash.self_heal.no_pending_message', domain: 'fluxx');
         }
 
@@ -103,11 +103,11 @@ final class RuntimeSelfHealController extends AbstractController
     {
         $released = $this->lockReleaser->releaseStale(staleHeartbeatSeconds: 120);
 
-        if ($released === []) {
+        if ([] === $released) {
             return new TranslatableMessage('flash.self_heal.no_stale_lock', domain: 'fluxx');
         }
 
-        return new TranslatableMessage('flash.self_heal.locks_released', ['%released%' => count($released)], 'fluxx');
+        return new TranslatableMessage('flash.self_heal.locks_released', ['%released%' => \count($released)], 'fluxx');
     }
 
     private function finishOrphanRuns(): TranslatableMessage
@@ -117,18 +117,18 @@ final class RuntimeSelfHealController extends AbstractController
         $redispatchedRunIds = array_values(array_unique(array_column($redispatched, 'runId')));
         $finished = $this->orphanRunFinisher->finishOrphanRuns(sparedRunIds: $redispatchedRunIds);
 
-        if ($redispatched !== []) {
+        if ([] !== $redispatched) {
             return new TranslatableMessage('flash.self_heal.steps_redispatched', [
-                '%steps%' => count($redispatched),
-                '%runs%' => count($redispatchedRunIds),
-                '%finished%' => count($finished),
+                '%steps%' => \count($redispatched),
+                '%runs%' => \count($redispatchedRunIds),
+                '%finished%' => \count($finished),
             ], 'fluxx');
         }
 
-        if ($finished === []) {
+        if ([] === $finished) {
             return new TranslatableMessage('flash.self_heal.no_orphan_run', domain: 'fluxx');
         }
 
-        return new TranslatableMessage('flash.self_heal.orphan_runs_finished', ['%finished%' => count($finished)], 'fluxx');
+        return new TranslatableMessage('flash.self_heal.orphan_runs_finished', ['%finished%' => \count($finished)], 'fluxx');
     }
 }

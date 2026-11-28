@@ -15,7 +15,6 @@ use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
@@ -25,7 +24,7 @@ use Twig\Loader\FilesystemLoader;
 final class WorkflowLoopGraphTest extends TestCase
 {
     #[Test]
-    public function a_loop_is_one_card_of_the_workflow_graph_and_its_inner_steps_get_their_own_graph(): void
+    public function aLoopIsOneCardOfTheWorkflowGraphAndItsInnerStepsGetTheirOwnGraph(): void
     {
         $view = self::stepsTab(self::definition());
 
@@ -47,7 +46,7 @@ final class WorkflowLoopGraphTest extends TestCase
     }
 
     #[Test]
-    public function the_steps_tab_shows_the_loop_frame_its_limits_and_the_polling_step(): void
+    public function theStepsTabShowsTheLoopFrameItsLimitsAndThePollingStep(): void
     {
         $html = self::render(self::definition(), 'fr');
 
@@ -68,9 +67,9 @@ final class WorkflowLoopGraphTest extends TestCase
      */
     public static function preview(string $locale = 'fr'): string
     {
-        $css = (string) file_get_contents(__DIR__ . '/../../src/Resources/public/styles/workflow-index.css');
+        $css = (string) file_get_contents(__DIR__.'/../../src/Resources/public/styles/workflow-index.css');
 
-        return sprintf(
+        return \sprintf(
             '<!doctype html><html lang="%s" data-theme="dark"><head><meta charset="utf-8"><style>%s body{padding:24px}</style></head><body><main class="page">%s</main></body></html>',
             $locale,
             $css,
@@ -81,10 +80,10 @@ final class WorkflowLoopGraphTest extends TestCase
     private static function render(WorkflowDefinition $definition, string $locale): string
     {
         $loader = new FilesystemLoader();
-        $loader->addPath(__DIR__ . '/../../templates', 'Fluxx');
+        $loader->addPath(__DIR__.'/../../templates', 'Fluxx');
         $translator = new Translator($locale);
         $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', __DIR__ . '/../../translations/fluxx.' . $locale . '.yaml', $locale, 'fluxx');
+        $translator->addResource('yaml', __DIR__.'/../../translations/fluxx.'.$locale.'.yaml', $locale, 'fluxx');
         $twig = new Environment($loader, ['strict_variables' => true, 'autoescape' => 'html']);
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
@@ -94,7 +93,7 @@ final class WorkflowLoopGraphTest extends TestCase
 
     private static function stepsTab(WorkflowDefinition $definition): WorkflowDetailView
     {
-        $reflection = new ReflectionClass(WorkflowDetails::class);
+        $reflection = new \ReflectionClass(WorkflowDetails::class);
         $details = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('stepTypeRegistry')->setValue($details, new StepTypeRegistry([new BuiltinStepTypeProvider()]));
 
@@ -116,7 +115,7 @@ final class WorkflowLoopGraphTest extends TestCase
             stepRows: $graph['rows'],
             graphEdges: $graph['edges'],
             executionPage: new \Fluxx\Ui\WorkflowExecutionPage([], 1, 20, 0, 1),
-            statistics: (new ReflectionClass(\Fluxx\Ui\WorkflowStatisticsView::class))->newInstanceWithoutConstructor(),
+            statistics: (new \ReflectionClass(\Fluxx\Ui\WorkflowStatisticsView::class))->newInstanceWithoutConstructor(),
         );
     }
 

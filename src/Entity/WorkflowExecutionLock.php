@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
 use Fluxx\Repository\WorkflowExecutionLockRepository;
@@ -44,10 +43,10 @@ class WorkflowExecutionLock
     private ?string $businessPartitionKey = null;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $acquiredAt;
+    private \DateTimeImmutable $acquiredAt;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $releasedAt = null;
+    private ?\DateTimeImmutable $releasedAt = null;
 
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $releaseReason = null;
@@ -65,7 +64,7 @@ class WorkflowExecutionLock
         $this->activeLockKey = $lockKey;
         $this->scope = $scope;
         $this->businessPartitionKey = $businessPartitionKey;
-        $this->acquiredAt = new DateTimeImmutable();
+        $this->acquiredAt = new \DateTimeImmutable();
     }
 
     public function id(): ?int
@@ -98,12 +97,12 @@ class WorkflowExecutionLock
         return $this->businessPartitionKey;
     }
 
-    public function acquiredAt(): DateTimeImmutable
+    public function acquiredAt(): \DateTimeImmutable
     {
         return $this->acquiredAt;
     }
 
-    public function releasedAt(): ?DateTimeImmutable
+    public function releasedAt(): ?\DateTimeImmutable
     {
         return $this->releasedAt;
     }
@@ -115,17 +114,17 @@ class WorkflowExecutionLock
 
     public function isActive(): bool
     {
-        return $this->releasedAt === null;
+        return null === $this->releasedAt;
     }
 
-    public function release(string $reason, ?DateTimeImmutable $releasedAt = null): void
+    public function release(string $reason, ?\DateTimeImmutable $releasedAt = null): void
     {
-        if ($this->releasedAt !== null) {
+        if (null !== $this->releasedAt) {
             return;
         }
 
         $this->activeLockKey = null;
-        $this->releasedAt = $releasedAt ?? new DateTimeImmutable();
+        $this->releasedAt = $releasedAt ?? new \DateTimeImmutable();
         $this->releaseReason = $reason;
     }
 }

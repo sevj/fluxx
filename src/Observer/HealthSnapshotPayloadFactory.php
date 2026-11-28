@@ -31,7 +31,7 @@ final readonly class HealthSnapshotPayloadFactory
         return [
             'ok' => $health->ok(),
             'overallState' => $health->overallState(),
-            'refreshedAt' => $health->refreshedAt()->format(DATE_ATOM),
+            'refreshedAt' => $health->refreshedAt()->format(\DATE_ATOM),
             'fluxxVersion' => $this->fluxxVersion->current(),
             'facts' => array_map(static fn (SystemHealthFactView $fact) => [
                 'labelKey' => $fact->labelKey(),

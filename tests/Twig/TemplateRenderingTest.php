@@ -4,16 +4,12 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Twig;
 
-use DateTimeImmutable;
-use Fluxx\Reporting\DailyWorkflowRecap;
-use Fluxx\Twig\AssetExtension;
-use Fluxx\Workflow\Check\CheckOutcome;
-use Fluxx\Workflow\Check\CheckResult;
-use Fluxx\Workflow\Report\Severity;
-use Fluxx\Twig\DurationExtension;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowRunReport;
+use Fluxx\Reporting\DailyWorkflowRecap;
 use Fluxx\Tests\Fixture\RunReportContent;
+use Fluxx\Twig\AssetExtension;
+use Fluxx\Twig\DurationExtension;
 use Fluxx\Ui\AssetVersion;
 use Fluxx\Ui\RunReportView;
 use Fluxx\Ui\RunTimelineStepView;
@@ -22,11 +18,11 @@ use Fluxx\Ui\WorkflowChoiceView;
 use Fluxx\Ui\WorkflowStatisticsPointView;
 use Fluxx\Ui\WorkflowStatisticsRangeView;
 use Fluxx\Ui\WorkflowStatisticsView;
+use Fluxx\Workflow\Check\CheckOutcome;
+use Fluxx\Workflow\Check\CheckResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -38,18 +34,18 @@ use Twig\TwigFunction;
 
 final class TemplateRenderingTest extends TestCase
 {
-    private const TEMPLATES = __DIR__ . '/../../templates';
+    private const TEMPLATES = __DIR__.'/../../templates';
     private const RELAUNCH_FORM = 'id="manual-operations"';
     private const RELAUNCH_LINK = 'href="#manual-operations"';
 
     #[Test]
-    public function every_template_compiles(): void
+    public function everyTemplateCompiles(): void
     {
         $twig = $this->twig(admin: true);
         $templates = 0;
 
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::TEMPLATES, RecursiveDirectoryIterator::SKIP_DOTS)) as $file) {
-            $name = '@Fluxx/' . substr($file->getPathname(), strlen(self::TEMPLATES) + 1);
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::TEMPLATES, \RecursiveDirectoryIterator::SKIP_DOTS)) as $file) {
+            $name = '@Fluxx/'.substr($file->getPathname(), \strlen(self::TEMPLATES) + 1);
             $twig->compileSource(new Source((string) file_get_contents($file->getPathname()), $name, $file->getPathname()));
             ++$templates;
         }
@@ -75,7 +71,7 @@ final class TemplateRenderingTest extends TestCase
 
     #[Test]
     #[DataProvider('workflowStatuses')]
-    public function an_admin_gets_the_step_relaunch_form_only_when_it_would_be_accepted(string $status, bool $expected): void
+    public function anAdminGetsTheStepRelaunchFormOnlyWhenItWouldBeAccepted(string $status, bool $expected): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/workflow/step_run_show.html.twig', [
             'stepRun' => $this->stepRun($status, $expected),
@@ -86,7 +82,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function an_inner_step_of_a_loop_relaunches_its_loop_from_its_batch(): void
+    public function anInnerStepOfALoopRelaunchesItsLoopFromItsBatch(): void
     {
         $html = $this->twig(admin: true, locale: 'fr')->render('@Fluxx/workflow/step_run_show.html.twig', [
             'stepRun' => ['iteration' => 6, 'loopCode' => 'batches', 'loopCursorJson' => '{"offset":10000}'] + $this->stepRun('partially_failed', true),
@@ -100,7 +96,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function a_regular_user_gets_no_action_on_a_step(): void
+    public function aRegularUserGetsNoActionOnAStep(): void
     {
         $twig = $this->twig(admin: false);
 
@@ -113,7 +109,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function a_check_step_shows_its_controls(): void
+    public function aCheckStepShowsItsControls(): void
     {
         $stepRun = $this->stepRun('failed', true) + ['checks' => [
             new CheckResult('Companies present', CheckOutcome::Deviation, '12', '10', ['k-1', 'k-2']),
@@ -131,7 +127,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function an_unreadable_check_report_is_reported_on_the_step(): void
+    public function anUnreadableCheckReportIsReportedOnTheStep(): void
     {
         $html = $this->twig(admin: false)->render('@Fluxx/workflow/step_run_show.html.twig', [
             'stepRun' => $this->stepRun('failed', true) + ['checkReportUnreadable' => true],
@@ -141,7 +137,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function the_daily_recap_lists_check_deviations_of_failed_and_warning_runs(): void
+    public function theDailyRecapListsCheckDeviationsOfFailedAndWarningRuns(): void
     {
         $step = static fn (string $status, array $deviations, bool $unreadable = false): array => [
             'code' => 'verify', 'type' => 'check', 'status' => $status, 'processed' => 1, 'success' => 1, 'errors' => 0,
@@ -149,15 +145,15 @@ final class TemplateRenderingTest extends TestCase
             'error' => null, 'errorDetails' => [], 'checkDeviations' => $deviations, 'checkReportUnreadable' => $unreadable,
         ];
         $recap = new DailyWorkflowRecap(
-            from: new DateTimeImmutable('-1 day'),
-            to: new DateTimeImmutable(),
+            from: new \DateTimeImmutable('-1 day'),
+            to: new \DateTimeImmutable(),
             statusCounts: ['failed' => 1, 'completed_with_warnings' => 1],
             workflowCounts: [],
-            erroredRuns: [['runId' => 'run-f', 'workflow' => 'contacts', 'status' => 'failed', 'createdAt' => new DateTimeImmutable(), 'error' => 'x', 'steps' => [
+            erroredRuns: [['runId' => 'run-f', 'workflow' => 'contacts', 'status' => 'failed', 'createdAt' => new \DateTimeImmutable(), 'error' => 'x', 'steps' => [
                 $step('failed', [['name' => 'Companies present', 'subject' => 'Companies', 'expected' => '12', 'actual' => '10']]),
                 $step('failed', [], true),
             ]]],
-            warningRuns: [['runId' => 'run-w', 'workflow' => 'contacts', 'status' => 'completed_with_warnings', 'createdAt' => new DateTimeImmutable(), 'warningCount' => 1, 'steps' => [
+            warningRuns: [['runId' => 'run-w', 'workflow' => 'contacts', 'status' => 'completed_with_warnings', 'createdAt' => new \DateTimeImmutable(), 'warningCount' => 1, 'steps' => [
                 $step('completed_with_warnings', [['name' => 'Main role set', 'subject' => null, 'expected' => '4', 'actual' => '3']]),
             ]]],
             processedCount: 2,
@@ -168,7 +164,7 @@ final class TemplateRenderingTest extends TestCase
         );
 
         foreach (['html', 'txt'] as $format) {
-            $output = $this->twig(admin: false)->render('@Fluxx/email/daily_workflow_recap.' . $format . '.twig', ['recap' => $recap]);
+            $output = $this->twig(admin: false)->render('@Fluxx/email/daily_workflow_recap.'.$format.'.twig', ['recap' => $recap]);
 
             self::assertStringContainsString('Companies present', $output, $format);
             self::assertStringContainsString('Main role set', $output, $format);
@@ -177,7 +173,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function run_actions_on_the_run_page_are_reserved_to_admins(): void
+    public function runActionsOnTheRunPageAreReservedToAdmins(): void
     {
         foreach (['failed', 'running'] as $status) {
             $context = ['run' => $this->runView($status)];
@@ -188,7 +184,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function only_an_active_run_refreshes_on_its_own(): void
+    public function onlyAnActiveRunRefreshesOnItsOwn(): void
     {
         $twig = $this->twig(admin: false);
         $active = $twig->render('@Fluxx/workflow/run_show.html.twig', ['run' => $this->runView('running') + ['isActive' => true]]);
@@ -197,15 +193,15 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('data-run-detail-poll-toggle', $active);
         self::assertStringContainsString('run-detail', $active);
         self::assertStringNotContainsString('data-run-detail-poll-toggle', $finished);
-        self::assertStringNotContainsString("run-detail.js", $finished);
+        self::assertStringNotContainsString('run-detail.js', $finished);
     }
 
     #[Test]
-    public function the_run_page_shows_its_parameters_and_the_runs_that_relaunched_it(): void
+    public function theRunPageShowsItsParametersAndTheRunsThatRelaunchedIt(): void
     {
         $html = $this->twig(admin: false)->render('@Fluxx/workflow/run_show.html.twig', ['run' => $this->runView('failed') + [
             'parametersJson' => '{"siret": "<123>"}',
-            'relaunches' => [['runId' => 'run-2', 'status' => 'running', 'createdAt' => new DateTimeImmutable()]],
+            'relaunches' => [['runId' => 'run-2', 'status' => 'running', 'createdAt' => new \DateTimeImmutable()]],
         ]]);
 
         self::assertStringContainsString('&lt;123&gt;', $html);
@@ -215,7 +211,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function a_finished_run_without_parameters_or_relaunch_shows_neither(): void
+    public function aFinishedRunWithoutParametersOrRelaunchShowsNeither(): void
     {
         $html = $this->twig(admin: false)->render('@Fluxx/workflow/run_show.html.twig', ['run' => $this->runView('completed')]);
 
@@ -224,7 +220,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function report_tab_hidden_without_report(): void
+    public function reportTabHiddenWithoutReport(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/workflow/run_show.html.twig', [
             'run' => $this->runView('completed') + ['activeTab' => 'report'],
@@ -236,7 +232,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function the_report_tab_shows_the_stored_report_escaped(): void
+    public function theReportTabShowsTheStoredReportEscaped(): void
     {
         $run = $this->runView('completed') + ['hasReport' => true, 'report' => $this->reportView()];
         $twig = $this->twig(admin: false);
@@ -259,7 +255,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringNotContainsString('data-run-detail-content', $report);
         self::assertStringContainsString('data-report-tabs', $report);
         foreach (['overview', 'objects', 'links', 'checks', 'anomalies', 'performance', 'section-1', 'section-2'] as $panel) {
-            self::assertStringContainsString('id="report-' . $panel . '" data-report-panel', $report);
+            self::assertStringContainsString('id="report-'.$panel.'" data-report-panel', $report);
         }
         self::assertStringContainsString('href="#report-check-0"', $report);
         self::assertStringContainsString('id="report-check-0"', $report);
@@ -271,7 +267,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function an_unreadable_report_offers_the_rebuild_only_to_admins(): void
+    public function anUnreadableReportOffersTheRebuildOnlyToAdmins(): void
     {
         $context = ['run' => $this->runView('completed') + ['hasReport' => true, 'report' => null, 'activeTab' => 'report', 'reportRebuildable' => true]];
 
@@ -295,7 +291,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function the_report_rebuild_button_is_reserved_to_admins_on_completed_runs(): void
+    public function theReportRebuildButtonIsReservedToAdminsOnCompletedRuns(): void
     {
         foreach (['completed' => true, 'completed_with_warnings' => true, 'payloads_pruned' => true, 'failed' => false, 'running' => false] as $status => $rebuildable) {
             $context = ['run' => $this->runView($status) + ['reportRebuildable' => $rebuildable]];
@@ -306,7 +302,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function the_actions_column_of_the_run_catalog_is_reserved_to_admins(): void
+    public function theActionsColumnOfTheRunCatalogIsReservedToAdmins(): void
     {
         $context = [
             'runPage' => ['items' => [$this->runView('failed')], 'totalPages' => 1],
@@ -327,7 +323,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function the_actions_column_of_the_executions_tab_is_reserved_to_admins(): void
+    public function theActionsColumnOfTheExecutionsTabIsReservedToAdmins(): void
     {
         $context = [
             'workflow' => [
@@ -348,7 +344,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function an_empty_statistics_page_keeps_its_filter_and_its_period_links(): void
+    public function anEmptyStatisticsPageKeepsItsFilterAndItsPeriodLinks(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/statistics/index.html.twig', [
             'globalStatistics' => new WorkflowStatisticsView(
@@ -374,7 +370,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function the_chart_places_its_ticks_on_the_scale_of_the_bars_and_draws_nothing_for_an_empty_day(): void
+    public function theChartPlacesItsTicksOnTheScaleOfTheBarsAndDrawsNothingForAnEmptyDay(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/_statistics_chart.html.twig', [
             'statistics' => new WorkflowStatisticsView(
@@ -405,7 +401,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function the_run_catalog_searches_and_filters_through_a_single_form(): void
+    public function theRunCatalogSearchesAndFiltersThroughASingleForm(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/runs/index.html.twig', [
             'runPage' => ['items' => [], 'totalPages' => 1],
@@ -417,7 +413,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertSame(1, substr_count($html, 'type="submit"'));
 
         foreach (['q', 'workflow', 'status', 'errors', 'from', 'to'] as $field) {
-            self::assertStringContainsString('name="' . $field . '"', $html);
+            self::assertStringContainsString('name="'.$field.'"', $html);
         }
 
         self::assertStringContainsString('value="contacts"', $html);
@@ -425,7 +421,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function the_run_count_is_part_of_the_refreshed_content(): void
+    public function theRunCountIsPartOfTheRefreshedContent(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/runs/_run_catalog_content.html.twig', [
             'runPage' => ['items' => [$this->runView('failed')], 'totalPages' => 1, 'firstItemNumber' => 1, 'lastItemNumber' => 1, 'totalItems' => 1],
@@ -436,7 +432,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function flashes_are_translated_and_the_page_declares_the_request_locale(): void
+    public function flashesAreTranslatedAndThePageDeclaresTheRequestLocale(): void
     {
         $html = $this->twig(admin: true, locale: 'fr_FR', flashes: [
             'success' => [new TranslatableMessage('flash.run_cancelled', ['%runId%' => 'abc'], 'fluxx')],
@@ -449,15 +445,15 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function asset_urls_carry_the_computed_version(): void
+    public function assetUrlsCarryTheComputedVersion(): void
     {
         $version = (new AssetVersion())->current();
         $html = $this->twig(admin: true)->render('@Fluxx/base.html.twig');
 
-        self::assertStringContainsString('fluxx_workflow_stylesheet?v=' . $version, $html);
-        self::assertStringContainsString('fluxx_script_asset?v=' . $version, $html);
-        self::assertStringContainsString('fluxx_favicon_asset?v=' . $version, $html);
-        self::assertStringContainsString('fluxx_logo_asset?v=' . $version, $html);
+        self::assertStringContainsString('fluxx_workflow_stylesheet?v='.$version, $html);
+        self::assertStringContainsString('fluxx_script_asset?v='.$version, $html);
+        self::assertStringContainsString('fluxx_favicon_asset?v='.$version, $html);
+        self::assertStringContainsString('fluxx_logo_asset?v='.$version, $html);
     }
 
     /**
@@ -482,7 +478,7 @@ final class TemplateRenderingTest extends TestCase
      */
     #[Test]
     #[DataProvider('livePages')]
-    public function live_polling_controls_sit_in_the_page_header(string $template, string $toggle, array $context): void
+    public function livePollingControlsSitInThePageHeader(string $template, string $toggle, array $context): void
     {
         $html = $this->twig(admin: true)->render($template, $context);
         $header = substr($html, (int) strpos($html, '<header'), (int) strpos($html, '</header>') - (int) strpos($html, '<header'));
@@ -501,8 +497,8 @@ final class TemplateRenderingTest extends TestCase
 
         $translator = new Translator(str_starts_with($locale, 'fr') ? 'fr' : 'en');
         $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', __DIR__ . '/../../translations/fluxx.en.yaml', 'en', 'fluxx');
-        $translator->addResource('yaml', __DIR__ . '/../../translations/fluxx.fr.yaml', 'fr', 'fluxx');
+        $translator->addResource('yaml', __DIR__.'/../../translations/fluxx.en.yaml', 'en', 'fluxx');
+        $translator->addResource('yaml', __DIR__.'/../../translations/fluxx.fr.yaml', 'fr', 'fluxx');
 
         $twig = new Environment($loader, ['strict_variables' => false, 'autoescape' => 'html']);
         $twig->addExtension(new TranslationExtension($translator));
@@ -511,7 +507,7 @@ final class TemplateRenderingTest extends TestCase
         $twig->addFunction(new TwigFunction('path', static function (string $route, array $parameters = []): string {
             $query = isset($parameters['v']) ? ['v' => $parameters['v']] : $parameters;
 
-            return $route . ($query !== [] ? '?' . http_build_query($query) : '');
+            return $route.([] !== $query ? '?'.http_build_query($query) : '');
         }));
         $twig->addFunction(new TwigFunction('csrf_token', static fn (string $id): string => 'token'));
         $twig->addFunction(new TwigFunction('is_granted', static fn (string $role): bool => $admin));
@@ -561,7 +557,7 @@ final class TemplateRenderingTest extends TestCase
             'stepName' => 'Write',
             'stepStatus' => 'completed',
             'deduplicationStatus' => 'none',
-            'createdAt' => new DateTimeImmutable(),
+            'createdAt' => new \DateTimeImmutable(),
             'metadata' => [],
             'inputPayloads' => [],
             'outputPayloads' => [],
@@ -571,12 +567,12 @@ final class TemplateRenderingTest extends TestCase
     private function reportView(): RunReportView
     {
         $step = static fn (string $code, int $durationMs, float $left): RunTimelineStepView => new RunTimelineStepView(
-            $code, ucfirst($code), 'completed', 'neutral', null, 1, new DateTimeImmutable('2026-11-17 08:00:00'), null, $durationMs, $left, 40.0, false,
+            $code, ucfirst($code), 'completed', 'neutral', null, 1, new \DateTimeImmutable('2026-11-17 08:00:00'), null, $durationMs, $left, 40.0, false,
         );
 
         return RunReportView::fromStored(
             new WorkflowRunReport(new WorkflowRun('run-1', 'efficy_sync', 'src', 'tgt', 'manual'), 1, RunReportContent::sample()),
-            new RunTimelineView(new DateTimeImmutable('2026-11-17 08:00:00'), new DateTimeImmutable('2026-11-17 08:01:41'), 101000, false, true, [
+            new RunTimelineView(new \DateTimeImmutable('2026-11-17 08:00:00'), new \DateTimeImmutable('2026-11-17 08:01:41'), 101000, false, true, [
                 $step('read', 10000, 0.0),
                 $step('write', 90000, 10.0),
                 $step('verify', 5000, 10.0),
@@ -597,7 +593,7 @@ final class TemplateRenderingTest extends TestCase
             'trigger' => 'manual',
             'sourceSystem' => 'CSV',
             'targetSystem' => 'Hubspot',
-            'createdAt' => new DateTimeImmutable(),
+            'createdAt' => new \DateTimeImmutable(),
             'steps' => [],
             'timeline' => null,
         ];

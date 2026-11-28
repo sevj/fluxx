@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Ui\WorkflowExecutionOverview;
 use Fluxx\Ui\WorkflowExecutionStepOverview;
 use PHPUnit\Framework\Attributes\Test;
@@ -13,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowExecutionOverviewTest extends TestCase
 {
     #[Test]
-    public function it_exposes_lock_and_deduplication_information(): void
+    public function itExposesLockAndDeduplicationInformation(): void
     {
         $step = new WorkflowExecutionStepOverview(
             type: 'write',
@@ -42,7 +41,7 @@ final class WorkflowExecutionOverviewTest extends TestCase
             relaunchMode: 'step',
             originalRunId: 'run-0',
             restartStepCode: 'write_contacts',
-            createdAt: new DateTimeImmutable(),
+            createdAt: new \DateTimeImmutable(),
             startedAt: null,
             finishedAt: null,
             errorMessage: null,

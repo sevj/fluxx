@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Repository;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
@@ -20,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowRunRepositoryTest extends TestCase
 {
     #[Test]
-    public function it_aggregates_bucket_counts_without_loading_run_entities(): void
+    public function itAggregatesBucketCountsWithoutLoadingRunEntities(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->method('getDatabasePlatform')->willReturn($this->createStub(AbstractMySQLPlatform::class));
@@ -30,7 +29,7 @@ final class WorkflowRunRepositoryTest extends TestCase
                 self::stringContains("DATE_FORMAT(created_at, '%Y-%m-%d')"),
                 [
                     'workflowName' => 'workflow',
-                    'startAt' => new DateTimeImmutable('2026-07-01 00:00:00'),
+                    'startAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
                     'errorStatuses' => ['failed', 'partially_failed'],
                 ],
                 [
@@ -51,7 +50,7 @@ final class WorkflowRunRepositoryTest extends TestCase
                 '2026-07-22' => ['executionCount' => 7, 'errorCount' => 1],
             ],
             $repository->aggregateCreatedSince(
-                new DateTimeImmutable('2026-07-01 00:00:00'),
+                new \DateTimeImmutable('2026-07-01 00:00:00'),
                 'day',
                 'workflow',
             ),
@@ -59,7 +58,7 @@ final class WorkflowRunRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function it_summarizes_statistics_with_scalar_queries_only(): void
+    public function itSummarizesStatisticsWithScalarQueriesOnly(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->method('getDatabasePlatform')->willReturn($this->createStub(AbstractMySQLPlatform::class));
@@ -69,7 +68,7 @@ final class WorkflowRunRepositoryTest extends TestCase
                 self::stringContains('SUM(CASE WHEN CAST(metadata AS CHAR) LIKE :relaunchMarker'),
                 [
                     'workflowName' => 'workflow',
-                    'startAt' => new DateTimeImmutable('2026-07-01 00:00:00'),
+                    'startAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
                     'failedStatus' => 'failed',
                     'partialFailedStatus' => 'partially_failed',
                     'relaunchMarker' => '%"relaunch":%',
@@ -90,7 +89,7 @@ final class WorkflowRunRepositoryTest extends TestCase
                 self::stringContains('TIMESTAMPDIFF(MICROSECOND, started_at, finished_at) DIV 1000'),
                 [
                     'workflowName' => 'workflow',
-                    'startAt' => new DateTimeImmutable('2026-07-01 00:00:00'),
+                    'startAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
                     'finishedStatuses' => ['completed', 'completed_with_warnings', 'partially_failed'],
                 ],
                 [
@@ -111,14 +110,14 @@ final class WorkflowRunRepositoryTest extends TestCase
                 'durations' => [120, 340, 0],
             ],
             $repository->summarizeCreatedSince(
-                new DateTimeImmutable('2026-07-01 00:00:00'),
+                new \DateTimeImmutable('2026-07-01 00:00:00'),
                 'workflow',
             ),
         );
     }
 
     #[Test]
-    public function it_summarizes_multiple_workflows_in_a_single_grouped_query(): void
+    public function itSummarizesMultipleWorkflowsInASingleGroupedQuery(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())
@@ -158,13 +157,13 @@ final class WorkflowRunRepositoryTest extends TestCase
                 'alpha' => [
                     'executionCount' => 12,
                     'errorCount' => 2,
-                    'lastExecutionAt' => new DateTimeImmutable('2026-07-22 10:00:00'),
-                    'lastErrorAt' => new DateTimeImmutable('2026-07-22 09:00:00'),
+                    'lastExecutionAt' => new \DateTimeImmutable('2026-07-22 10:00:00'),
+                    'lastErrorAt' => new \DateTimeImmutable('2026-07-22 09:00:00'),
                 ],
                 'bravo' => [
                     'executionCount' => 3,
                     'errorCount' => 0,
-                    'lastExecutionAt' => new DateTimeImmutable('2026-07-21 08:30:00'),
+                    'lastExecutionAt' => new \DateTimeImmutable('2026-07-21 08:30:00'),
                     'lastErrorAt' => null,
                 ],
             ],

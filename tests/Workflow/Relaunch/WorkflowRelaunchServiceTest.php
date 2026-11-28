@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Workflow\Relaunch;
 
-use Fluxx\Workflow\Check\CheckOutcome;
-use Fluxx\Workflow\Check\CheckReport;
-use Fluxx\Workflow\Check\CheckResult;
-use Fluxx\Workflow\Report\Severity;
-use Fluxx\Workflow\Report\StepReport;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
@@ -18,23 +13,26 @@ use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Repository\WorkflowPayloadLookupInterface;
 use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Repository\WorkflowStepRunLookupInterface;
+use Fluxx\Workflow\Check\CheckOutcome;
+use Fluxx\Workflow\Check\CheckReport;
+use Fluxx\Workflow\Check\CheckResult;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface;
 use Fluxx\Workflow\Relaunch\RunStillActiveException;
 use Fluxx\Workflow\Relaunch\WorkflowRelaunchMode;
 use Fluxx\Workflow\Relaunch\WorkflowRelaunchPlanner;
 use Fluxx\Workflow\Relaunch\WorkflowRelaunchService;
+use Fluxx\Workflow\Report\StepReport;
 use Fluxx\Workflow\Step\JoinStep;
 use Fluxx\Workflow\SynchronizationRegistry;
 use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowInterface;
 use Fluxx\Workflow\WorkflowStepDefinition;
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -82,7 +80,7 @@ final class WorkflowRelaunchServiceTest extends TestCase
 
     #[Test]
     #[DataProvider('nonTerminalStatuses')]
-    public function it_refuses_to_relaunch_a_non_terminal_run(WorkflowRunStatus $status): void
+    public function itRefusesToRelaunchANonTerminalRun(WorkflowRunStatus $status): void
     {
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($this->createRun($status));
 
@@ -92,7 +90,7 @@ final class WorkflowRelaunchServiceTest extends TestCase
     }
 
     #[Test]
-    public function it_allows_relaunching_a_non_terminal_run_when_forced(): void
+    public function itAllowsRelaunchingANonTerminalRunWhenForced(): void
     {
         $run = $this->createRun(WorkflowRunStatus::Running);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($run);
@@ -100,8 +98,8 @@ final class WorkflowRelaunchServiceTest extends TestCase
         try {
             $this->service->relaunch('run-1', force: true);
         } catch (RunStillActiveException $exception) {
-            self::fail(sprintf('The force flag was ignored: %s', $exception->getMessage()));
-        } catch (InvalidArgumentException $exception) {
+            self::fail(\sprintf('The force flag was ignored: %s', $exception->getMessage()));
+        } catch (\InvalidArgumentException $exception) {
             self::assertStringContainsString('is not registered', $exception->getMessage());
 
             return;
@@ -111,13 +109,13 @@ final class WorkflowRelaunchServiceTest extends TestCase
     }
 
     #[Test]
-    public function a_forced_relaunch_makes_the_stuck_run_give_up_its_lock_first(): void
+    public function aForcedRelaunchMakesTheStuckRunGiveUpItsLockFirst(): void
     {
-        self::assertSame(['release:forced_relaunch', 'flush', 'acquire'], array_slice($this->lockCallsOfForcedRelaunch(WorkflowRunStatus::Running), 0, 3));
+        self::assertSame(['release:forced_relaunch', 'flush', 'acquire'], \array_slice($this->lockCallsOfForcedRelaunch(WorkflowRunStatus::Running), 0, 3));
     }
 
     #[Test]
-    public function a_relaunch_of_a_finished_run_does_not_touch_its_lock_before_acquiring(): void
+    public function aRelaunchOfAFinishedRunDoesNotTouchItsLockBeforeAcquiring(): void
     {
         self::assertSame('acquire', $this->lockCallsOfForcedRelaunch(WorkflowRunStatus::Failed)[0]);
     }
@@ -136,16 +134,16 @@ final class WorkflowRelaunchServiceTest extends TestCase
 
         $calls = [];
         $lockManager = $this->createStub(WorkflowExecutionLockManagerInterface::class);
-        $lockManager->method('releaseForRun')->willReturnCallback(function (WorkflowRun $run, string $reason) use (&$calls): void {
-            $calls[] = 'release:' . $reason;
+        $lockManager->method('releaseForRun')->willReturnCallback(static function (WorkflowRun $run, string $reason) use (&$calls): void {
+            $calls[] = 'release:'.$reason;
         });
-        $lockManager->method('acquire')->willReturnCallback(function () use (&$calls): null {
+        $lockManager->method('acquire')->willReturnCallback(static function () use (&$calls): null {
             $calls[] = 'acquire';
 
             return null;
         });
         $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('flush')->willReturnCallback(function () use (&$calls): void {
+        $entityManager->method('flush')->willReturnCallback(static function () use (&$calls): void {
             $calls[] = 'flush';
         });
         $messageBus = $this->createStub(MessageBusInterface::class);
@@ -167,7 +165,7 @@ final class WorkflowRelaunchServiceTest extends TestCase
     }
 
     #[Test]
-    public function it_keeps_the_outputs_a_relaunched_step_reads_from_preserved_ancestors(): void
+    public function itKeepsTheOutputsARelaunchedStepReadsFromPreservedAncestors(): void
     {
         $original = $this->createRun(WorkflowRunStatus::Completed);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($original);
@@ -205,8 +203,8 @@ final class WorkflowRelaunchServiceTest extends TestCase
         $payloadStore->method('load')->willReturn(['records' => [['id' => 1]], 'metadata' => []]);
 
         $stored = [];
-        $payloadStore->method('storeStepInput')->willReturnCallback(function (...$arguments) use (&$stored, $entryPayload): WorkflowPayload {
-            $stored[] = $arguments[1]->stepName() . '>' . $arguments[3] . ':' . $arguments[7]['relaunch']['status'];
+        $payloadStore->method('storeStepInput')->willReturnCallback(static function (...$arguments) use (&$stored, $entryPayload): WorkflowPayload {
+            $stored[] = $arguments[1]->stepName().'>'.$arguments[3].':'.$arguments[7]['relaunch']['status'];
 
             return $entryPayload;
         });
@@ -232,7 +230,7 @@ final class WorkflowRelaunchServiceTest extends TestCase
     }
 
     #[Test]
-    public function a_resume_keeps_the_completed_branches_with_their_warnings_and_restarts_every_failed_one(): void
+    public function aResumeKeepsTheCompletedBranchesWithTheirWarningsAndRestartsEveryFailedOne(): void
     {
         $original = $this->createRun(WorkflowRunStatus::PartiallyFailed);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($original);
@@ -249,7 +247,7 @@ final class WorkflowRelaunchServiceTest extends TestCase
 
         $stepRuns = [];
         foreach (['read' => 'completed', 'write_a' => 'warnings', 'write_b' => 'failed', 'write_c' => 'failed'] as $code => $outcome) {
-            $stepRun = new WorkflowStepRun($original, 'read', $code, count($stepRuns) + 1);
+            $stepRun = new WorkflowStepRun($original, 'read', $code, \count($stepRuns) + 1);
             $stepRun->markRunning();
             match ($outcome) {
                 'completed' => $stepRun->markCompleted(processedCount: 1, successCount: 1, errorCount: 0),
@@ -273,14 +271,14 @@ final class WorkflowRelaunchServiceTest extends TestCase
         $payloadRepository = $this->createStub(WorkflowPayloadLookupInterface::class);
         $readOutputs = [$this->payload($stepRuns['read'], 'write_a'), $this->payload($stepRuns['read'], 'write_b'), $this->payload($stepRuns['read'], 'write_c')];
         $payloadRepository->method('findBySourceStepRunOrdered')->willReturnCallback(
-            static fn (WorkflowStepRun $source): array => $source->stepName() === 'read' ? $readOutputs : [],
+            static fn (WorkflowStepRun $source): array => 'read' === $source->stepName() ? $readOutputs : [],
         );
         $payloadStore = $this->createMock(WorkflowPayloadStoreInterface::class);
         $payloadStore->method('load')->willReturn(['records' => [['id' => 1]], 'metadata' => []]);
 
         $stored = [];
         $payloadStore->method('storeStepInput')->willReturnCallback(function (...$arguments) use (&$stored, $stepRuns): WorkflowPayload {
-            $stored[] = $arguments[1]->stepName() . '>' . $arguments[3] . ':' . $arguments[7]['relaunch']['status'];
+            $stored[] = $arguments[1]->stepName().'>'.$arguments[3].':'.$arguments[7]['relaunch']['status'];
 
             return $this->payload($stepRuns['read'], $arguments[3]);
         });
@@ -289,20 +287,20 @@ final class WorkflowRelaunchServiceTest extends TestCase
         $persistedReports = [];
         $relaunchedRun = null;
         $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('persist')->willReturnCallback(function (object $entity) use (&$persisted, &$persistedReports, &$relaunchedRun): void {
+        $entityManager->method('persist')->willReturnCallback(static function (object $entity) use (&$persisted, &$persistedReports, &$relaunchedRun): void {
             if ($entity instanceof WorkflowRun) {
                 $relaunchedRun = $entity;
             }
 
             if ($entity instanceof WorkflowStepRun) {
-                $persisted[] = $entity->stepName() . ':' . $entity->status()->value;
+                $persisted[] = $entity->stepName().':'.$entity->status()->value;
                 $persistedReports[$entity->stepName()] = $entity->report();
             }
         });
 
         $dispatched = [];
         $messageBus = $this->createStub(MessageBusInterface::class);
-        $messageBus->method('dispatch')->willReturnCallback(function (object $message) use (&$dispatched): Envelope {
+        $messageBus->method('dispatch')->willReturnCallback(static function (object $message) use (&$dispatched): Envelope {
             $dispatched[] = $message;
 
             return new Envelope($message);
@@ -371,7 +369,7 @@ final class WorkflowRelaunchServiceTest extends TestCase
             WorkflowRunStatus::PartiallyFailed => $run->markPartiallyFailed(),
         };
 
-        self::assertSame($status, $run->status(), sprintf('Helper failed to reach status "%s".', $status->value));
+        self::assertSame($status, $run->status(), \sprintf('Helper failed to reach status "%s".', $status->value));
 
         return $run;
     }

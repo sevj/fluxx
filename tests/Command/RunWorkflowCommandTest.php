@@ -17,7 +17,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 final class RunWorkflowCommandTest extends TestCase
 {
     #[Test]
-    public function it_dispatches_a_workflow_with_arbitrary_parameters(): void
+    public function itDispatchesAWorkflowWithArbitraryParameters(): void
     {
         $engine = $this->createMock(FluxxEngineInterface::class);
         $engine->expects(self::once())
@@ -57,7 +57,7 @@ final class RunWorkflowCommandTest extends TestCase
     }
 
     #[Test]
-    public function it_rejects_invalid_parameter_syntax(): void
+    public function itRejectsInvalidParameterSyntax(): void
     {
         $engine = $this->createMock(FluxxEngineInterface::class);
         $engine->expects(self::never())->method('run');
@@ -76,7 +76,7 @@ final class RunWorkflowCommandTest extends TestCase
     }
 
     #[Test]
-    public function it_runs_synchronously_and_outputs_records(): void
+    public function itRunsSynchronouslyAndOutputsRecords(): void
     {
         $engine = $this->createMock(FluxxEngineInterface::class);
         $engine->expects(self::never())->method('run');

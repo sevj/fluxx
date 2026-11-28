@@ -31,17 +31,17 @@ final readonly class WorkflowStepRowView
 
     public function isBranchSplit(): bool
     {
-        return $this->layout === 'split';
+        return 'split' === $this->layout;
     }
 
     public function isParallel(): bool
     {
-        return $this->layout === 'parallel';
+        return 'parallel' === $this->layout;
     }
 
     public function isMerge(): bool
     {
-        return $this->layout === 'merge';
+        return 'merge' === $this->layout;
     }
 
     public function connectsToMergeNext(): bool
@@ -57,7 +57,7 @@ final readonly class WorkflowStepRowView
     public function connectorColumnSpan(): int
     {
         $first = $this->nodes[0];
-        $last = $this->nodes[count($this->nodes) - 1];
+        $last = $this->nodes[\count($this->nodes) - 1];
 
         return $last->columnEnd() - $first->columnStart() + 1;
     }

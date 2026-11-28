@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Workflow\Lock;
 
-use DateTimeImmutable;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Repository\RuntimeWorkerStateLookupInterface;
@@ -16,31 +15,31 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowRunAbandonmentDetectorTest extends TestCase
 {
     #[Test]
-    public function a_run_that_just_started_is_not_abandoned_even_without_a_worker(): void
+    public function aRunThatJustStartedIsNotAbandonedEvenWithoutAWorker(): void
     {
-        self::assertFalse($this->isAbandoned($this->runStartedAt(new DateTimeImmutable('-1 minute')), [], activeWorker: false));
+        self::assertFalse($this->isAbandoned($this->runStartedAt(new \DateTimeImmutable('-1 minute')), [], activeWorker: false));
     }
 
     #[Test]
-    public function a_run_whose_last_step_just_finished_is_not_abandoned(): void
+    public function aRunWhoseLastStepJustFinishedIsNotAbandoned(): void
     {
-        $run = $this->runStartedAt(new DateTimeImmutable('-1 hour'));
+        $run = $this->runStartedAt(new \DateTimeImmutable('-1 hour'));
         $step = new WorkflowStepRun($run, 'read', 'read', 1);
-        $step->markRunning(new DateTimeImmutable('-30 minutes'));
-        $step->markCompleted(processedCount: 1, successCount: 1, finishedAt: new DateTimeImmutable('-1 minute'));
+        $step->markRunning(new \DateTimeImmutable('-30 minutes'));
+        $step->markCompleted(processedCount: 1, successCount: 1, finishedAt: new \DateTimeImmutable('-1 minute'));
 
         self::assertFalse($this->isAbandoned($run, [$step], activeWorker: false));
     }
 
     #[Test]
-    public function a_run_waiting_for_a_scheduled_retry_is_not_abandoned(): void
+    public function aRunWaitingForAScheduledRetryIsNotAbandoned(): void
     {
-        $run = $this->runStartedAt(new DateTimeImmutable('-1 hour'));
+        $run = $this->runStartedAt(new \DateTimeImmutable('-1 hour'));
         $step = new WorkflowStepRun($run, 'read', 'read', 1);
-        $step->markRunning(new DateTimeImmutable('-1 hour'));
+        $step->markRunning(new \DateTimeImmutable('-1 hour'));
         $step->scheduleRetry(
-            lastRetryAt: new DateTimeImmutable('-1 hour'),
-            nextRetryAt: new DateTimeImmutable('+1 hour'),
+            lastRetryAt: new \DateTimeImmutable('-1 hour'),
+            nextRetryAt: new \DateTimeImmutable('+1 hour'),
             errorMessage: 'boom',
             errorCount: 1,
             durationMs: 1,
@@ -51,19 +50,19 @@ final class WorkflowRunAbandonmentDetectorTest extends TestCase
     }
 
     #[Test]
-    public function an_inactive_run_that_a_worker_is_processing_is_not_abandoned(): void
+    public function anInactiveRunThatAWorkerIsProcessingIsNotAbandoned(): void
     {
-        self::assertFalse($this->isAbandoned($this->runStartedAt(new DateTimeImmutable('-1 hour')), [], activeWorker: true));
+        self::assertFalse($this->isAbandoned($this->runStartedAt(new \DateTimeImmutable('-1 hour')), [], activeWorker: true));
     }
 
     #[Test]
-    public function an_inactive_run_without_a_worker_is_abandoned(): void
+    public function anInactiveRunWithoutAWorkerIsAbandoned(): void
     {
-        self::assertTrue($this->isAbandoned($this->runStartedAt(new DateTimeImmutable('-1 hour')), [], activeWorker: false));
+        self::assertTrue($this->isAbandoned($this->runStartedAt(new \DateTimeImmutable('-1 hour')), [], activeWorker: false));
     }
 
     #[Test]
-    public function a_run_waiting_in_the_queue_for_a_worker_is_not_abandoned(): void
+    public function aRunWaitingInTheQueueForAWorkerIsNotAbandoned(): void
     {
         $run = $this->queuedSince(new WorkflowRun(runId: 'run-1', workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'webhook'));
 
@@ -71,7 +70,7 @@ final class WorkflowRunAbandonmentDetectorTest extends TestCase
     }
 
     #[Test]
-    public function a_relaunch_waiting_in_the_queue_for_a_worker_is_not_abandoned(): void
+    public function aRelaunchWaitingInTheQueueForAWorkerIsNotAbandoned(): void
     {
         $run = $this->queuedSince(new WorkflowRun(runId: 'run-2', workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'relaunch'));
         $run->markRelaunched();
@@ -90,7 +89,7 @@ final class WorkflowRunAbandonmentDetectorTest extends TestCase
         $workerLookup->method('hasActiveWorkerForRun')->willReturn($activeWorker);
 
         return (new WorkflowRunAbandonmentDetector($stepRunLookup, $workerLookup))
-            ->isAbandoned($run, new DateTimeImmutable('-15 minutes'));
+            ->isAbandoned($run, new \DateTimeImmutable('-15 minutes'));
     }
 
     /**
@@ -98,12 +97,12 @@ final class WorkflowRunAbandonmentDetectorTest extends TestCase
      */
     private function queuedSince(WorkflowRun $run): WorkflowRun
     {
-        (new \ReflectionProperty(WorkflowRun::class, 'createdAt'))->setValue($run, new DateTimeImmutable('-1 hour'));
+        (new \ReflectionProperty(WorkflowRun::class, 'createdAt'))->setValue($run, new \DateTimeImmutable('-1 hour'));
 
         return $run;
     }
 
-    private function runStartedAt(DateTimeImmutable $startedAt): WorkflowRun
+    private function runStartedAt(\DateTimeImmutable $startedAt): WorkflowRun
     {
         $run = new WorkflowRun(runId: 'run-1', workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
         $run->markRunning($startedAt);

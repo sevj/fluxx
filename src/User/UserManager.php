@@ -7,7 +7,6 @@ namespace Fluxx\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\User;
 use Fluxx\Repository\UserRepository;
-use InvalidArgumentException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final readonly class UserManager
@@ -31,12 +30,12 @@ final readonly class UserManager
     ): User {
         $email = mb_strtolower(trim($email));
 
-        if ($email === '') {
-            throw new InvalidArgumentException('The email cannot be empty.');
+        if ('' === $email) {
+            throw new \InvalidArgumentException('The email cannot be empty.');
         }
 
-        if ($this->userRepository->findOneByEmail($email) !== null) {
-            throw new InvalidArgumentException(sprintf('A user already exists for "%s".', $email));
+        if (null !== $this->userRepository->findOneByEmail($email)) {
+            throw new \InvalidArgumentException(\sprintf('A user already exists for "%s".', $email));
         }
 
         $this->assertPasswordComplexity($plainPassword);
@@ -84,7 +83,7 @@ final readonly class UserManager
         }
 
         $plainPassword = trim((string) $plainPassword);
-        if ($plainPassword !== '') {
+        if ('' !== $plainPassword) {
             $this->assertPasswordComplexity($plainPassword);
             $user->replacePassword($this->passwordHasher->hashPassword($user, $plainPassword));
         }
@@ -96,13 +95,13 @@ final readonly class UserManager
     /**
      * Removes a user account.
      *
-     * @throws InvalidArgumentException when removing the user would leave the
-     *                                  application without any administrator.
+     * @throws \InvalidArgumentException when removing the user would leave the
+     *                                   application without any administrator
      */
     public function delete(User $user): void
     {
-        if (in_array('ROLE_ADMIN', $user->getRoles(), true) && $this->userRepository->countAdmins() <= 1) {
-            throw new InvalidArgumentException('Refusing to remove the last administrator account.');
+        if (\in_array('ROLE_ADMIN', $user->getRoles(), true) && $this->userRepository->countAdmins() <= 1) {
+            throw new \InvalidArgumentException('Refusing to remove the last administrator account.');
         }
 
         $this->entityManager->remove($user);
@@ -111,8 +110,8 @@ final readonly class UserManager
 
     private function assertPasswordComplexity(string $plainPassword): void
     {
-        if (trim($plainPassword) === '' || mb_strlen($plainPassword) < 8) {
-            throw new InvalidArgumentException('The password must be at least 8 characters long.');
+        if ('' === trim($plainPassword) || mb_strlen($plainPassword) < 8) {
+            throw new \InvalidArgumentException('The password must be at least 8 characters long.');
         }
     }
 
@@ -120,6 +119,6 @@ final readonly class UserManager
     {
         $displayName = trim((string) $displayName);
 
-        return $displayName === '' ? null : $displayName;
+        return '' === $displayName ? null : $displayName;
     }
 }

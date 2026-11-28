@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace Fluxx\Repository;
 
-use DateTimeImmutable;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Types\Types;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Ui\WorkflowRunFilters;
-use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<WorkflowRun>
@@ -34,7 +32,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     }
 
     /**
-     * @return array{status: string, metadata: array<string, mixed>, finishedAt: ?DateTimeImmutable}|null
+     * @return array{status: string, metadata: array<string, mixed>, finishedAt: ?\DateTimeImmutable}|null
      */
     public function findPersistedRunStateByRunId(string $runId): ?array
     {
@@ -43,7 +41,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ['runId' => $runId],
         );
 
-        if (!is_array($row)) {
+        if (!\is_array($row)) {
             return null;
         }
 
@@ -51,20 +49,21 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
 
         return [
             'status' => (string) ($row['status'] ?? ''),
-            'metadata' => is_array($metadata) ? $metadata : [],
-            'finishedAt' => isset($row['finished_at']) && is_string($row['finished_at']) && $row['finished_at'] !== ''
-                ? new DateTimeImmutable($row['finished_at'])
+            'metadata' => \is_array($metadata) ? $metadata : [],
+            'finishedAt' => isset($row['finished_at']) && \is_string($row['finished_at']) && '' !== $row['finished_at']
+                ? new \DateTimeImmutable($row['finished_at'])
                 : null,
         ];
     }
 
     /**
      * @param list<string> $runIds
+     *
      * @return array<string, WorkflowRun>
      */
     public function findByRunIdsIndexed(array $runIds): array
     {
-        if ($runIds === []) {
+        if ([] === $runIds) {
             return [];
         }
 
@@ -92,7 +91,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         return $this->createQueryBuilder('workflow_run')
             ->andWhere('workflow_run.workflowName = :workflowName')
             ->setParameter('workflowName', $workflowName)
-            ->orderBy('workflow_run.createdAt', SortDirection::Descending)
+            ->orderBy('workflow_run.createdAt', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -114,7 +113,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         $workflowRun = $this->createQueryBuilder('workflow_run')
             ->andWhere('workflow_run.workflowName = :workflowName')
             ->setParameter('workflowName', $workflowName)
-            ->orderBy('workflow_run.createdAt', SortDirection::Descending)
+            ->orderBy('workflow_run.createdAt', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -130,8 +129,8 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         return $this->createQueryBuilder('workflow_run')
             ->andWhere('workflow_run.workflowName = :workflowName')
             ->setParameter('workflowName', $workflowName)
-            ->orderBy('workflow_run.createdAt', SortDirection::Descending)
-            ->addOrderBy('workflow_run.id', SortDirection::Descending)
+            ->orderBy('workflow_run.createdAt', \SortDirection::Descending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Descending)
             ->setFirstResult(max($offset, 0))
             ->setMaxResults(max($limit, 1))
             ->getQuery()
@@ -146,7 +145,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
      *
      * @return list<WorkflowRun>
      */
-    public function findObservableSince(DateTimeImmutable $since, int $afterId, int $limit): array
+    public function findObservableSince(\DateTimeImmutable $since, int $afterId, int $limit): array
     {
         $queryBuilder = $this->createQueryBuilder('workflow_run');
 
@@ -169,7 +168,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 WorkflowRunStatus::Waiting,
                 WorkflowRunStatus::Running,
             ])
-            ->orderBy('workflow_run.id', SortDirection::Ascending)
+            ->orderBy('workflow_run.id', \SortDirection::Ascending)
             ->setMaxResults(max($limit, 1))
             ->getQuery()
             ->getResult();
@@ -189,8 +188,8 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 WorkflowRunStatus::Waiting,
                 WorkflowRunStatus::Running,
             ])
-            ->orderBy('workflow_run.createdAt', SortDirection::Ascending)
-            ->addOrderBy('workflow_run.id', SortDirection::Ascending)
+            ->orderBy('workflow_run.createdAt', \SortDirection::Ascending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Ascending)
             ->setFirstResult(0)
             ->setMaxResults(max($limit, 1))
             ->getQuery()
@@ -212,8 +211,8 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 WorkflowRunStatus::Waiting,
                 WorkflowRunStatus::Running,
             ])
-            ->orderBy('workflow_run.createdAt', SortDirection::Ascending)
-            ->addOrderBy('workflow_run.id', SortDirection::Ascending)
+            ->orderBy('workflow_run.createdAt', \SortDirection::Ascending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Ascending)
             ->setFirstResult(0)
             ->setMaxResults(max($limit, 1))
             ->getQuery()
@@ -235,7 +234,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->getSingleScalarResult();
     }
 
-    public function findLatestErrorAtByWorkflowName(string $workflowName): ?DateTimeImmutable
+    public function findLatestErrorAtByWorkflowName(string $workflowName): ?\DateTimeImmutable
     {
         /** @var WorkflowRun|null $workflowRun */
         $workflowRun = $this->createQueryBuilder('workflow_run')
@@ -246,8 +245,8 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 WorkflowRunStatus::Failed,
                 WorkflowRunStatus::PartiallyFailed,
             ])
-            ->orderBy('workflow_run.finishedAt', SortDirection::Descending)
-            ->addOrderBy('workflow_run.createdAt', SortDirection::Descending)
+            ->orderBy('workflow_run.finishedAt', \SortDirection::Descending)
+            ->addOrderBy('workflow_run.createdAt', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -258,15 +257,15 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     /**
      * @return list<WorkflowRun>
      */
-    public function findCreatedSinceByWorkflowName(string $workflowName, DateTimeImmutable $startAt): array
+    public function findCreatedSinceByWorkflowName(string $workflowName, \DateTimeImmutable $startAt): array
     {
         return $this->createQueryBuilder('workflow_run')
             ->andWhere('workflow_run.workflowName = :workflowName')
             ->andWhere('workflow_run.createdAt >= :startAt')
             ->setParameter('workflowName', $workflowName)
             ->setParameter('startAt', $startAt)
-            ->orderBy('workflow_run.createdAt', SortDirection::Ascending)
-            ->addOrderBy('workflow_run.id', SortDirection::Ascending)
+            ->orderBy('workflow_run.createdAt', \SortDirection::Ascending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -274,15 +273,15 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     /**
      * @return list<WorkflowRun>
      */
-    public function findCreatedBetween(DateTimeImmutable $from, DateTimeImmutable $to): array
+    public function findCreatedBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
         return $this->createQueryBuilder('workflow_run')
             ->andWhere('workflow_run.createdAt >= :from')
             ->andWhere('workflow_run.createdAt <= :to')
             ->setParameter('from', $from)
             ->setParameter('to', $to)
-            ->orderBy('workflow_run.createdAt', SortDirection::Ascending)
-            ->addOrderBy('workflow_run.id', SortDirection::Ascending)
+            ->orderBy('workflow_run.createdAt', \SortDirection::Ascending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -290,12 +289,12 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     /**
      * @return array<string, array{executionCount: int, errorCount: int}>
      */
-    public function aggregateCreatedSince(DateTimeImmutable $startAt, string $bucket, ?string $workflowName = null): array
+    public function aggregateCreatedSince(\DateTimeImmutable $startAt, string $bucket, ?string $workflowName = null): array
     {
         $connection = $this->getEntityManager()->getConnection();
         $bucketExpression = $this->bucketExpression('created_at', $bucket);
         $rows = $connection->fetchAllAssociative(
-            sprintf(
+            \sprintf(
                 'SELECT %1$s AS bucket_key, COUNT(*) AS execution_count, SUM(CASE WHEN status IN (:errorStatuses) THEN 1 ELSE 0 END) AS error_count
                  FROM fluxx_workflow_run
                  WHERE created_at >= :startAt
@@ -323,7 +322,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         foreach ($rows as $row) {
             $bucketKey = (string) ($row['bucket_key'] ?? '');
 
-            if ($bucketKey === '') {
+            if ('' === $bucketKey) {
                 continue;
             }
 
@@ -345,12 +344,12 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
      *     durations: list<int>
      * }
      */
-    public function summarizeCreatedSince(DateTimeImmutable $startAt, ?string $workflowName = null): array
+    public function summarizeCreatedSince(\DateTimeImmutable $startAt, ?string $workflowName = null): array
     {
         $connection = $this->getEntityManager()->getConnection();
         $metadataTextExpression = $this->jsonTextExpression('metadata');
         $summary = $connection->fetchAssociative(
-            sprintf(
+            \sprintf(
                 'SELECT
                     COUNT(*) AS run_count,
                     SUM(CASE WHEN status = :failedStatus THEN 1 ELSE 0 END) AS failed_count,
@@ -377,7 +376,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         $durations = array_map(
             static fn (mixed $durationMs): int => max((int) $durationMs, 0),
             $connection->fetchFirstColumn(
-                sprintf(
+                \sprintf(
                     'SELECT %s AS duration_ms
                      FROM fluxx_workflow_run
                      WHERE created_at >= :startAt
@@ -416,21 +415,22 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
 
     /**
      * @param list<string> $workflowNames
+     *
      * @return array<string, array{
      *     executionCount: int,
      *     errorCount: int,
-     *     lastExecutionAt: ?DateTimeImmutable,
-     *     lastErrorAt: ?DateTimeImmutable
+     *     lastExecutionAt: ?\DateTimeImmutable,
+     *     lastErrorAt: ?\DateTimeImmutable
      * }>
      */
     public function summarizeByWorkflowNames(array $workflowNames): array
     {
         $workflowNames = array_values(array_unique(array_filter(
             $workflowNames,
-            static fn (string $workflowName): bool => $workflowName !== '',
+            static fn (string $workflowName): bool => '' !== $workflowName,
         )));
 
-        if ($workflowNames === []) {
+        if ([] === $workflowNames) {
             return [];
         }
 
@@ -462,7 +462,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         foreach ($rows as $row) {
             $workflowName = (string) ($row['workflow_name'] ?? '');
 
-            if ($workflowName === '') {
+            if ('' === $workflowName) {
                 continue;
             }
 
@@ -491,8 +491,8 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     public function findPaginatedByFilters(WorkflowRunFilters $filters, int $limit, int $offset): array
     {
         return $this->createFilteredQueryBuilder($filters)
-            ->orderBy('workflow_run.createdAt', SortDirection::Descending)
-            ->addOrderBy('workflow_run.id', SortDirection::Descending)
+            ->orderBy('workflow_run.createdAt', \SortDirection::Descending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Descending)
             ->setFirstResult(max($offset, 0))
             ->setMaxResults(max($limit, 1))
             ->getQuery()
@@ -507,7 +507,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             WorkflowRunStatus::PartiallyFailed,
         ];
 
-        if ($filters->searchQuery() !== '') {
+        if ('' !== $filters->searchQuery()) {
             $queryBuilder
                 ->andWhere('
                     LOWER(workflow_run.runId) LIKE :search
@@ -519,10 +519,10 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                     OR LOWER(COALESCE(workflow_run.errorMessage, \'\')) LIKE :search
                     OR LOWER(COALESCE(workflow_run.lockKey, \'\')) LIKE :search
                 ')
-                ->setParameter('search', '%' . mb_strtolower($filters->searchQuery()) . '%');
+                ->setParameter('search', '%'.mb_strtolower($filters->searchQuery()).'%');
         }
 
-        if ($filters->workflowCode() !== null) {
+        if (null !== $filters->workflowCode()) {
             $queryBuilder
                 ->andWhere('workflow_run.workflowName = :workflowName')
                 ->setParameter('workflowName', $filters->workflowCode());
@@ -533,41 +533,41 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 ->andWhere('workflow_run.status = :status OR (workflow_run.status = :prunedStatus AND workflow_run.warningCount > 0)')
                 ->setParameter('status', $filters->status())
                 ->setParameter('prunedStatus', WorkflowRunStatus::PayloadsPruned);
-        } elseif ($filters->status() !== null) {
+        } elseif (null !== $filters->status()) {
             $queryBuilder
                 ->andWhere('workflow_run.status = :status')
                 ->setParameter('status', $filters->status());
         }
 
-        if ($filters->sourceSystem() !== null) {
+        if (null !== $filters->sourceSystem()) {
             $queryBuilder
                 ->andWhere('workflow_run.sourceSystem = :sourceSystem')
                 ->setParameter('sourceSystem', $filters->sourceSystem());
         }
 
-        if ($filters->targetSystem() !== null) {
+        if (null !== $filters->targetSystem()) {
             $queryBuilder
                 ->andWhere('workflow_run.targetSystem = :targetSystem')
                 ->setParameter('targetSystem', $filters->targetSystem());
         }
 
-        if ($filters->errorPresence() === 'with') {
+        if ('with' === $filters->errorPresence()) {
             $queryBuilder
                 ->andWhere('workflow_run.status IN (:errorStatuses)')
                 ->setParameter('errorStatuses', $errorStatuses);
-        } elseif ($filters->errorPresence() === 'without') {
+        } elseif ('without' === $filters->errorPresence()) {
             $queryBuilder
                 ->andWhere('workflow_run.status NOT IN (:errorStatuses)')
                 ->setParameter('errorStatuses', $errorStatuses);
         }
 
-        if ($filters->dateFrom() !== null) {
+        if (null !== $filters->dateFrom()) {
             $queryBuilder
                 ->andWhere('workflow_run.createdAt >= :dateFrom')
                 ->setParameter('dateFrom', $filters->dateFrom());
         }
 
-        if ($filters->dateTo() !== null) {
+        if (null !== $filters->dateTo()) {
             $queryBuilder
                 ->andWhere('workflow_run.createdAt <= :dateTo')
                 ->setParameter('dateTo', $filters->dateTo());
@@ -578,7 +578,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
 
     private function workflowNameCondition(?string $workflowName): string
     {
-        return $workflowName !== null ? 'AND workflow_name = :workflowName' : '';
+        return null !== $workflowName ? 'AND workflow_name = :workflowName' : '';
     }
 
     /**
@@ -586,28 +586,28 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
      */
     private function workflowNameParameter(?string $workflowName): array
     {
-        return $workflowName !== null ? ['workflowName' => $workflowName] : [];
+        return null !== $workflowName ? ['workflowName' => $workflowName] : [];
     }
 
     private function bucketExpression(string $column, string $bucket): string
     {
         $platform = $this->getEntityManager()->getConnection()->getDatabasePlatform();
-        $format = $bucket === 'month' ? '%Y-%m' : '%Y-%m-%d';
+        $format = 'month' === $bucket ? '%Y-%m' : '%Y-%m-%d';
 
         if ($platform instanceof PostgreSQLPlatform) {
-            return sprintf(
+            return \sprintf(
                 "TO_CHAR(%s, '%s')",
                 $column,
-                $bucket === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD',
+                'month' === $bucket ? 'YYYY-MM' : 'YYYY-MM-DD',
             );
         }
 
         if ($platform instanceof SQLitePlatform) {
-            return sprintf("strftime('%s', %s)", $format, $column);
+            return \sprintf("strftime('%s', %s)", $format, $column);
         }
 
         if ($platform instanceof AbstractMySQLPlatform) {
-            return sprintf("DATE_FORMAT(%s, '%s')", $column, $format);
+            return \sprintf("DATE_FORMAT(%s, '%s')", $column, $format);
         }
 
         throw new \RuntimeException('Unsupported database platform for workflow statistics bucketing.');
@@ -618,15 +618,15 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         $platform = $this->getEntityManager()->getConnection()->getDatabasePlatform();
 
         if ($platform instanceof PostgreSQLPlatform) {
-            return sprintf('GREATEST(FLOOR(EXTRACT(EPOCH FROM (%s - %s)) * 1000), 0)', $finishedAtColumn, $startedAtColumn);
+            return \sprintf('GREATEST(FLOOR(EXTRACT(EPOCH FROM (%s - %s)) * 1000), 0)', $finishedAtColumn, $startedAtColumn);
         }
 
         if ($platform instanceof SQLitePlatform) {
-            return sprintf('MAX(CAST((julianday(%s) - julianday(%s)) * 86400000 AS INTEGER), 0)', $finishedAtColumn, $startedAtColumn);
+            return \sprintf('MAX(CAST((julianday(%s) - julianday(%s)) * 86400000 AS INTEGER), 0)', $finishedAtColumn, $startedAtColumn);
         }
 
         if ($platform instanceof AbstractMySQLPlatform) {
-            return sprintf('GREATEST(TIMESTAMPDIFF(MICROSECOND, %s, %s) DIV 1000, 0)', $startedAtColumn, $finishedAtColumn);
+            return \sprintf('GREATEST(TIMESTAMPDIFF(MICROSECOND, %s, %s) DIV 1000, 0)', $startedAtColumn, $finishedAtColumn);
         }
 
         throw new \RuntimeException('Unsupported database platform for workflow statistics durations.');
@@ -642,7 +642,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     public function findRelaunchesOf(WorkflowRun $workflowRun): array
     {
         $runIds = $this->getEntityManager()->getConnection()->fetchFirstColumn(
-            sprintf(
+            \sprintf(
                 'SELECT run_id FROM fluxx_workflow_run
                  WHERE workflow_name = :workflowName
                    AND created_at >= :createdAt
@@ -653,7 +653,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             [
                 'workflowName' => $workflowRun->workflowName(),
                 'createdAt' => $workflowRun->createdAt(),
-                'marker' => sprintf('%%"original_run_id":%%"%s"%%', $workflowRun->runId()),
+                'marker' => \sprintf('%%"original_run_id":%%"%s"%%', $workflowRun->runId()),
             ],
             [
                 'createdAt' => Types::DATETIME_IMMUTABLE,
@@ -666,7 +666,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         foreach ($runIds as $runId) {
             $run = $runs[$runId] ?? null;
 
-            if ($run !== null && ($run->relaunchMetadata()['original_run_id'] ?? null) === $workflowRun->runId()) {
+            if (null !== $run && ($run->relaunchMetadata()['original_run_id'] ?? null) === $workflowRun->runId()) {
                 $relaunches[] = $run;
             }
         }
@@ -679,35 +679,35 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         $platform = $this->getEntityManager()->getConnection()->getDatabasePlatform();
 
         if ($platform instanceof PostgreSQLPlatform) {
-            return sprintf('CAST(%s AS TEXT)', $column);
+            return \sprintf('CAST(%s AS TEXT)', $column);
         }
 
         if ($platform instanceof SQLitePlatform) {
-            return sprintf('CAST(%s AS TEXT)', $column);
+            return \sprintf('CAST(%s AS TEXT)', $column);
         }
 
         if ($platform instanceof AbstractMySQLPlatform) {
-            return sprintf('CAST(%s AS CHAR)', $column);
+            return \sprintf('CAST(%s AS CHAR)', $column);
         }
 
         throw new \RuntimeException('Unsupported database platform for workflow statistics JSON casting.');
     }
 
-    private function toDateTimeImmutable(mixed $value): ?DateTimeImmutable
+    private function toDateTimeImmutable(mixed $value): ?\DateTimeImmutable
     {
-        if (!$value instanceof \DateTimeInterface && (!is_string($value) || $value === '')) {
+        if (!$value instanceof \DateTimeInterface && (!\is_string($value) || '' === $value)) {
             return null;
         }
 
-        return $value instanceof DateTimeImmutable
+        return $value instanceof \DateTimeImmutable
             ? $value
-            : new DateTimeImmutable($value instanceof \DateTimeInterface ? $value->format(DATE_ATOM) : $value);
+            : new \DateTimeImmutable($value instanceof \DateTimeInterface ? $value->format(\DATE_ATOM) : $value);
     }
 
     /**
      * @param list<string> $statuses
      */
-    public function countRunsBeforeDate(DateTimeImmutable $before, array $statuses = [], ?string $workflowCode = null): int
+    public function countRunsBeforeDate(\DateTimeImmutable $before, array $statuses = [], ?string $workflowCode = null): int
     {
         $qb = $this->getEntityManager()->getConnection()->createQueryBuilder()
             ->select('COUNT(id)')
@@ -715,12 +715,12 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->where('created_at < :before')
             ->setParameter('before', $before, Types::DATETIME_IMMUTABLE);
 
-        if ($statuses !== []) {
+        if ([] !== $statuses) {
             $qb->andWhere('status IN (:statuses)')
                 ->setParameter('statuses', $statuses, ArrayParameterType::STRING);
         }
 
-        if ($workflowCode !== null) {
+        if (null !== $workflowCode) {
             $qb->andWhere('workflow_name = :workflowCode')
                 ->setParameter('workflowCode', $workflowCode);
         }
@@ -731,19 +731,19 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     /**
      * @param list<string> $statuses
      */
-    public function deleteRunsBeforeDate(DateTimeImmutable $before, array $statuses = [], ?string $workflowCode = null): int
+    public function deleteRunsBeforeDate(\DateTimeImmutable $before, array $statuses = [], ?string $workflowCode = null): int
     {
         $qb = $this->getEntityManager()->getConnection()->createQueryBuilder()
             ->delete('fluxx_workflow_run')
             ->where('created_at < :before')
             ->setParameter('before', $before, Types::DATETIME_IMMUTABLE);
 
-        if ($statuses !== []) {
+        if ([] !== $statuses) {
             $qb->andWhere('status IN (:statuses)')
                 ->setParameter('statuses', $statuses, ArrayParameterType::STRING);
         }
 
-        if ($workflowCode !== null) {
+        if (null !== $workflowCode) {
             $qb->andWhere('workflow_name = :workflowCode')
                 ->setParameter('workflowCode', $workflowCode);
         }
@@ -754,9 +754,9 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     /**
      * @param list<string> $statuses
      */
-    public function markRunsAsPayloadsPruned(DateTimeImmutable $before, array $statuses, ?string $workflowCode = null): int
+    public function markRunsAsPayloadsPruned(\DateTimeImmutable $before, array $statuses, ?string $workflowCode = null): int
     {
-        if ($statuses === []) {
+        if ([] === $statuses) {
             return 0;
         }
 
@@ -769,7 +769,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->setParameter('before', $before, Types::DATETIME_IMMUTABLE)
             ->setParameter('statuses', $statuses, ArrayParameterType::STRING);
 
-        if ($workflowCode !== null) {
+        if (null !== $workflowCode) {
             $qb->andWhere('workflow_name = :workflowCode')
                 ->setParameter('workflowCode', $workflowCode);
         }

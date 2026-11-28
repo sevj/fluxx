@@ -6,7 +6,6 @@ namespace Fluxx\Controller;
 
 use Fluxx\Operations\WorkflowRunFilterFactory;
 use Fluxx\Ui\RunCatalog;
-use Fluxx\Ui\WorkflowRunFilters;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

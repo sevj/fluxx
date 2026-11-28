@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\WorkflowPayloadRepository;
 
@@ -43,7 +42,7 @@ class WorkflowPayload
     private array $metadata;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $createdAt;
+    private \DateTimeImmutable $createdAt;
 
     /**
      * @param array<string, mixed> $metadata
@@ -64,7 +63,7 @@ class WorkflowPayload
         $this->targetStepName = $targetStepName;
         $this->sequence = $sequence;
         $this->metadata = $metadata;
-        $this->createdAt = new DateTimeImmutable();
+        $this->createdAt = new \DateTimeImmutable();
     }
 
     public function id(): ?int
@@ -150,7 +149,7 @@ class WorkflowPayload
         return $this->metadata;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }

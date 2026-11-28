@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
@@ -38,9 +37,9 @@ final class WorkflowStatisticsViewFactoryTest extends TestCase
 
     #[Test]
     #[DataProvider('labels')]
-    public function the_chart_labels_follow_the_locale(string $locale, string $range, string $label, string $axisLabel): void
+    public function theChartLabelsFollowTheLocale(string $locale, string $range, string $label, string $axisLabel): void
     {
-        $points = $this->factory()->build($range, null, new DateTimeImmutable('2026-11-04'))->points();
+        $points = $this->factory()->build($range, null, new \DateTimeImmutable('2026-11-04'))->points();
         $today = $points[array_key_last($points)];
         $translator = $this->translator($locale);
 
@@ -49,7 +48,7 @@ final class WorkflowStatisticsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function durations_and_large_counts_are_readable(): void
+    public function durationsAndLargeCountsAreReadable(): void
     {
         $metrics = $this->factory(durations: [3_600_000, 7_200_000], processed: 3_824_892)->build('week')->metrics();
         $values = [];
@@ -65,7 +64,7 @@ final class WorkflowStatisticsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function no_finished_run_shows_no_duration(): void
+    public function noFinishedRunShowsNoDuration(): void
     {
         $metrics = $this->factory()->build('week')->metrics();
 
@@ -76,7 +75,7 @@ final class WorkflowStatisticsViewFactoryTest extends TestCase
     {
         $translator = new Translator($locale);
         $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', __DIR__ . '/../../translations/fluxx.' . $locale . '.yaml', $locale, 'fluxx');
+        $translator->addResource('yaml', __DIR__.'/../../translations/fluxx.'.$locale.'.yaml', $locale, 'fluxx');
 
         return $translator;
     }

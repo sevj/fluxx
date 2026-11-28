@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Entity\WorkflowRunReport;
 use Fluxx\Workflow\Report\RunReportBuilder;
 
@@ -18,26 +17,26 @@ final readonly class RunReportView
     public const SHORT_STEP_MS = 60000;
 
     /**
-     * @param list<array{label: string, value: string, hint: ?string, hintParameters: array<string, string>, tone: ?string}> $kpis
-     * @param list<array{label: string, read: string, excluded: string, written: string, created: string, rejected: string, duration: string, rate: ?string}> $objects
-     * @param list<array{label: string, source: string, read: string, excluded: string, written: string, removed: string, rejected: string, duration: string, rate: ?string}> $links
-     * @param list<array{step: RunTimelineStepView, critical: bool, preserved: bool, duration: string, rate: ?string}> $timelineRows
-     * @param list<array{name: string, duration: string}> $criticalPath
-     * @param array{code: string, name: string, duration: string, processed: string, rate: ?string}|null $longestStep
-     * @param array{code: string, name: string, value: string}|null $memoryPeak
+     * @param list<array{label: string, value: string, hint: ?string, hintParameters: array<string, string>, tone: ?string}>                                                                                   $kpis
+     * @param list<array{label: string, read: string, excluded: string, written: string, created: string, rejected: string, duration: string, rate: ?string}>                                                  $objects
+     * @param list<array{label: string, source: string, read: string, excluded: string, written: string, removed: string, rejected: string, duration: string, rate: ?string}>                                  $links
+     * @param list<array{step: RunTimelineStepView, critical: bool, preserved: bool, duration: string, rate: ?string}>                                                                                         $timelineRows
+     * @param list<array{name: string, duration: string}>                                                                                                                                                      $criticalPath
+     * @param array{code: string, name: string, duration: string, processed: string, rate: ?string}|null                                                                                                       $longestStep
+     * @param array{code: string, name: string, value: string}|null                                                                                                                                            $memoryPeak
      * @param list<array{title: ?string, titleKey: ?string, source: string, tone: string, kindKey: string, countKey: string, count: string, lines: list<array{key: string, value: string}>, hiddenLines: int}> $anomalies
-     * @param list<array{step: string, message: string}> $unreadableStepReports
-     * @param list<array{step: string, subject: ?string, name: string, hint: ?string, outcomeKey: string, tone: string, expected: string, actual: string, samples: list<string>}> $checks
-     * @param list<array{title: string, available: bool, message: ?string, lines: list<array{label: string, detail: ?string, status: ?string, tone: string}>}> $sections
+     * @param list<array{step: string, message: string}>                                                                                                                                                       $unreadableStepReports
+     * @param list<array{step: string, subject: ?string, name: string, hint: ?string, outcomeKey: string, tone: string, expected: string, actual: string, samples: list<string>}>                              $checks
+     * @param list<array{title: string, available: bool, message: ?string, lines: list<array{label: string, detail: ?string, status: ?string, tone: string}>}>                                                 $sections
      */
     public function __construct(
         public string $workflowCode,
         public string $workflowName,
         public string $status,
         public string $trigger,
-        public ?DateTimeImmutable $startedAt,
-        public ?DateTimeImmutable $finishedAt,
-        public DateTimeImmutable $builtAt,
+        public ?\DateTimeImmutable $startedAt,
+        public ?\DateTimeImmutable $finishedAt,
+        public \DateTimeImmutable $builtAt,
         public array $kpis,
         public array $objects,
         public array $links,
@@ -64,18 +63,18 @@ final readonly class RunReportView
      */
     public function tabs(): array
     {
-        $deviations = count($this->checkDeviations());
-        $anomalies = count($this->anomalies) + count($this->unreadableStepReports);
+        $deviations = \count($this->checkDeviations());
+        $anomalies = \count($this->anomalies) + \count($this->unreadableStepReports);
         $tabs = [
             ['id' => 'overview', 'label' => null, 'labelKey' => 'run_report.tabs.overview', 'count' => null, 'tone' => null],
-            ['id' => 'objects', 'label' => null, 'labelKey' => 'run_report.tabs.objects', 'count' => self::number(count($this->objects)), 'tone' => null],
+            ['id' => 'objects', 'label' => null, 'labelKey' => 'run_report.tabs.objects', 'count' => self::number(\count($this->objects)), 'tone' => null],
         ];
 
-        if ($this->links !== []) {
-            $tabs[] = ['id' => 'links', 'label' => null, 'labelKey' => 'run_report.tabs.links', 'count' => self::number(count($this->links)), 'tone' => null];
+        if ([] !== $this->links) {
+            $tabs[] = ['id' => 'links', 'label' => null, 'labelKey' => 'run_report.tabs.links', 'count' => self::number(\count($this->links)), 'tone' => null];
         }
 
-        if ($this->checks !== []) {
+        if ([] !== $this->checks) {
             $tabs[] = ['id' => 'checks', 'label' => null, 'labelKey' => 'run_report.tabs.checks', 'count' => $deviations > 0 ? self::number($deviations) : null, 'tone' => $deviations > 0 ? 'completed-with-warnings' : 'completed'];
         }
 
@@ -86,7 +85,7 @@ final readonly class RunReportView
         $tabs[] = ['id' => 'performance', 'label' => null, 'labelKey' => 'run_report.tabs.performance', 'count' => null, 'tone' => null];
 
         foreach ($this->sections as $index => $section) {
-            $tabs[] = ['id' => 'section-' . ($index + 1), 'label' => $section['title'], 'labelKey' => null, 'count' => null, 'tone' => $section['available'] ? null : 'failed'];
+            $tabs[] = ['id' => 'section-'.($index + 1), 'label' => $section['title'], 'labelKey' => null, 'count' => null, 'tone' => $section['available'] ? null : 'failed'];
         }
 
         return $tabs;
@@ -97,7 +96,7 @@ final readonly class RunReportView
      */
     public function checkDeviations(): array
     {
-        return array_values(array_filter($this->checks, static fn (array $check): bool => $check['tone'] !== 'completed'));
+        return array_values(array_filter($this->checks, static fn (array $check): bool => 'completed' !== $check['tone']));
     }
 
     /**
@@ -105,7 +104,7 @@ final readonly class RunReportView
      */
     public function checksWithoutDeviation(): array
     {
-        return array_values(array_filter($this->checks, static fn (array $check): bool => $check['tone'] === 'completed'));
+        return array_values(array_filter($this->checks, static fn (array $check): bool => 'completed' === $check['tone']));
     }
 
     /**
@@ -120,7 +119,7 @@ final readonly class RunReportView
         $bySubject = [];
 
         foreach ($this->checks as $index => $check) {
-            if ($check['subject'] === null) {
+            if (null === $check['subject']) {
                 continue;
             }
 
@@ -148,7 +147,7 @@ final readonly class RunReportView
      */
     public function checksWithoutSubject(): array
     {
-        return array_values(array_filter($this->checks, static fn (array $check): bool => $check['subject'] === null));
+        return array_values(array_filter($this->checks, static fn (array $check): bool => null === $check['subject']));
     }
 
     /**
@@ -158,19 +157,19 @@ final readonly class RunReportView
     {
         $content = $report->content();
 
-        if ($report->formatVersion() !== RunReportBuilder::FORMAT_VERSION || ($content['format_version'] ?? null) !== RunReportBuilder::FORMAT_VERSION) {
-            throw new UnreadableRunReportException(sprintf('The report has the format version %d, %d is expected.', $report->formatVersion(), RunReportBuilder::FORMAT_VERSION));
+        if (RunReportBuilder::FORMAT_VERSION !== $report->formatVersion() || ($content['format_version'] ?? null) !== RunReportBuilder::FORMAT_VERSION) {
+            throw new UnreadableRunReportException(\sprintf('The report has the format version %d, %d is expected.', $report->formatVersion(), RunReportBuilder::FORMAT_VERSION));
         }
 
         $summary = $content['summary'] ?? null;
 
-        if (!is_array($summary) || !is_string($summary['status'] ?? null)) {
+        if (!\is_array($summary) || !\is_string($summary['status'] ?? null)) {
             throw new UnreadableRunReportException('The report has no readable summary.');
         }
 
         $steps = [];
         foreach (self::rows($content, 'steps') as $step) {
-            if (is_string($step['code'] ?? null)) {
+            if (\is_string($step['code'] ?? null)) {
                 $steps[$step['code']] = $step;
             }
         }
@@ -216,21 +215,22 @@ final readonly class RunReportView
     }
 
     /**
-     * @param array<string, mixed> $summary
+     * @param array<string, mixed>       $summary
      * @param list<array<string, mixed>> $objects
      * @param list<array<string, mixed>> $links
+     *
      * @return list<array{label: string, value: string, hint: ?string, hintParameters: array<string, string>, tone: ?string}>
      */
     private static function kpis(array $summary, array $objects, array $links): array
     {
-        $linkTotals = is_array($summary['links'] ?? null) && $links !== [] ? $summary['links'] : [];
-        $totals = is_array($summary['objects'] ?? null) && $objects !== [] ? $summary['objects'] : [];
+        $linkTotals = \is_array($summary['links'] ?? null) && [] !== $links ? $summary['links'] : [];
+        $totals = \is_array($summary['objects'] ?? null) && [] !== $objects ? $summary['objects'] : [];
         $rejected = self::int($totals, 'rejected');
         $reasons = [];
 
         foreach ($objects as $object) {
-            foreach (is_array($object['excluded'] ?? null) ? $object['excluded'] : [] as $reason => $count) {
-                if (is_int($count) && $count > 0) {
+            foreach (\is_array($object['excluded'] ?? null) ? $object['excluded'] : [] as $reason => $count) {
+                if (\is_int($count) && $count > 0) {
                     $reasons[(string) $reason] = ($reasons[(string) $reason] ?? 0) + $count;
                 }
             }
@@ -251,16 +251,16 @@ final readonly class RunReportView
             [
                 'label' => 'run_report.kpi.written',
                 'value' => self::number(self::int($totals, 'written')),
-                'hint' => $objects === [] ? null : 'run_report.kpi.written_hint',
-                'hintParameters' => ['%count%' => self::number(count($objects))],
+                'hint' => [] === $objects ? null : 'run_report.kpi.written_hint',
+                'hintParameters' => ['%count%' => self::number(\count($objects))],
                 'tone' => null,
             ],
             [
                 'label' => 'run_report.kpi.links',
                 'value' => self::number(self::int($linkTotals, 'written')),
-                'hint' => $links === [] ? 'run_report.kpi.links_absent_hint' : 'run_report.kpi.links_hint',
-                'hintParameters' => $links === [] ? [] : [
-                    '%count%' => self::number(count($links)),
+                'hint' => [] === $links ? 'run_report.kpi.links_absent_hint' : 'run_report.kpi.links_hint',
+                'hintParameters' => [] === $links ? [] : [
+                    '%count%' => self::number(\count($links)),
                     '%removed%' => self::number(self::int($linkTotals, 'removed')),
                 ],
                 'tone' => null,
@@ -268,23 +268,24 @@ final readonly class RunReportView
             [
                 'label' => 'run_report.kpi.rejected',
                 'value' => self::number($rejected),
-                'hint' => $objects === [] ? null : 'run_report.kpi.rejected_hint',
+                'hint' => [] === $objects ? null : 'run_report.kpi.rejected_hint',
                 'hintParameters' => [],
-                'tone' => $rejected !== null && $rejected > 0 ? 'error' : null,
+                'tone' => null !== $rejected && $rejected > 0 ? 'error' : null,
             ],
             [
                 'label' => 'run_report.kpi.excluded',
                 'value' => self::number(self::int($totals, 'excluded')),
-                'hint' => $reasons === [] ? null : 'run_report.kpi.excluded_hint',
-                'hintParameters' => ['%reasons%' => implode(', ', array_slice(array_keys($reasons), 0, 3))],
+                'hint' => [] === $reasons ? null : 'run_report.kpi.excluded_hint',
+                'hintParameters' => ['%reasons%' => implode(', ', \array_slice(array_keys($reasons), 0, 3))],
                 'tone' => null,
             ],
         ];
     }
 
     /**
-     * @param array<string, mixed> $object
+     * @param array<string, mixed>                $object
      * @param array<string, array<string, mixed>> $steps
+     *
      * @return array{label: string, read: string, excluded: string, written: string, created: string, rejected: string, duration: string, rate: ?string}
      */
     private static function objectRow(array $object, array $steps): array
@@ -294,7 +295,7 @@ final readonly class RunReportView
         foreach (self::stringList($object['steps'] ?? null) as $code) {
             $stepDuration = self::int($steps[$code] ?? [], 'duration_ms');
 
-            if ($stepDuration !== null) {
+            if (null !== $stepDuration) {
                 $durationMs = ($durationMs ?? 0) + $stepDuration;
             }
         }
@@ -309,13 +310,14 @@ final readonly class RunReportView
             'created' => self::number(self::int($object, 'created')),
             'rejected' => self::number(self::int($object, 'rejected_total')),
             'duration' => self::duration($durationMs),
-            'rate' => $written !== null && $written > 0 && $durationMs !== null && $durationMs > 0 ? self::rate($written / ($durationMs / 1000)) : null,
+            'rate' => null !== $written && $written > 0 && null !== $durationMs && $durationMs > 0 ? self::rate($written / ($durationMs / 1000)) : null,
         ];
     }
 
     /**
-     * @param array<string, mixed> $link
+     * @param array<string, mixed>                $link
      * @param array<string, array<string, mixed>> $steps
+     *
      * @return array{label: string, source: string, read: string, excluded: string, written: string, removed: string, rejected: string, duration: string, rate: ?string}
      */
     private static function linkRow(array $link, array $steps): array
@@ -342,7 +344,8 @@ final readonly class RunReportView
      * Steps shorter than a minute are counted instead of drawn, so the long ones stay readable.
      *
      * @param array<string, array<string, mixed>> $steps
-     * @param list<string> $criticalPath
+     * @param list<string>                        $criticalPath
+     *
      * @return array{list<array{step: RunTimelineStepView, critical: bool, preserved: bool, duration: string, rate: ?string}>, int, int}
      */
     private static function timelineRows(RunTimelineView $timeline, array $steps, array $criticalPath): array
@@ -364,7 +367,7 @@ final readonly class RunReportView
             $durationMs = self::int($reported, 'duration_ms') ?? $step->durationMs();
             $preserved = ($reported['relaunch'] ?? null) === 'preserved';
 
-            if ($durationMs === null || $durationMs < self::SHORT_STEP_MS) {
+            if (null === $durationMs || $durationMs < self::SHORT_STEP_MS) {
                 ++$short;
                 $shortPreserved += $preserved ? 1 : 0;
 
@@ -374,10 +377,10 @@ final readonly class RunReportView
             $throughput = $reported['throughput_per_second'] ?? null;
             $rows[] = [
                 'step' => $step,
-                'critical' => in_array($code, $criticalPath, true),
+                'critical' => \in_array($code, $criticalPath, true),
                 'preserved' => $preserved,
                 'duration' => self::duration($durationMs),
-                'rate' => is_int($throughput) || is_float($throughput) ? self::rate((float) $throughput) : null,
+                'rate' => \is_int($throughput) || \is_float($throughput) ? self::rate((float) $throughput) : null,
             ];
         }
 
@@ -386,11 +389,12 @@ final readonly class RunReportView
 
     /**
      * @param array<string, mixed>|null $step
+     *
      * @return array{code: string, name: string, duration: string, processed: string, rate: ?string}|null
      */
     private static function longestStep(?array $step): ?array
     {
-        if ($step === null) {
+        if (null === $step) {
             return null;
         }
 
@@ -401,31 +405,33 @@ final readonly class RunReportView
             'name' => self::string($step, 'name') ?? (string) $step['code'],
             'duration' => self::duration(self::int($step, 'duration_ms')),
             'processed' => self::number(self::int($step, 'processed_count')),
-            'rate' => is_int($throughput) || is_float($throughput) ? self::rate((float) $throughput) : null,
+            'rate' => \is_int($throughput) || \is_float($throughput) ? self::rate((float) $throughput) : null,
         ];
     }
 
     /**
      * @param array<string, mixed>|null $step
+     *
      * @return array{code: string, name: string, value: string}|null
      */
     private static function memoryPeak(?array $step): ?array
     {
-        $bytes = $step !== null ? self::int($step, 'memory_peak_bytes') : null;
+        $bytes = null !== $step ? self::int($step, 'memory_peak_bytes') : null;
 
-        if ($step === null || $bytes === null) {
+        if (null === $step || null === $bytes) {
             return null;
         }
 
         return [
             'code' => (string) $step['code'],
             'name' => self::string($step, 'name') ?? (string) $step['code'],
-            'value' => number_format($bytes / 1048576, 2, '.', ' ') . ' MB',
+            'value' => number_format($bytes / 1048576, 2, '.', ' ').' MB',
         ];
     }
 
     /**
      * @param array<string, mixed> $content
+     *
      * @return list<array{title: ?string, titleKey: ?string, source: string, tone: string, kindKey: string, countKey: string, count: string, lines: list<array{key: string, value: string}>, hiddenLines: int}>
      */
     private static function declaredAnomalies(array $content): array
@@ -436,13 +442,13 @@ final readonly class RunReportView
             $blocking = ($anomaly['severity'] ?? null) === 'blocking';
             $lines = [];
 
-            foreach (is_array($anomaly['lines'] ?? null) ? $anomaly['lines'] : [] as $key => $value) {
-                if (is_int($value) || is_string($value)) {
-                    $lines[] = ['key' => (string) $key, 'value' => is_int($value) ? self::number($value) : $value];
+            foreach (\is_array($anomaly['lines'] ?? null) ? $anomaly['lines'] : [] as $key => $value) {
+                if (\is_int($value) || \is_string($value)) {
+                    $lines[] = ['key' => (string) $key, 'value' => \is_int($value) ? self::number($value) : $value];
                 }
             }
 
-            $total = self::int($anomaly, 'line_total') ?? count($lines);
+            $total = self::int($anomaly, 'line_total') ?? \count($lines);
             $anomalies[] = [
                 'title' => self::string($anomaly, 'title') ?? self::ABSENT,
                 'titleKey' => null,
@@ -452,7 +458,7 @@ final readonly class RunReportView
                 'countKey' => 'run_report.anomalies.line_count',
                 'count' => self::number($total),
                 'lines' => $lines,
-                'hiddenLines' => max(0, $total - count($lines)),
+                'hiddenLines' => max(0, $total - \count($lines)),
             ];
         }
 
@@ -461,6 +467,7 @@ final readonly class RunReportView
 
     /**
      * @param list<array<string, mixed>> $objects
+     *
      * @return list<array{title: ?string, titleKey: ?string, source: string, tone: string, kindKey: string, countKey: string, count: string, lines: list<array{key: string, value: string}>, hiddenLines: int}>
      */
     private static function exclusions(array $objects): array
@@ -471,15 +478,15 @@ final readonly class RunReportView
         foreach ($objects as $object) {
             $label = self::string($object, 'label') ?? self::ABSENT;
 
-            foreach (is_array($object['excluded'] ?? null) ? $object['excluded'] : [] as $reason => $count) {
-                if (is_int($count) && $count > 0) {
-                    $counts[$label . ' · ' . $reason] = $count;
+            foreach (\is_array($object['excluded'] ?? null) ? $object['excluded'] : [] as $reason => $count) {
+                if (\is_int($count) && $count > 0) {
+                    $counts[$label.' · '.$reason] = $count;
                     $labels[$label] = true;
                 }
             }
         }
 
-        if ($counts === []) {
+        if ([] === $counts) {
             return [];
         }
 
@@ -504,6 +511,7 @@ final readonly class RunReportView
 
     /**
      * @param list<array<string, mixed>> $objects
+     *
      * @return list<array{title: ?string, titleKey: ?string, source: string, tone: string, kindKey: string, countKey: string, count: string, lines: list<array{key: string, value: string}>, hiddenLines: int}>
      */
     private static function rejections(array $objects): array
@@ -513,13 +521,13 @@ final readonly class RunReportView
         foreach ($objects as $object) {
             $total = self::int($object, 'rejected_total') ?? 0;
 
-            if ($total === 0) {
+            if (0 === $total) {
                 continue;
             }
 
             $lines = [];
-            foreach (is_array($object['rejected'] ?? null) ? $object['rejected'] : [] as $record) {
-                if (is_array($record)) {
+            foreach (\is_array($object['rejected'] ?? null) ? $object['rejected'] : [] as $record) {
+                if (\is_array($record)) {
                     $lines[] = ['key' => self::string($record, 'key') ?? self::ABSENT, 'value' => self::string($record, 'message') ?? ''];
                 }
             }
@@ -534,7 +542,7 @@ final readonly class RunReportView
                 'countKey' => 'run_report.anomalies.record_count',
                 'count' => self::number($total),
                 'lines' => $lines,
-                'hiddenLines' => max(0, $total - count($lines)),
+                'hiddenLines' => max(0, $total - \count($lines)),
             ];
         }
 
@@ -543,6 +551,7 @@ final readonly class RunReportView
 
     /**
      * @param array<string, mixed> $check
+     *
      * @return array{step: string, subject: ?string, name: string, hint: ?string, outcomeKey: string, tone: string, expected: string, actual: string, samples: list<string>}
      */
     private static function checkRow(array $check): array
@@ -564,13 +573,14 @@ final readonly class RunReportView
 
     /**
      * @param array<string, mixed> $section
+     *
      * @return array{title: string, available: bool, message: ?string, lines: list<array{label: string, detail: ?string, status: ?string, tone: string}>}
      */
     private static function sectionRow(array $section): array
     {
         $lines = [];
-        foreach (is_array($section['lines'] ?? null) ? $section['lines'] : [] as $line) {
-            if (!is_array($line)) {
+        foreach (\is_array($section['lines'] ?? null) ? $section['lines'] : [] as $line) {
+            if (!\is_array($line)) {
                 continue;
             }
 
@@ -598,13 +608,14 @@ final readonly class RunReportView
 
     /**
      * @param array<string, mixed> $content
+     *
      * @return list<array<string, mixed>>
      */
     private static function rows(array $content, string $key): array
     {
         $rows = $content[$key] ?? null;
 
-        return is_array($rows) ? array_values(array_filter($rows, is_array(...))) : [];
+        return \is_array($rows) ? array_values(array_filter($rows, is_array(...))) : [];
     }
 
     /**
@@ -612,11 +623,11 @@ final readonly class RunReportView
      */
     private static function stringList(mixed $values): array
     {
-        if (!is_array($values)) {
+        if (!\is_array($values)) {
             return [];
         }
 
-        return array_values(array_map(strval(...), array_filter($values, static fn (mixed $value): bool => is_string($value) || is_int($value))));
+        return array_values(array_map(strval(...), array_filter($values, static fn (mixed $value): bool => \is_string($value) || \is_int($value))));
     }
 
     /**
@@ -626,7 +637,7 @@ final readonly class RunReportView
     {
         $value = $row[$key] ?? null;
 
-        return is_string($value) || is_int($value) ? (string) $value : null;
+        return \is_string($value) || \is_int($value) ? (string) $value : null;
     }
 
     /**
@@ -636,22 +647,22 @@ final readonly class RunReportView
     {
         $value = $row[$key] ?? null;
 
-        return is_int($value) ? $value : null;
+        return \is_int($value) ? $value : null;
     }
 
     /**
      * @param array<array-key, mixed> $row
      */
-    private static function date(array $row, string $key): ?DateTimeImmutable
+    private static function date(array $row, string $key): ?\DateTimeImmutable
     {
         $value = self::string($row, $key);
 
-        if ($value === null) {
+        if (null === $value) {
             return null;
         }
 
         try {
-            return new DateTimeImmutable($value);
+            return new \DateTimeImmutable($value);
         } catch (\Exception) {
             return null;
         }
@@ -659,7 +670,7 @@ final readonly class RunReportView
 
     private static function number(?int $value): string
     {
-        return $value === null ? self::ABSENT : number_format($value, 0, '.', ' ');
+        return null === $value ? self::ABSENT : number_format($value, 0, '.', ' ');
     }
 
     private static function rate(float $perSecond): string
@@ -669,11 +680,11 @@ final readonly class RunReportView
 
     private static function duration(?int $milliseconds): string
     {
-        return $milliseconds === null ? self::ABSENT : DurationFormatter::format($milliseconds);
+        return null === $milliseconds ? self::ABSENT : DurationFormatter::format($milliseconds);
     }
 
     private static function share(?int $part, ?int $whole): ?int
     {
-        return $part === null || $whole === null || $whole <= 0 ? null : (int) round(min(1, $part / $whole) * 100);
+        return null === $part || null === $whole || $whole <= 0 ? null : (int) round(min(1, $part / $whole) * 100);
     }
 }

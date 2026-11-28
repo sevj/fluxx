@@ -8,14 +8,13 @@ use Fluxx\Command\CancelWorkflowRunCommand;
 use Fluxx\Operations\WorkflowCancelOperator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class CancelWorkflowRunCommandTest extends TestCase
 {
     #[Test]
-    public function it_cancels_an_active_run(): void
+    public function itCancelsAnActiveRun(): void
     {
         $operator = $this->createMock(WorkflowCancelOperator::class);
         $operator->expects(self::once())
@@ -35,7 +34,7 @@ final class CancelWorkflowRunCommandTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_a_run_that_is_no_longer_active(): void
+    public function itRefusesARunThatIsNoLongerActive(): void
     {
         $operator = $this->createStub(WorkflowCancelOperator::class);
         $operator->method('cancelRun')->willReturn(false);
@@ -48,10 +47,10 @@ final class CancelWorkflowRunCommandTest extends TestCase
     }
 
     #[Test]
-    public function it_reports_an_unknown_run(): void
+    public function itReportsAnUnknownRun(): void
     {
         $operator = $this->createStub(WorkflowCancelOperator::class);
-        $operator->method('cancelRun')->willThrowException(new RuntimeException('Workflow run "nope" was not found.'));
+        $operator->method('cancelRun')->willThrowException(new \RuntimeException('Workflow run "nope" was not found.'));
 
         $tester = new CommandTester(new CancelWorkflowRunCommand($operator));
         $exitCode = $tester->execute(['run-id' => 'nope']);

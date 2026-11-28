@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowLoopRun;
@@ -39,11 +38,11 @@ final readonly class ActiveRunsViewFactory
     }
 
     /**
-     * @param array<string, StepProgress> $stepProgress live progress indexed by step code
-     * @param array<string, WorkflowLoopRun> $loopRuns loop runs of the run, by loop code
-     * @param list<WorkflowStepRun> $stepRuns the steps of the workflow graph, and at least the unfinished batches of loops
-     * @param DateTimeImmutable|null $lastStepActivityAt when a step of the run last did something, finished batches
-     *                                                   included; computed from $stepRuns when not given
+     * @param array<string, StepProgress>    $stepProgress       live progress indexed by step code
+     * @param array<string, WorkflowLoopRun> $loopRuns           loop runs of the run, by loop code
+     * @param list<WorkflowStepRun>          $stepRuns           the steps of the workflow graph, and at least the unfinished batches of loops
+     * @param \DateTimeImmutable|null        $lastStepActivityAt when a step of the run last did something, finished batches
+     *                                                           included; computed from $stepRuns when not given
      */
     public function row(
         WorkflowRun $run,
@@ -51,18 +50,18 @@ final readonly class ActiveRunsViewFactory
         array $workerNames,
         bool $hasLiveWorker,
         int $staleSeconds,
-        DateTimeImmutable $now,
+        \DateTimeImmutable $now,
         array $stepProgress = [],
         array $loopRuns = [],
-        ?DateTimeImmutable $lastStepActivityAt = null,
+        ?\DateTimeImmutable $lastStepActivityAt = null,
     ): ActiveRunRowView {
         $definition = $this->registry->has($run->workflowName())
             ? $this->registry->get($run->workflowName())->definition()
             : null;
         // Inner steps of loops are shown within their loop: the run progresses step by step of its own graph.
-        $innerStepRuns = array_values(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() !== null));
-        $latestByStepName = $this->indexLatestByStepName(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() === null));
-        $totalSteps = max(count($definition?->steps() ?? []), count($latestByStepName));
+        $innerStepRuns = array_values(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => null !== $stepRun->iteration()));
+        $latestByStepName = $this->indexLatestByStepName(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => null === $stepRun->iteration()));
+        $totalSteps = max(\count($definition?->steps() ?? []), \count($latestByStepName));
 
         $completedSteps = 0.0;
         $failedSteps = 0;
@@ -76,17 +75,17 @@ final readonly class ActiveRunsViewFactory
                 continue;
             }
 
-            if ($status === WorkflowStepRunStatus::Failed) {
+            if (WorkflowStepRunStatus::Failed === $status) {
                 ++$failedSteps;
                 continue;
             }
 
-            if (in_array($status, self::IN_PROGRESS_STEP_STATUSES, true) && $stepRun->finishedAt() === null) {
-                $loop = $definition !== null && $stepRun->stepType() === WorkflowStepType::Loop->value
+            if (\in_array($status, self::IN_PROGRESS_STEP_STATUSES, true) && null === $stepRun->finishedAt()) {
+                $loop = null !== $definition && $stepRun->stepType() === WorkflowStepType::Loop->value
                     ? $this->loopView($definition, $stepRun->stepName(), $innerStepRuns, $loopRuns[$stepRun->stepName()] ?? null)
                     : null;
                 // A running loop counts for the share of its batches already done.
-                $completedSteps += $loop?->percent() !== null ? $loop->percent() / 100 : 0.0;
+                $completedSteps += null !== $loop?->percent() ? $loop->percent() / 100 : 0.0;
                 $currentSteps[] = $this->stepView($stepRun, $definition, $now, $stepProgress[$stepRun->stepName()] ?? null, $loop);
             }
         }
@@ -97,9 +96,9 @@ final readonly class ActiveRunsViewFactory
         $completedSteps = (int) floor($completedSteps);
 
         $lastActivityAt = $this->resolveLastActivityAt($run, $stepRuns);
-        $lastActivityAt = $lastStepActivityAt !== null && $lastStepActivityAt > $lastActivityAt ? $lastStepActivityAt : $lastActivityAt;
+        $lastActivityAt = null !== $lastStepActivityAt && $lastStepActivityAt > $lastActivityAt ? $lastStepActivityAt : $lastActivityAt;
         $isOrphaned = !$hasLiveWorker
-            && $lastActivityAt < $now->modify(sprintf('-%d seconds', max($staleSeconds, 1)));
+            && $lastActivityAt < $now->modify(\sprintf('-%d seconds', max($staleSeconds, 1)));
 
         return new ActiveRunRowView(
             runId: $run->runId(),
@@ -123,11 +122,11 @@ final readonly class ActiveRunsViewFactory
         );
     }
 
-    public function activity(WorkflowStepRun $stepRun, DateTimeImmutable $now): ?ActiveRunActivityView
+    public function activity(WorkflowStepRun $stepRun, \DateTimeImmutable $now): ?ActiveRunActivityView
     {
         $occurredAt = $stepRun->finishedAt() ?? $stepRun->startedAt() ?? $stepRun->createdAt();
 
-        if ($occurredAt < $now->modify('-' . self::ACTIVITY_WINDOW_MINUTES . ' minutes')) {
+        if ($occurredAt < $now->modify('-'.self::ACTIVITY_WINDOW_MINUTES.' minutes')) {
             return null;
         }
 
@@ -153,6 +152,7 @@ final readonly class ActiveRunsViewFactory
 
     /**
      * @param list<WorkflowStepRun> $stepRuns
+     *
      * @return array<string, WorkflowStepRun>
      */
     private function indexLatestByStepName(array $stepRuns): array
@@ -173,7 +173,7 @@ final readonly class ActiveRunsViewFactory
     {
         $innerSteps = $definition->step($loopCode)->loopConfiguration()?->steps() ?? [];
 
-        if ($innerSteps === []) {
+        if ([] === $innerSteps) {
             return null;
         }
 
@@ -184,16 +184,16 @@ final readonly class ActiveRunsViewFactory
             $latest[$stepRun->stepName()][(int) $stepRun->iteration()] = $stepRun;
         }
 
-        $completed = count(array_filter($latest[$terminalCode] ?? [], static fn (WorkflowStepRun $stepRun): bool => $stepRun->status()->isCompleted()));
+        $completed = \count(array_filter($latest[$terminalCode] ?? [], static fn (WorkflowStepRun $stepRun): bool => $stepRun->status()->isCompleted()));
         $inFlight = [];
 
         foreach ($innerSteps as $innerStep) {
             $busy = array_keys(array_filter(
                 $latest[$innerStep->code()] ?? [],
-                static fn (WorkflowStepRun $stepRun): bool => in_array($stepRun->status(), self::BUSY_INNER_STATUSES, true),
+                static fn (WorkflowStepRun $stepRun): bool => \in_array($stepRun->status(), self::BUSY_INNER_STATUSES, true),
             ));
 
-            if ($busy !== []) {
+            if ([] !== $busy) {
                 sort($busy);
                 $inFlight[] = ['code' => $innerStep->code(), 'name' => $innerStep->name(), 'iterations' => self::ranges($busy)];
             }
@@ -207,10 +207,10 @@ final readonly class ActiveRunsViewFactory
             openedIterations: $loopRun?->openedCount() ?? $opened,
             inFlight: $inFlight,
             failedIteration: $loopRun?->failedIteration(),
-            waitingForWork: array_filter(
+            waitingForWork: [] !== array_filter(
                 $latest[$definition->loopDriver($loopCode)->code()] ?? [],
-                static fn (WorkflowStepRun $stepRun): bool => $stepRun->status() === WorkflowStepRunStatus::Waiting,
-            ) !== [],
+                static fn (WorkflowStepRun $stepRun): bool => WorkflowStepRunStatus::Waiting === $stepRun->status(),
+            ),
         );
     }
 
@@ -229,7 +229,7 @@ final readonly class ActiveRunsViewFactory
                 continue;
             }
 
-            $ranges[] = $start === $previous ? (string) $start : sprintf('%d–%d', $start, $previous);
+            $ranges[] = $start === $previous ? (string) $start : \sprintf('%d–%d', $start, $previous);
             $start = $previous = $iteration;
         }
 
@@ -238,8 +238,8 @@ final readonly class ActiveRunsViewFactory
 
     private function stepView(
         WorkflowStepRun $stepRun,
-        WorkflowDefinition|null $definition,
-        DateTimeImmutable $now,
+        ?WorkflowDefinition $definition,
+        \DateTimeImmutable $now,
         ?StepProgress $progress,
         ?ActiveRunLoopView $loop = null,
     ): ActiveRunStepView {
@@ -252,14 +252,14 @@ final readonly class ActiveRunsViewFactory
             typeTone: $this->stepTypeRegistry->get($stepRun->stepType())->toneClass(),
             typeToneStyle: $this->stepTypeRegistry->get($stepRun->stepType())->toneStyle(),
             startedAt: $startedAt,
-            elapsedLabel: $startedAt !== null
+            elapsedLabel: null !== $startedAt
                 ? $this->formatDuration($this->elapsedMs($startedAt, $now))
                 : null,
             progress: $progress,
             loop: $loop,
             pollAttempts: $stepRun->pollAttempts(),
-            nextAttemptAt: $stepRun->status() === WorkflowStepRunStatus::Waiting ? $stepRun->nextRetryAt() : null,
-            pollMessage: $stepRun->status() === WorkflowStepRunStatus::Waiting ? $stepRun->pollMessage() : null,
+            nextAttemptAt: WorkflowStepRunStatus::Waiting === $stepRun->status() ? $stepRun->nextRetryAt() : null,
+            pollMessage: WorkflowStepRunStatus::Waiting === $stepRun->status() ? $stepRun->pollMessage() : null,
         );
     }
 
@@ -289,7 +289,7 @@ final readonly class ActiveRunsViewFactory
     /**
      * @param list<WorkflowStepRun> $stepRuns
      */
-    private function resolveLastActivityAt(WorkflowRun $run, array $stepRuns): DateTimeImmutable
+    private function resolveLastActivityAt(WorkflowRun $run, array $stepRuns): \DateTimeImmutable
     {
         $lastActivityAt = $run->startedAt() ?? $run->createdAt();
 
@@ -304,7 +304,7 @@ final readonly class ActiveRunsViewFactory
         return $lastActivityAt;
     }
 
-    private function elapsedMs(DateTimeImmutable $from, DateTimeImmutable $to): int
+    private function elapsedMs(\DateTimeImmutable $from, \DateTimeImmutable $to): int
     {
         return max(0, (int) $to->format('Uv') - (int) $from->format('Uv'));
     }
@@ -314,19 +314,19 @@ final readonly class ActiveRunsViewFactory
         $seconds = (int) floor($durationMs / 1000);
 
         if ($seconds < 60) {
-            return sprintf('%ds', $seconds);
+            return \sprintf('%ds', $seconds);
         }
 
         $minutes = (int) floor($seconds / 60);
         $remainingSeconds = $seconds % 60;
 
         if ($minutes < 60) {
-            return sprintf('%dm %02ds', $minutes, $remainingSeconds);
+            return \sprintf('%dm %02ds', $minutes, $remainingSeconds);
         }
 
         $hours = (int) floor($minutes / 60);
         $remainingMinutes = $minutes % 60;
 
-        return sprintf('%dh %02dm', $hours, $remainingMinutes);
+        return \sprintf('%dh %02dm', $hours, $remainingMinutes);
     }
 }

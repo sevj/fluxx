@@ -8,7 +8,6 @@ use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockConfiguration;
 use Fluxx\Workflow\Report\WorkflowReportConfiguration;
 use Fluxx\Workflow\Retry\WorkflowRetryPolicy;
-use InvalidArgumentException;
 
 /**
  * A graph of steps. A loop is one step of this graph; its inner steps form a graph of their own,
@@ -61,12 +60,7 @@ final readonly class WorkflowDefinition
 
             foreach ($step->loopConfiguration()?->steps() ?? [] as $innerStep) {
                 if ($innerStep->isLoop()) {
-                    throw new InvalidArgumentException(sprintf(
-                        'Workflow "%s" loop "%s" contains loop "%s": loops cannot be nested.',
-                        $this->code,
-                        $step->code(),
-                        $innerStep->code(),
-                    ));
+                    throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" contains loop "%s": loops cannot be nested.', $this->code, $step->code(), $innerStep->code()));
                 }
 
                 $this->register($stepMap, $allSteps, $innerStep);
@@ -85,12 +79,8 @@ final readonly class WorkflowDefinition
             if ($step->isLoop()) {
                 $this->assertNoCycles($step->loopConfiguration()->steps());
                 $this->assertLoopShape($step);
-            } elseif ($step->concurrency() !== null) {
-                throw new InvalidArgumentException(sprintf(
-                    'Workflow "%s" step "%s" sets a concurrency, which only applies to the inner steps of a loop.',
-                    $this->code,
-                    $step->code(),
-                ));
+            } elseif (null !== $step->concurrency()) {
+                throw new \InvalidArgumentException(\sprintf('Workflow "%s" step "%s" sets a concurrency, which only applies to the inner steps of a loop.', $this->code, $step->code()));
             }
         }
 
@@ -179,11 +169,7 @@ final readonly class WorkflowDefinition
     public function step(string $stepCode): WorkflowStepDefinition
     {
         if (!isset($this->stepMap[$stepCode])) {
-            throw new InvalidArgumentException(sprintf(
-                'Workflow "%s" does not define step "%s".',
-                $this->code,
-                $stepCode,
-            ));
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" does not define step "%s".', $this->code, $stepCode));
         }
 
         return $this->stepMap[$stepCode];
@@ -197,7 +183,7 @@ final readonly class WorkflowDefinition
         $this->step($stepCode);
         $loopCode = $this->loopCodeByInnerStep[$stepCode] ?? null;
 
-        return $loopCode === null ? null : $this->stepMap[$loopCode];
+        return null === $loopCode ? null : $this->stepMap[$loopCode];
     }
 
     /**
@@ -211,7 +197,7 @@ final readonly class WorkflowDefinition
             }
         }
 
-        throw new \LogicException(sprintf('Loop "%s" has no driver.', $loopCode));
+        throw new \LogicException(\sprintf('Loop "%s" has no driver.', $loopCode));
     }
 
     /**
@@ -220,12 +206,12 @@ final readonly class WorkflowDefinition
     public function loopTerminal(string $loopCode): WorkflowStepDefinition
     {
         foreach ($this->loopSteps($loopCode) as $innerStep) {
-            if ($this->downstreamSteps($innerStep->code()) === []) {
+            if ([] === $this->downstreamSteps($innerStep->code())) {
                 return $innerStep;
             }
         }
 
-        throw new \LogicException(sprintf('Loop "%s" has no terminal step.', $loopCode));
+        throw new \LogicException(\sprintf('Loop "%s" has no terminal step.', $loopCode));
     }
 
     /**
@@ -237,7 +223,7 @@ final readonly class WorkflowDefinition
     {
         return array_values(array_filter(
             $this->scopeOf($stepCode),
-            static fn (WorkflowStepDefinition $step): bool => in_array($stepCode, $step->dependsOn(), true),
+            static fn (WorkflowStepDefinition $step): bool => \in_array($stepCode, $step->dependsOn(), true),
         ));
     }
 
@@ -252,7 +238,7 @@ final readonly class WorkflowDefinition
         $descendantCodes = [$stepCode => true];
         $queue = [$stepCode];
 
-        while ($queue !== []) {
+        while ([] !== $queue) {
             $current = array_shift($queue);
 
             foreach ($this->downstreamSteps($current) as $downstreamStep) {
@@ -297,7 +283,7 @@ final readonly class WorkflowDefinition
 
         $loop = $this->loopOf($stepCode);
 
-        if ($loop !== null) {
+        if (null !== $loop) {
             $ancestorCodes[$loop->code()] = true;
             $collect($loop);
         }
@@ -316,25 +302,17 @@ final readonly class WorkflowDefinition
             }
         }
 
-        throw new InvalidArgumentException(sprintf(
-            'Workflow "%s" does not define step "%s".',
-            $this->code,
-            $stepCode,
-        ));
+        throw new \InvalidArgumentException(\sprintf('Workflow "%s" does not define step "%s".', $this->code, $stepCode));
     }
 
     /**
      * @param array<string, WorkflowStepDefinition> $stepMap
-     * @param list<WorkflowStepDefinition> $allSteps
+     * @param list<WorkflowStepDefinition>          $allSteps
      */
     private function register(array &$stepMap, array &$allSteps, WorkflowStepDefinition $step): void
     {
         if (isset($stepMap[$step->code()])) {
-            throw new InvalidArgumentException(sprintf(
-                'Workflow "%s" defines duplicate step code "%s".',
-                $this->code,
-                $step->code(),
-            ));
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" defines duplicate step code "%s".', $this->code, $step->code()));
         }
 
         $stepMap[$step->code()] = $step;
@@ -346,11 +324,7 @@ final readonly class WorkflowDefinition
      */
     private function loopSteps(string $loopCode): array
     {
-        return $this->step($loopCode)->loopConfiguration()?->steps() ?? throw new InvalidArgumentException(sprintf(
-            'Workflow "%s" step "%s" is not a loop.',
-            $this->code,
-            $loopCode,
-        ));
+        return $this->step($loopCode)->loopConfiguration()?->steps() ?? throw new \InvalidArgumentException(\sprintf('Workflow "%s" step "%s" is not a loop.', $this->code, $loopCode));
     }
 
     /**
@@ -360,7 +334,7 @@ final readonly class WorkflowDefinition
     {
         $loop = $this->loopOf($stepCode);
 
-        return $loop === null ? $this->steps : $loop->loopConfiguration()->steps();
+        return null === $loop ? $this->steps : $loop->loopConfiguration()->steps();
     }
 
     private function assertDependenciesStayInScope(): void
@@ -370,12 +344,7 @@ final readonly class WorkflowDefinition
 
             foreach ($step->dependsOn() as $dependencyCode) {
                 if (!isset($this->stepMap[$dependencyCode])) {
-                    throw new InvalidArgumentException(sprintf(
-                        'Workflow "%s" step "%s" depends on unknown step "%s".',
-                        $this->code,
-                        $step->code(),
-                        $dependencyCode,
-                    ));
+                    throw new \InvalidArgumentException(\sprintf('Workflow "%s" step "%s" depends on unknown step "%s".', $this->code, $step->code(), $dependencyCode));
                 }
 
                 $dependencyLoopCode = $this->loopCodeByInnerStep[$dependencyCode] ?? null;
@@ -384,23 +353,11 @@ final readonly class WorkflowDefinition
                     continue;
                 }
 
-                if ($loopCode === null) {
-                    throw new InvalidArgumentException(sprintf(
-                        'Workflow "%s" step "%s" depends on "%s", an inner step of loop "%s": depend on the loop instead.',
-                        $this->code,
-                        $step->code(),
-                        $dependencyCode,
-                        $dependencyLoopCode,
-                    ));
+                if (null === $loopCode) {
+                    throw new \InvalidArgumentException(\sprintf('Workflow "%s" step "%s" depends on "%s", an inner step of loop "%s": depend on the loop instead.', $this->code, $step->code(), $dependencyCode, $dependencyLoopCode));
                 }
 
-                throw new InvalidArgumentException(sprintf(
-                    'Workflow "%s" inner step "%s" of loop "%s" depends on "%s", outside the loop: put that dependency on the loop.',
-                    $this->code,
-                    $step->code(),
-                    $loopCode,
-                    $dependencyCode,
-                ));
+                throw new \InvalidArgumentException(\sprintf('Workflow "%s" inner step "%s" of loop "%s" depends on "%s", outside the loop: put that dependency on the loop.', $this->code, $step->code(), $loopCode, $dependencyCode));
             }
         }
     }
@@ -409,63 +366,37 @@ final readonly class WorkflowDefinition
     {
         $innerSteps = $loop->loopConfiguration()->steps();
         $roots = array_values(array_filter($innerSteps, static fn (WorkflowStepDefinition $step): bool => $step->isRoot()));
-        $terminals = array_values(array_filter($innerSteps, fn (WorkflowStepDefinition $step): bool => $this->downstreamSteps($step->code()) === []));
+        $terminals = array_values(array_filter($innerSteps, fn (WorkflowStepDefinition $step): bool => [] === $this->downstreamSteps($step->code())));
 
-        if (count($roots) !== 1) {
-            throw new InvalidArgumentException(sprintf(
-                'Workflow "%s" loop "%s" must start with a single inner step, its driver; found %d.',
-                $this->code,
-                $loop->code(),
-                count($roots),
-            ));
+        if (1 !== \count($roots)) {
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" must start with a single inner step, its driver; found %d.', $this->code, $loop->code(), \count($roots)));
         }
 
-        if (count($terminals) !== 1) {
-            throw new InvalidArgumentException(sprintf(
-                'Workflow "%s" loop "%s" must end with a single inner step; found %d.',
-                $this->code,
-                $loop->code(),
-                count($terminals),
-            ));
+        if (1 !== \count($terminals)) {
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" must end with a single inner step; found %d.', $this->code, $loop->code(), \count($terminals)));
         }
 
         foreach ($innerSteps as $innerStep) {
-            if ($innerStep->idempotence() !== null) {
-                throw new InvalidArgumentException(sprintf(
-                    'Workflow "%s" inner step "%s" of loop "%s" cannot be idempotent: every iteration processes its own batch.',
-                    $this->code,
-                    $innerStep->code(),
-                    $loop->code(),
-                ));
+            if (null !== $innerStep->idempotence()) {
+                throw new \InvalidArgumentException(\sprintf('Workflow "%s" inner step "%s" of loop "%s" cannot be idempotent: every iteration processes its own batch.', $this->code, $innerStep->code(), $loop->code()));
             }
         }
 
         $driver = $roots[0];
 
-        if (in_array($driver->typeEnum(), [WorkflowStepType::Join, WorkflowStepType::Check, WorkflowStepType::Poll], true)) {
-            throw new InvalidArgumentException(sprintf(
-                'Workflow "%s" loop "%s" driver "%s" cannot be a %s step: it must return a LoopControl.',
-                $this->code,
-                $loop->code(),
-                $driver->code(),
-                $driver->type(),
-            ));
+        if (\in_array($driver->typeEnum(), [WorkflowStepType::Join, WorkflowStepType::Check, WorkflowStepType::Poll], true)) {
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" driver "%s" cannot be a %s step: it must return a LoopControl.', $this->code, $loop->code(), $driver->code(), $driver->type()));
         }
 
         if (($driver->concurrency() ?? 1) !== 1) {
-            throw new InvalidArgumentException(sprintf(
-                'Workflow "%s" loop "%s" driver "%s" runs one iteration at a time: each needs the cursor of the previous one.',
-                $this->code,
-                $loop->code(),
-                $driver->code(),
-            ));
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" driver "%s" runs one iteration at a time: each needs the cursor of the previous one.', $this->code, $loop->code(), $driver->code()));
         }
     }
 
     private function assertReadsAreAncestors(): void
     {
         foreach ($this->allSteps as $step) {
-            if ($step->reads() === []) {
+            if ([] === $step->reads()) {
                 continue;
             }
 
@@ -475,22 +406,12 @@ final readonly class WorkflowDefinition
             );
 
             foreach ($step->reads() as $readCode) {
-                if (!in_array($readCode, $ancestorCodes, true)) {
-                    throw new InvalidArgumentException(sprintf(
-                        'Workflow "%s" step "%s" reads "%s", which is not one of its ancestors.',
-                        $this->code,
-                        $step->code(),
-                        $readCode,
-                    ));
+                if (!\in_array($readCode, $ancestorCodes, true)) {
+                    throw new \InvalidArgumentException(\sprintf('Workflow "%s" step "%s" reads "%s", which is not one of its ancestors.', $this->code, $step->code(), $readCode));
                 }
 
                 if ($this->stepMap[$readCode]->isLoop()) {
-                    throw new InvalidArgumentException(sprintf(
-                        'Workflow "%s" step "%s" reads loop "%s", which produces no records: report counts instead.',
-                        $this->code,
-                        $step->code(),
-                        $readCode,
-                    ));
+                    throw new \InvalidArgumentException(\sprintf('Workflow "%s" step "%s" reads loop "%s", which produces no records: report counts instead.', $this->code, $step->code(), $readCode));
                 }
             }
         }
@@ -512,16 +433,12 @@ final readonly class WorkflowDefinition
         $visit = function (string $code, array $path) use (&$visit, &$color, $stepMap): void {
             $state = $color[$code] ?? 0;
 
-            if ($state === 2) {
+            if (2 === $state) {
                 return;
             }
 
-            if ($state === 1) {
-                throw new InvalidArgumentException(sprintf(
-                    'Workflow "%s" defines a cyclic step dependency: %s.',
-                    $this->code,
-                    implode(' -> ', array_merge($path, [$code])),
-                ));
+            if (1 === $state) {
+                throw new \InvalidArgumentException(\sprintf('Workflow "%s" defines a cyclic step dependency: %s.', $this->code, implode(' -> ', array_merge($path, [$code]))));
             }
 
             $color[$code] = 1;

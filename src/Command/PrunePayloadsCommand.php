@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Command;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Repository\WorkflowPayloadRepository;
 use Fluxx\Repository\WorkflowRunRepository;
@@ -51,7 +50,7 @@ final class PrunePayloadsCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $before = $this->resolveThreshold($input);
 
-        if ($before === null) {
+        if (null === $before) {
             $io->error('Invalid --before date. Expected format Y-m-d.');
 
             return Command::FAILURE;
@@ -59,7 +58,7 @@ final class PrunePayloadsCommand extends Command
 
         $statuses = $this->normalizeStatuses($input, $io);
 
-        if ($statuses === null) {
+        if (null === $statuses) {
             return Command::FAILURE;
         }
 
@@ -67,7 +66,7 @@ final class PrunePayloadsCommand extends Command
         $isDryRun = (bool) $input->getOption('dry-run');
         $markRuns = !$input->getOption('no-mark-runs');
         $statusValues = array_map(static fn (WorkflowRunStatus $status): string => $status->value, $statuses);
-        $scope = $workflowCode !== null ? ' for workflow "' . $workflowCode . '"' : '';
+        $scope = null !== $workflowCode ? ' for workflow "'.$workflowCode.'"' : '';
 
         $markedRuns = 0;
 
@@ -75,7 +74,7 @@ final class PrunePayloadsCommand extends Command
             $terminalRunCount = $this->runRepository->countRunsBeforeDate($before, $statusValues, $workflowCode);
 
             if ($isDryRun) {
-                $io->note(sprintf(
+                $io->note(\sprintf(
                     'Dry run: %d terminal run(s)%s would be marked as payloads_pruned.',
                     $terminalRunCount,
                     $scope,
@@ -83,7 +82,7 @@ final class PrunePayloadsCommand extends Command
 
                 $payloadCount = $this->payloadRepository->countBeforeDate($before, $workflowCode);
 
-                $io->note(sprintf(
+                $io->note(\sprintf(
                     'Dry run: %d payload(s) older than %s%s would be deleted.',
                     $payloadCount,
                     $before->format('Y-m-d'),
@@ -97,7 +96,7 @@ final class PrunePayloadsCommand extends Command
 
             $deleted = $this->payloadRepository->deletePayloadsOfPrunedRunsBeforeDate($before, $workflowCode);
 
-            $io->success(sprintf(
+            $io->success(\sprintf(
                 'Marked %d run(s) as payloads_pruned and deleted %d payload(s) older than %s%s.',
                 $markedRuns,
                 $deleted,
@@ -111,7 +110,7 @@ final class PrunePayloadsCommand extends Command
         $payloadCount = $this->payloadRepository->countBeforeDate($before, $workflowCode);
 
         if ($isDryRun) {
-            $io->note(sprintf(
+            $io->note(\sprintf(
                 'Dry run: %d payload(s) older than %s%s would be deleted (runs keep their original status).',
                 $payloadCount,
                 $before->format('Y-m-d'),
@@ -123,7 +122,7 @@ final class PrunePayloadsCommand extends Command
 
         $deleted = $this->payloadRepository->deleteBeforeDate($before, $workflowCode);
 
-        $io->warning(sprintf(
+        $io->warning(\sprintf(
             'Deleted %d payload(s) older than %s%s without marking runs. Affected runs can no longer be relaunched and will report missing payloads on demand.',
             $deleted,
             $before->format('Y-m-d'),
@@ -133,19 +132,19 @@ final class PrunePayloadsCommand extends Command
         return Command::SUCCESS;
     }
 
-    private function resolveThreshold(InputInterface $input): ?DateTimeImmutable
+    private function resolveThreshold(InputInterface $input): ?\DateTimeImmutable
     {
         $beforeOption = $input->getOption('before');
 
-        if (is_string($beforeOption) && $beforeOption !== '') {
-            $date = DateTimeImmutable::createFromFormat('Y-m-d', $beforeOption);
+        if (\is_string($beforeOption) && '' !== $beforeOption) {
+            $date = \DateTimeImmutable::createFromFormat('Y-m-d', $beforeOption);
 
-            return $date instanceof DateTimeImmutable ? $date->setTime(0, 0, 0) : null;
+            return $date instanceof \DateTimeImmutable ? $date->setTime(0, 0, 0) : null;
         }
 
         $days = max((int) $input->getOption('older-than'), 0);
 
-        return new DateTimeImmutable('-' . $days . ' days');
+        return new \DateTimeImmutable('-'.$days.' days');
     }
 
     /**
@@ -155,7 +154,7 @@ final class PrunePayloadsCommand extends Command
     {
         $rawStatuses = $input->getOption('status');
 
-        if ($rawStatuses === []) {
+        if ([] === $rawStatuses) {
             return self::TERMINAL_STATUSES;
         }
 
@@ -164,8 +163,8 @@ final class PrunePayloadsCommand extends Command
         foreach ($rawStatuses as $rawStatus) {
             $status = WorkflowRunStatus::tryFrom($rawStatus);
 
-            if ($status === null) {
-                $io->error(sprintf('Unknown status "%s". Valid statuses: %s.', $rawStatus, implode(', ', array_column(WorkflowRunStatus::cases(), 'value'))));
+            if (null === $status) {
+                $io->error(\sprintf('Unknown status "%s". Valid statuses: %s.', $rawStatus, implode(', ', array_column(WorkflowRunStatus::cases(), 'value'))));
 
                 return null;
             }

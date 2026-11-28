@@ -42,7 +42,7 @@ final class LoopProgress
     public function hasActiveStep(): bool
     {
         foreach ($this->states as $steps) {
-            if (in_array(LoopStepState::Active, $steps, true)) {
+            if (\in_array(LoopStepState::Active, $steps, true)) {
                 return true;
             }
         }
@@ -55,8 +55,8 @@ final class LoopProgress
         $failed = null;
 
         foreach ($this->states as $iteration => $steps) {
-            if (in_array(LoopStepState::Failed, $steps, true)) {
-                $failed = $failed === null ? $iteration : min($failed, $iteration);
+            if (\in_array(LoopStepState::Failed, $steps, true)) {
+                $failed = null === $failed ? $iteration : min($failed, $iteration);
             }
         }
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\WorkflowPayloadContentRepository;
 
@@ -51,7 +50,7 @@ class WorkflowPayloadContent
     private int $storedSize;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $createdAt;
+    private \DateTimeImmutable $createdAt;
 
     public function __construct(
         WorkflowRun $workflowRun,
@@ -75,7 +74,7 @@ class WorkflowPayloadContent
         $this->recordCount = $recordCount;
         $this->rawSize = $rawSize;
         $this->storedSize = $storedSize;
-        $this->createdAt = new DateTimeImmutable();
+        $this->createdAt = new \DateTimeImmutable();
     }
 
     public function id(): ?int
@@ -133,7 +132,7 @@ class WorkflowPayloadContent
         return $this->storedSize;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }

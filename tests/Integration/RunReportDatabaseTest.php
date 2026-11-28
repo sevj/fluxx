@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Integration;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
@@ -38,7 +37,6 @@ use Fluxx\Workflow\MessageHandler\BuildRunReportHandler;
 use Fluxx\Workflow\Report\ReportSection;
 use Fluxx\Workflow\Report\RunReportBuilder;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
-use Fluxx\Workflow\Report\Severity;
 use Fluxx\Workflow\Report\StepReport;
 use Fluxx\Workflow\Report\WorkflowReportConfiguration;
 use Fluxx\Workflow\SynchronizationRegistry;
@@ -72,18 +70,18 @@ final class RunReportDatabaseTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager($this->connection, $configuration);
 
@@ -102,7 +100,7 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function no_report_without_configuration(): void
+    public function noReportWithoutConfiguration(): void
     {
         $this->storeCompletedRun('run-1');
 
@@ -112,7 +110,7 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function failing_section_is_marked_unavailable_and_report_saved(): void
+    public function failingSectionIsMarkedUnavailableAndReportSaved(): void
     {
         $this->storeCompletedRun('run-1');
 
@@ -131,7 +129,7 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_run_an_idle_worker_loaded_while_it_ran_is_reported_once_another_worker_completed_it(): void
+    public function aRunAnIdleWorkerLoadedWhileItRanIsReportedOnceAnotherWorkerCompletedIt(): void
     {
         $this->storeCompletedRun('run-1');
         $this->connection->executeStatement("UPDATE fluxx_workflow_run SET status = 'running', finished_at = NULL WHERE run_id = 'run-1'");
@@ -154,7 +152,7 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_failed_run_gets_no_report_from_the_handler(): void
+    public function aFailedRunGetsNoReportFromTheHandler(): void
     {
         $run = new WorkflowRun('run-1', 'sync', 'src', 'tgt', 'manual');
         $run->markRunning();
@@ -168,7 +166,7 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function the_handler_logs_a_report_it_could_not_build(): void
+    public function theHandlerLogsAReportItCouldNotBuild(): void
     {
         $run = new WorkflowRun('run-1', 'sync', 'src', 'tgt', 'manual');
         $run->markRunning();
@@ -179,7 +177,7 @@ final class RunReportDatabaseTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('error')->with(
             self::stringContains('fluxx:run:report {run_id}'),
-            self::callback(static fn (array $context): bool => $context['run_id'] === 'run-1' && str_contains($context['message'], '"running"')),
+            self::callback(static fn (array $context): bool => 'run-1' === $context['run_id'] && str_contains($context['message'], '"running"')),
         );
 
         (new BuildRunReportHandler($this->runRepository(), $this->registry(new WorkflowReportConfiguration()), $this->builder(new WorkflowReportConfiguration()), $this->reportRepository(), $logger))(new BuildRunReportMessage('run-1'));
@@ -188,10 +186,10 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function rebuild_after_payload_prune(): void
+    public function rebuildAfterPayloadPrune(): void
     {
         $this->storeCompletedRun('run-1');
-        $this->runRepository()->markRunsAsPayloadsPruned(new DateTimeImmutable('+1 minute'), [WorkflowRunStatus::CompletedWithWarnings->value]);
+        $this->runRepository()->markRunsAsPayloadsPruned(new \DateTimeImmutable('+1 minute'), [WorkflowRunStatus::CompletedWithWarnings->value]);
         $this->entityManager->clear();
 
         $tester = new CommandTester($this->command());
@@ -209,7 +207,7 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function rebuild_replaces_existing_report(): void
+    public function rebuildReplacesExistingReport(): void
     {
         $this->storeCompletedRun('run-1');
         $handler = $this->handler(new WorkflowReportConfiguration());
@@ -225,7 +223,7 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function the_command_refuses_a_run_that_did_not_complete(): void
+    public function theCommandRefusesARunThatDidNotComplete(): void
     {
         $run = new WorkflowRun('run-1', 'sync', 'src', 'tgt', 'manual');
         $run->markRunning();
@@ -235,7 +233,7 @@ final class RunReportDatabaseTest extends TestCase
         $run->markFailed('boom');
         $this->entityManager->persist($run);
         $this->entityManager->flush();
-        $this->runRepository()->markRunsAsPayloadsPruned(new DateTimeImmutable('+1 minute'), [WorkflowRunStatus::Failed->value]);
+        $this->runRepository()->markRunsAsPayloadsPruned(new \DateTimeImmutable('+1 minute'), [WorkflowRunStatus::Failed->value]);
         $this->entityManager->clear();
 
         $tester = new CommandTester($this->command());
@@ -246,7 +244,7 @@ final class RunReportDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function the_report_is_deleted_with_its_run(): void
+    public function theReportIsDeletedWithItsRun(): void
     {
         $this->storeCompletedRun('run-1');
         $this->handler(new WorkflowReportConfiguration())(new BuildRunReportMessage('run-1'));
@@ -262,7 +260,7 @@ final class RunReportDatabaseTest extends TestCase
 
     private function storeCompletedRun(string $runId): void
     {
-        $origin = new DateTimeImmutable('2026-11-17 08:00:00');
+        $origin = new \DateTimeImmutable('2026-11-17 08:00:00');
         $run = new WorkflowRun($runId, 'sync', 'src', 'tgt', 'manual');
         $run->markRunning($origin);
 
@@ -355,7 +353,7 @@ final class RunReportDatabaseTest extends TestCase
             [$runId],
         );
 
-        return json_decode((string) $json, true, flags: JSON_THROW_ON_ERROR);
+        return json_decode((string) $json, true, flags: \JSON_THROW_ON_ERROR);
     }
 
     private function reportCount(): int

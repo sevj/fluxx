@@ -29,7 +29,7 @@ final readonly class Anomaly
      */
     public static function fromArray(array $data): self
     {
-        if (!is_string($data['title'] ?? null)) {
+        if (!\is_string($data['title'] ?? null)) {
             throw new \InvalidArgumentException('Step report anomaly without title.');
         }
 

@@ -7,7 +7,7 @@ namespace Fluxx\Workflow\Report;
 final readonly class ObjectStats
 {
     /**
-     * @param array<string, int> $excluded count per exclusion reason
+     * @param array<string, int>                        $excluded count per exclusion reason
      * @param list<array{key: string, message: string}> $rejected
      */
     public function __construct(
@@ -44,7 +44,7 @@ final readonly class ObjectStats
      */
     public static function fromArray(array $data): self
     {
-        if (!is_string($data['label'] ?? null)) {
+        if (!\is_string($data['label'] ?? null)) {
             throw new \InvalidArgumentException('Step report objects without label.');
         }
 

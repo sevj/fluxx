@@ -9,8 +9,6 @@ use Fluxx\Entity\WorkflowPayload;
 use Fluxx\Entity\WorkflowPayloadContent;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
-use JsonException;
-use RuntimeException;
 
 final readonly class WorkflowPayloadStore implements WorkflowPayloadStoreInterface
 {
@@ -23,9 +21,9 @@ final readonly class WorkflowPayloadStore implements WorkflowPayloadStoreInterfa
 
     /**
      * @param list<array<string, mixed>> $records
-     * @param array<string, mixed> $metadata
+     * @param array<string, mixed>       $metadata
      *
-     * @throws JsonException
+     * @throws \JsonException
      */
     public function storeStepInput(
         WorkflowRun $workflowRun,
@@ -45,7 +43,7 @@ final readonly class WorkflowPayloadStore implements WorkflowPayloadStoreInterfa
             'metadata' => $metadata,
         ];
 
-        $json = json_encode($payload, JSON_THROW_ON_ERROR);
+        $json = json_encode($payload, \JSON_THROW_ON_ERROR);
         $contentHash = hash('sha256', $json);
 
         $payloadContent = $this->resolvePayloadContent(
@@ -76,7 +74,7 @@ final readonly class WorkflowPayloadStore implements WorkflowPayloadStoreInterfa
      * were already stored for this workflow run (deduplication across fan-out
      * downstreams that receive identical records).
      *
-     * @throws JsonException
+     * @throws \JsonException
      */
     private function resolvePayloadContent(
         WorkflowRun $workflowRun,
@@ -90,7 +88,7 @@ final readonly class WorkflowPayloadStore implements WorkflowPayloadStoreInterfa
         // Content is shared among the payloads one step run sends to its next steps, which it stores in a single
         // transaction. Keying it by step run keeps two step runs (two batches of a loop on two workers) from
         // inserting the same key at once, where neither sees the other's uncommitted row.
-        $contentHash = hash('sha256', $sourceStepRun->id() . "\0" . $contentHash);
+        $contentHash = hash('sha256', $sourceStepRun->id()."\0".$contentHash);
 
         $existing = $this->entityManager->getRepository(WorkflowPayloadContent::class)
             ->findOneBy([
@@ -98,14 +96,14 @@ final readonly class WorkflowPayloadStore implements WorkflowPayloadStoreInterfa
                 'contentHash' => $contentHash,
             ]);
 
-        if ($existing !== null) {
+        if (null !== $existing) {
             return $existing;
         }
 
         $compressed = gzencode($json, 6);
 
-        if ($compressed === false) {
-            throw new RuntimeException('Unable to compress workflow payload.');
+        if (false === $compressed) {
+            throw new \RuntimeException('Unable to compress workflow payload.');
         }
 
         $storedContent = base64_encode($compressed);
@@ -119,8 +117,8 @@ final readonly class WorkflowPayloadStore implements WorkflowPayloadStoreInterfa
             storageMode: 'database',
             content: $storedContent,
             recordCount: $recordCount,
-            rawSize: strlen($json),
-            storedSize: strlen($storedContent),
+            rawSize: \strlen($json),
+            storedSize: \strlen($storedContent),
         );
 
         $this->entityManager->persist($payloadContent);
@@ -131,24 +129,24 @@ final readonly class WorkflowPayloadStore implements WorkflowPayloadStoreInterfa
     /**
      * @return array<string, mixed>
      *
-     * @throws JsonException
+     * @throws \JsonException
      */
     public function load(WorkflowPayload $workflowPayload): array
     {
         $decoded = base64_decode($workflowPayload->content(), true);
 
-        if ($decoded === false) {
-            throw new RuntimeException('Unable to decode workflow payload.');
+        if (false === $decoded) {
+            throw new \RuntimeException('Unable to decode workflow payload.');
         }
 
         $json = @gzdecode($decoded);
 
-        if ($json === false) {
-            throw new RuntimeException('Unable to decompress workflow payload.');
+        if (false === $json) {
+            throw new \RuntimeException('Unable to decompress workflow payload.');
         }
 
         /** @var array<string, mixed> $payload */
-        $payload = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $payload = json_decode($json, true, 512, \JSON_THROW_ON_ERROR);
 
         return $payload;
     }

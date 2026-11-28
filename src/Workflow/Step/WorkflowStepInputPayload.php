@@ -8,8 +8,8 @@ final readonly class WorkflowStepInputPayload
 {
     /**
      * @param list<array<string, mixed>> $records
-     * @param array<string, mixed> $metadata
-     * @param array<string, mixed> $snapshot
+     * @param array<string, mixed>       $metadata
+     * @param array<string, mixed>       $snapshot
      */
     public function __construct(
         private string $sourceStepCode,

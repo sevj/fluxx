@@ -35,7 +35,7 @@ final class ReleaseLockCommand extends Command
         $runId = $input->getOption('run-id');
         $stale = (bool) $input->getOption('stale');
 
-        if (!$stale && $runId === null) {
+        if (!$stale && null === $runId) {
             $io->error('Pass --run-id=<runId> to release a single lock, or --stale to release all stale locks.');
 
             return Command::INVALID;
@@ -45,7 +45,7 @@ final class ReleaseLockCommand extends Command
             if ($stale) {
                 $released = $this->releaser->releaseStale(staleHeartbeatSeconds: (int) $input->getOption('stale-heartbeat'));
 
-                if ($released === []) {
+                if ([] === $released) {
                     $io->text('No stale lock was found.');
 
                     return Command::SUCCESS;
@@ -58,7 +58,7 @@ final class ReleaseLockCommand extends Command
                         $released,
                     ),
                 );
-                $io->success(sprintf('Released %d stale lock(s).', count($released)));
+                $io->success(\sprintf('Released %d stale lock(s).', \count($released)));
 
                 return Command::SUCCESS;
             }
@@ -66,12 +66,12 @@ final class ReleaseLockCommand extends Command
             $released = $this->releaser->releaseForRun((string) $runId, (string) $input->getOption('reason'));
 
             if (!$released) {
-                $io->text(sprintf('No active lock was found for run "%s".', (string) $runId));
+                $io->text(\sprintf('No active lock was found for run "%s".', (string) $runId));
 
                 return Command::SUCCESS;
             }
 
-            $io->success(sprintf('Released the active lock for run "%s".', (string) $runId));
+            $io->success(\sprintf('Released the active lock for run "%s".', (string) $runId));
 
             return Command::SUCCESS;
         } catch (\Throwable $exception) {

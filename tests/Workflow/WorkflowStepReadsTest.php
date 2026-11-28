@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace Fluxx\Tests\Workflow;
 
 use Fluxx\Entity\Enum\WorkflowStepType;
-use Fluxx\Workflow\Step\JoinStep;
 use Fluxx\Workflow\Context\WorkflowContext;
+use Fluxx\Workflow\Step\JoinStep;
 use Fluxx\Workflow\Step\WorkflowStepInput;
 use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
-use InvalidArgumentException;
-use LogicException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class WorkflowStepReadsTest extends TestCase
 {
     #[Test]
-    public function it_accepts_reads_on_transitive_ancestors(): void
+    public function itAcceptsReadsOnTransitiveAncestors(): void
     {
         $definition = $this->definition(['first']);
 
@@ -26,26 +24,26 @@ final class WorkflowStepReadsTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_reads_on_a_step_that_is_not_an_ancestor(): void
+    public function itRefusesReadsOnAStepThatIsNotAnAncestor(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('reads "unrelated"');
 
         $this->definition(['unrelated']);
     }
 
     #[Test]
-    public function it_refuses_reading_an_undeclared_ancestor(): void
+    public function itRefusesReadingAnUndeclaredAncestor(): void
     {
         $input = new WorkflowStepInput(declaredReads: ['first'], ancestorRecordsLoader: static fn (): array => []);
 
-        $this->expectException(LogicException::class);
+        $this->expectException(\LogicException::class);
 
         $input->recordsFromAncestor('second');
     }
 
     #[Test]
-    public function it_loads_declared_ancestors_on_demand(): void
+    public function itLoadsDeclaredAncestorsOnDemand(): void
     {
         $calls = [];
         $input = new WorkflowStepInput(declaredReads: ['first'], ancestorRecordsLoader: static function (string $code) use (&$calls): array {
@@ -60,7 +58,7 @@ final class WorkflowStepReadsTest extends TestCase
     }
 
     #[Test]
-    public function it_builds_a_join_step_that_does_nothing(): void
+    public function itBuildsAJoinStepThatDoesNothing(): void
     {
         $join = WorkflowStepDefinition::join('done', 'Done', ['first', 'second']);
         $result = $join->handler()->execute(new WorkflowContext('w', 'W', 'a', 'b', 'run'), new WorkflowStepInput());

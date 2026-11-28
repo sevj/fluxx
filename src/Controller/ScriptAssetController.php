@@ -28,11 +28,11 @@ final class ScriptAssetController extends AbstractController
     {
         $filename = self::SCRIPT_MAP[$script] ?? null;
 
-        if ($filename === null) {
+        if (null === $filename) {
             throw $this->createNotFoundException();
         }
 
-        $response = new BinaryFileResponse(__DIR__ . '/../Resources/public/scripts/' . $filename);
+        $response = new BinaryFileResponse(__DIR__.'/../Resources/public/scripts/'.$filename);
         $response->headers->set('Content-Type', 'application/javascript; charset=UTF-8');
         $response->headers->set('Cache-Control', 'public, max-age=31536000, immutable');
         $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, $filename);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Runtime;
 
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Stamp\StampInterface;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
@@ -45,12 +44,12 @@ final readonly class FluxxTransports
      */
     public function names(): array
     {
-        return $this->continuationName === null ? [$this->mainName] : [$this->continuationName, $this->mainName];
+        return null === $this->continuationName ? [$this->mainName] : [$this->continuationName, $this->mainName];
     }
 
     public function isFluxxTransport(string $name): bool
     {
-        return in_array($name, $this->names(), true);
+        return \in_array($name, $this->names(), true);
     }
 
     /**
@@ -58,7 +57,7 @@ final readonly class FluxxTransports
      */
     public function includesFluxxTransport(array $names): bool
     {
-        return array_intersect($names, $this->names()) !== [];
+        return [] !== array_intersect($names, $this->names());
     }
 
     /**
@@ -69,7 +68,7 @@ final readonly class FluxxTransports
      */
     public function continuationStamps(): array
     {
-        return $this->continuationName === null ? [] : [new TransportNamesStamp([$this->continuationName])];
+        return null === $this->continuationName ? [] : [new TransportNamesStamp([$this->continuationName])];
     }
 
     /**
@@ -81,12 +80,9 @@ final readonly class FluxxTransports
     {
         $connections = [];
 
-        if ($this->continuationName !== null) {
-            if ($this->continuationDsn === null || $this->continuationDsn === '') {
-                throw new RuntimeException(sprintf(
-                    'MESSENGER_TRANSPORT_FLUXX_CONTINUE_DSN must be set when fluxx.runtime.continuation_transport_name is "%s".',
-                    $this->continuationName,
-                ));
+        if (null !== $this->continuationName) {
+            if (null === $this->continuationDsn || '' === $this->continuationDsn) {
+                throw new \RuntimeException(\sprintf('MESSENGER_TRANSPORT_FLUXX_CONTINUE_DSN must be set when fluxx.runtime.continuation_transport_name is "%s".', $this->continuationName));
             }
 
             $connections[$this->continuationName] = new FluxxRedisTransportConnectionFactory($this->continuationDsn);

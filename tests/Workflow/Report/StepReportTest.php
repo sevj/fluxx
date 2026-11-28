@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 final class StepReportTest extends TestCase
 {
     #[Test]
-    public function links_round_trip_with_their_removed_count(): void
+    public function linksRoundTripWithTheirRemovedCount(): void
     {
         $report = StepReport::links('Contacts ↔ Companies')->read(12)->created(10)->removed(2)->excluded('Unknown company', 1);
 
@@ -24,7 +24,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function a_step_report_stored_before_links_reads_as_objects(): void
+    public function aStepReportStoredBeforeLinksReadsAsObjects(): void
     {
         $array = StepReport::objects('Contacts')->created(1)->toArray();
         $array['objects'] = $array['objects'][0];
@@ -37,7 +37,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function counters_apply_to_the_entry_declared_last(): void
+    public function countersApplyToTheEntryDeclaredLast(): void
     {
         $report = StepReport::links('Contacts → Companies')->created(10)
             ->link('Functions → Contacts')->created(5)->removed(1)
@@ -54,7 +54,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function only_links_can_be_removed(): void
+    public function onlyLinksCanBeRemoved(): void
     {
         $this->expectException(\LogicException::class);
 
@@ -62,7 +62,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function links_cannot_be_updated(): void
+    public function linksCannotBeUpdated(): void
     {
         $this->expectException(\LogicException::class);
 
@@ -70,7 +70,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function step_report_round_trips(): void
+    public function stepReportRoundTrips(): void
     {
         $report = StepReport::objects('Contacts')
             ->read(10)
@@ -88,7 +88,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function excluded_reasons_add_up(): void
+    public function excludedReasonsAddUp(): void
     {
         $report = StepReport::objects('Contacts')->excluded('SIFUREP', 3)->excluded('SIFUREP', 3);
 
@@ -96,7 +96,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function with_methods_do_not_mutate_the_original(): void
+    public function withMethodsDoNotMutateTheOriginal(): void
     {
         $base = StepReport::objects('Contacts');
         $base->read(5);
@@ -105,7 +105,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function an_unknown_version_is_rejected(): void
+    public function anUnknownVersionIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -113,7 +113,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function missing_objects_are_rejected(): void
+    public function missingObjectsAreRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -121,7 +121,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function an_unknown_severity_is_rejected(): void
+    public function anUnknownSeverityIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -129,7 +129,7 @@ final class StepReportTest extends TestCase
     }
 
     #[Test]
-    public function an_anomaly_is_a_warning_by_default(): void
+    public function anAnomalyIsAWarningByDefault(): void
     {
         $array = StepReport::objects('Contacts')->anomaly('Orphans', ['a' => 1])->toArray();
 

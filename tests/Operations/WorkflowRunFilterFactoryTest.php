@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowRunFilterFactoryTest extends TestCase
 {
     #[Test]
-    public function it_builds_normalized_filters_from_input_values(): void
+    public function itBuildsNormalizedFiltersFromInputValues(): void
     {
         $filters = (new WorkflowRunFilterFactory())->fromArray([
             'q' => ' contacts ',
@@ -34,7 +34,7 @@ final class WorkflowRunFilterFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_falls_back_cleanly_for_invalid_optional_values(): void
+    public function itFallsBackCleanlyForInvalidOptionalValues(): void
     {
         $filters = (new WorkflowRunFilterFactory())->fromArray([
             'workflow' => '  ',

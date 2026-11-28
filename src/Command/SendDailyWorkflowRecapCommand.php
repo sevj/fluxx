@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Command;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use Fluxx\Reporting\DailyWorkflowRecapBuilder;
 use Fluxx\Reporting\DailyWorkflowRecapMailer;
 use Fluxx\Settings\DailyRecapSettings;
@@ -16,7 +14,6 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use function is_string;
 
 #[AsCommand(name: 'fluxx:workflow:daily-recap', description: 'Send a daily workflow execution recap email.')]
 final class SendDailyWorkflowRecapCommand extends Command
@@ -45,7 +42,7 @@ final class SendDailyWorkflowRecapCommand extends Command
         $settings = $this->settingsManager->get();
         $recipients = $input->getOption('recipient');
 
-        if ($recipients !== []) {
+        if ([] !== $recipients) {
             $settings = new DailyRecapSettings(
                 enabled: true,
                 recipients: $recipients,
@@ -62,7 +59,7 @@ final class SendDailyWorkflowRecapCommand extends Command
             return Command::SUCCESS;
         }
 
-        if ($settings->recipients() === [] && !$input->getOption('dry-run')) {
+        if ([] === $settings->recipients() && !$input->getOption('dry-run')) {
             $io->error('No daily recap recipient configured.');
 
             return Command::FAILURE;
@@ -71,7 +68,7 @@ final class SendDailyWorkflowRecapCommand extends Command
         [$from, $to] = $this->resolvePeriod($input, $settings);
         $recap = $this->recapBuilder->build($from, $to);
 
-        $io->section(sprintf('Workflow recap from %s to %s', $from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')));
+        $io->section(\sprintf('Workflow recap from %s to %s', $from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')));
         $io->definitionList(
             ['Total runs' => $recap->totalRuns()],
             ['Processed records' => $recap->processedCount()],
@@ -81,8 +78,8 @@ final class SendDailyWorkflowRecapCommand extends Command
         $io->table(['Status', 'Count'], array_map(static fn (string $status, int $count): array => [$status, $count], array_keys($recap->statusCounts()), $recap->statusCounts()));
 
         foreach ($recap->erroredRuns() as $run) {
-            $io->section(sprintf('Errored run %s (%s)', $run['runId'], $run['workflow']));
-            $io->text(sprintf('%s · %s', $run['status'], $run['error'] ?? '-'));
+            $io->section(\sprintf('Errored run %s (%s)', $run['runId'], $run['workflow']));
+            $io->text(\sprintf('%s · %s', $run['status'], $run['error'] ?? '-'));
             $io->table(
                 ['Step', 'Type', 'Status', 'Processed', 'Success', 'Errors', 'Retries', 'Duration', 'Error'],
                 array_map(
@@ -94,7 +91,7 @@ final class SendDailyWorkflowRecapCommand extends Command
                         $step['success'],
                         $step['errors'],
                         $step['retries'],
-                        $step['durationMs'] === null ? '-' : $step['durationMs'] . ' ms',
+                        null === $step['durationMs'] ? '-' : $step['durationMs'].' ms',
                         $step['error'] ?? '-',
                     ],
                     $run['steps'],
@@ -102,7 +99,7 @@ final class SendDailyWorkflowRecapCommand extends Command
             );
         }
 
-        if ($recap->totalRuns() === 0 && !$settings->sendEmptyReport()) {
+        if (0 === $recap->totalRuns() && !$settings->sendEmptyReport()) {
             $io->warning('No workflow run found and empty reports are disabled.');
 
             return Command::SUCCESS;
@@ -119,22 +116,22 @@ final class SendDailyWorkflowRecapCommand extends Command
     }
 
     /**
-     * @return array{DateTimeImmutable, DateTimeImmutable}
+     * @return array{\DateTimeImmutable, \DateTimeImmutable}
      */
     private function resolvePeriod(InputInterface $input, DailyRecapSettings $settings): array
     {
-        $timezone = new DateTimeZone($settings->timezone());
+        $timezone = new \DateTimeZone($settings->timezone());
         $from = $input->getOption('from');
         $to = $input->getOption('to');
 
-        if (is_string($from) && $from !== '' && is_string($to) && $to !== '') {
-            return [new DateTimeImmutable($from, $timezone), new DateTimeImmutable($to, $timezone)];
+        if (\is_string($from) && '' !== $from && \is_string($to) && '' !== $to) {
+            return [new \DateTimeImmutable($from, $timezone), new \DateTimeImmutable($to, $timezone)];
         }
 
         $date = $input->getOption('date');
-        $day = is_string($date) && $date !== ''
-            ? new DateTimeImmutable($date . ' 00:00:00', $timezone)
-            : new DateTimeImmutable('yesterday 00:00:00', $timezone);
+        $day = \is_string($date) && '' !== $date
+            ? new \DateTimeImmutable($date.' 00:00:00', $timezone)
+            : new \DateTimeImmutable('yesterday 00:00:00', $timezone);
 
         return [$day, $day->modify('+1 day')];
     }

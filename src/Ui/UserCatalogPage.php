@@ -70,7 +70,7 @@ final readonly class UserCatalogPage
 
     public function firstItemNumber(): int
     {
-        if ($this->totalItems === 0) {
+        if (0 === $this->totalItems) {
             return 0;
         }
 
@@ -79,7 +79,7 @@ final readonly class UserCatalogPage
 
     public function lastItemNumber(): int
     {
-        if ($this->totalItems === 0) {
+        if (0 === $this->totalItems) {
             return 0;
         }
 

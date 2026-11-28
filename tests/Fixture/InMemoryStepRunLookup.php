@@ -24,7 +24,7 @@ final class InMemoryStepRunLookup implements WorkflowStepRunLookupInterface
     public function addCompleted(WorkflowStepRun $stepRun, string $workflowName, string $stepName, string $idempotenceKey): void
     {
         $this->add($stepRun);
-        $this->completedByKey[$workflowName . '|' . $stepName . '|' . $idempotenceKey] = $stepRun;
+        $this->completedByKey[$workflowName.'|'.$stepName.'|'.$idempotenceKey] = $stepRun;
     }
 
     public function findByWorkflowRunOrdered(WorkflowRun $workflowRun): array
@@ -52,7 +52,7 @@ final class InMemoryStepRunLookup implements WorkflowStepRunLookupInterface
         $latest = null;
 
         foreach ($this->stepRuns as $stepRun) {
-            if ($stepRun->workflowRun() === $workflowRun && $stepRun->stepName() === $stepName && ($iteration === null || $stepRun->iteration() === $iteration)) {
+            if ($stepRun->workflowRun() === $workflowRun && $stepRun->stepName() === $stepName && (null === $iteration || $stepRun->iteration() === $iteration)) {
                 $latest = $stepRun;
             }
         }
@@ -74,7 +74,7 @@ final class InMemoryStepRunLookup implements WorkflowStepRunLookupInterface
                 continue;
             }
 
-            if (!$stepRun->status()->isCompleted() || ($iteration !== null && $stepRun->iteration() !== $iteration)) {
+            if (!$stepRun->status()->isCompleted() || (null !== $iteration && $stepRun->iteration() !== $iteration)) {
                 continue;
             }
 
@@ -89,6 +89,6 @@ final class InMemoryStepRunLookup implements WorkflowStepRunLookupInterface
         string $stepName,
         string $idempotenceKey,
     ): ?WorkflowStepRun {
-        return $this->completedByKey[$workflowName . '|' . $stepName . '|' . $idempotenceKey] ?? null;
+        return $this->completedByKey[$workflowName.'|'.$stepName.'|'.$idempotenceKey] ?? null;
     }
 }

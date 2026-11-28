@@ -34,18 +34,18 @@ final class StartedActiveRunsDatabaseTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager($this->connection, $configuration);
 
@@ -64,7 +64,7 @@ final class StartedActiveRunsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function it_leaves_out_runs_still_waiting_for_a_worker(): void
+    public function itLeavesOutRunsStillWaitingForAWorker(): void
     {
         $this->persistRun('pending');
         $this->persistRun('relaunched')->markRelaunched();

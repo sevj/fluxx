@@ -6,7 +6,6 @@ namespace Fluxx\Workflow\Loop;
 
 use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
-use InvalidArgumentException;
 
 /**
  * Decides, from the state of a loop, which inner steps to start now and whether the loop is over.
@@ -20,28 +19,28 @@ final class LoopPlanner
     public function plan(WorkflowDefinition $definition, string $loopCode, LoopRunState $state, LoopProgress $progress): LoopPlan
     {
         $configuration = $definition->step($loopCode)->loopConfiguration()
-            ?? throw new InvalidArgumentException(sprintf('Step "%s" is not a loop.', $loopCode));
+            ?? throw new \InvalidArgumentException(\sprintf('Step "%s" is not a loop.', $loopCode));
         $driver = $definition->loopDriver($loopCode);
         $terminal = $definition->loopTerminal($loopCode);
 
         // A driver that found nothing left closes the loop on the batch before its own: nothing runs past it.
-        $runnableCount = $state->lastIteration === null ? $state->openedCount : min($state->openedCount, $state->lastIteration);
+        $runnableCount = null === $state->lastIteration ? $state->openedCount : min($state->openedCount, $state->lastIteration);
         $starts = $this->startInnerSteps($definition, $loopCode, $driver, $runnableCount, $progress);
         $completedCount = $this->completedIterationCount($terminal, $state->openedCount, $progress);
 
         // Iterations in flight run to completion; no iteration opens after a failure.
-        if ($progress->firstFailedIteration() !== null) {
-            $stillActive = $progress->hasActiveStep() || $starts !== [];
+        if (null !== $progress->firstFailedIteration()) {
+            $stillActive = $progress->hasActiveStep() || [] !== $starts;
 
             return new LoopPlan($starts, $stillActive ? LoopOutcome::Running : LoopOutcome::Failed);
         }
 
-        if ($state->lastIteration !== null) {
+        if (null !== $state->lastIteration) {
             return new LoopPlan($starts, $completedCount >= $state->lastIteration ? LoopOutcome::Completed : LoopOutcome::Running);
         }
 
-        $canOpen = $state->openedCount === 0
-            || ($state->nextCursor !== null && $progress->state($state->openedCount, $driver->code()) === LoopStepState::Completed);
+        $canOpen = 0 === $state->openedCount
+            || (null !== $state->nextCursor && LoopStepState::Completed === $progress->state($state->openedCount, $driver->code()));
 
         if (!$canOpen || $state->openedCount - $completedCount >= $configuration->maxInFlight()) {
             return new LoopPlan($starts, LoopOutcome::Running);
@@ -49,7 +48,7 @@ final class LoopPlanner
 
         // Past the last allowed iteration, the loop fails once the iterations in flight have finished.
         if ($state->openedCount >= $configuration->maxIterations()) {
-            $stillActive = $progress->hasActiveStep() || $starts !== [];
+            $stillActive = $progress->hasActiveStep() || [] !== $starts;
 
             return new LoopPlan($starts, $stillActive ? LoopOutcome::Running : LoopOutcome::MaxIterationsExceeded);
         }
@@ -83,16 +82,16 @@ final class LoopPlanner
             $concurrency = $step->concurrency();
 
             for ($iteration = 1; $iteration <= $openedCount; ++$iteration) {
-                if ($concurrency !== null && $active >= $concurrency) {
+                if (null !== $concurrency && $active >= $concurrency) {
                     break;
                 }
 
-                if ($progress->state($iteration, $step->code()) !== null || !$this->dependenciesCompleted($step, $iteration, $progress)) {
+                if (null !== $progress->state($iteration, $step->code()) || !$this->dependenciesCompleted($step, $iteration, $progress)) {
                     continue;
                 }
 
                 // Strictly ordered: an iteration waits for the previous one to complete this step.
-                if ($concurrency === 1 && $iteration > 1 && $progress->state($iteration - 1, $step->code()) !== LoopStepState::Completed) {
+                if (1 === $concurrency && $iteration > 1 && LoopStepState::Completed !== $progress->state($iteration - 1, $step->code())) {
                     break;
                 }
 
@@ -107,7 +106,7 @@ final class LoopPlanner
     private function dependenciesCompleted(WorkflowStepDefinition $step, int $iteration, LoopProgress $progress): bool
     {
         foreach ($step->dependsOn() as $dependencyCode) {
-            if ($progress->state($iteration, $dependencyCode) !== LoopStepState::Completed) {
+            if (LoopStepState::Completed !== $progress->state($iteration, $dependencyCode)) {
                 return false;
             }
         }
@@ -120,7 +119,7 @@ final class LoopPlanner
         $count = 0;
 
         for ($iteration = 1; $iteration <= $openedCount; ++$iteration) {
-            if ($progress->state($iteration, $terminal->code()) === LoopStepState::Completed) {
+            if (LoopStepState::Completed === $progress->state($iteration, $terminal->code())) {
                 ++$count;
             }
         }

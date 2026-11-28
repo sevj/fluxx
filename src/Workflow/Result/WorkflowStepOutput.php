@@ -8,7 +8,7 @@ final readonly class WorkflowStepOutput
 {
     /**
      * @param list<array<string, mixed>> $records
-     * @param array<string, mixed> $metadata
+     * @param array<string, mixed>       $metadata
      */
     public function __construct(
         private array $records = [],
@@ -35,6 +35,6 @@ final readonly class WorkflowStepOutput
 
     public function recordCount(): int
     {
-        return $this->recordCount ?? count($this->records);
+        return $this->recordCount ?? \count($this->records);
     }
 }

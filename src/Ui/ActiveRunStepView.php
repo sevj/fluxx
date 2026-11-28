@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Workflow\Progress\StepProgress;
 
 final readonly class ActiveRunStepView
@@ -15,12 +14,12 @@ final readonly class ActiveRunStepView
         private string $status,
         private string $typeTone,
         private ?string $typeToneStyle,
-        private ?DateTimeImmutable $startedAt,
+        private ?\DateTimeImmutable $startedAt,
         private ?string $elapsedLabel,
         private ?StepProgress $progress = null,
         private ?ActiveRunLoopView $loop = null,
         private int $pollAttempts = 0,
-        private ?DateTimeImmutable $nextAttemptAt = null,
+        private ?\DateTimeImmutable $nextAttemptAt = null,
         private ?string $pollMessage = null,
     ) {
     }
@@ -35,7 +34,7 @@ final readonly class ActiveRunStepView
 
     public function isWaiting(): bool
     {
-        return $this->status === 'waiting';
+        return 'waiting' === $this->status;
     }
 
     public function pollAttempts(): int
@@ -43,7 +42,7 @@ final readonly class ActiveRunStepView
         return $this->pollAttempts;
     }
 
-    public function nextAttemptAt(): ?DateTimeImmutable
+    public function nextAttemptAt(): ?\DateTimeImmutable
     {
         return $this->nextAttemptAt;
     }
@@ -78,7 +77,7 @@ final readonly class ActiveRunStepView
         return $this->typeToneStyle;
     }
 
-    public function startedAt(): ?DateTimeImmutable
+    public function startedAt(): ?\DateTimeImmutable
     {
         return $this->startedAt;
     }

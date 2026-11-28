@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Fluxx\Runtime\RateLimiter;
 
-use DateTimeImmutable;
-use Symfony\Component\RateLimiter\Policy\Window;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\RateLimiter\CompoundRateLimiterFactory;
+use Symfony\Component\RateLimiter\Policy\Window;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\RateLimiter\Storage\StorageInterface;
@@ -23,7 +22,7 @@ final readonly class RateLimiterSnapshotProvider
     /**
      * @return array<string, mixed>
      */
-    public function snapshot(DateTimeImmutable $refreshedAt): array
+    public function snapshot(\DateTimeImmutable $refreshedAt): array
     {
         try {
             $rows = [];
@@ -47,7 +46,7 @@ final readonly class RateLimiterSnapshotProvider
     /**
      * @return array<string, mixed>
      */
-    private function buildRow(string $name, RateLimiterFactoryInterface $limiterFactory, DateTimeImmutable $refreshedAt): array
+    private function buildRow(string $name, RateLimiterFactoryInterface $limiterFactory, \DateTimeImmutable $refreshedAt): array
     {
         try {
             $rateLimit = $limiterFactory->create()->consume(0);
@@ -65,10 +64,10 @@ final readonly class RateLimiterSnapshotProvider
                 'remaining' => $remaining,
                 'usedPercent' => $usedPercent,
                 'accepted' => $rateLimit->isAccepted(),
-                'retryAfterAt' => $retryAfter->format(DATE_ATOM),
+                'retryAfterAt' => $retryAfter->format(\DATE_ATOM),
                 'retryAfterMs' => max(0, ((int) $retryAfter->format('Uv')) - ((int) $refreshedAt->format('Uv'))),
-                'resetAt' => $resetInSeconds !== null ? $refreshedAt->modify(sprintf('+%d seconds', $resetInSeconds))->format(DATE_ATOM) : null,
-                'resetMs' => $resetInSeconds !== null ? $resetInSeconds * 1000 : null,
+                'resetAt' => null !== $resetInSeconds ? $refreshedAt->modify(\sprintf('+%d seconds', $resetInSeconds))->format(\DATE_ATOM) : null,
+                'resetMs' => null !== $resetInSeconds ? $resetInSeconds * 1000 : null,
             ];
         } catch (\Throwable $exception) {
             return [
@@ -87,15 +86,15 @@ final readonly class RateLimiterSnapshotProvider
         }
     }
 
-    private function resetInSeconds(string $name, RateLimiterFactoryInterface $limiterFactory, int $limit, DateTimeImmutable $refreshedAt): ?int
+    private function resetInSeconds(string $name, RateLimiterFactoryInterface $limiterFactory, int $limit, \DateTimeImmutable $refreshedAt): ?int
     {
         $storage = $this->storageOf($limiterFactory);
 
-        if ($storage === null || $limit < 1) {
+        if (null === $storage || $limit < 1) {
             return null;
         }
 
-        $window = $storage->fetch($name . '-');
+        $window = $storage->fetch($name.'-');
 
         if (!$window instanceof Window || $window->getHitCount() < 1) {
             return null;

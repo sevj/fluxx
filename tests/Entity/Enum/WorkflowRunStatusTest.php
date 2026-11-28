@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowRunStatusTest extends TestCase
 {
     #[Test]
-    public function only_pending_relaunched_retrying_waiting_and_running_runs_are_active(): void
+    public function onlyPendingRelaunchedRetryingWaitingAndRunningRunsAreActive(): void
     {
         $active = array_values(array_filter(
             WorkflowRunStatus::cases(),

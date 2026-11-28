@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class RunRowView
 {
     public function __construct(
@@ -20,9 +18,9 @@ final readonly class RunRowView
         private bool $synchronous,
         private ?string $lockKey,
         private ?string $lockScope,
-        private DateTimeImmutable $createdAt,
-        private ?DateTimeImmutable $startedAt,
-        private ?DateTimeImmutable $finishedAt,
+        private \DateTimeImmutable $createdAt,
+        private ?\DateTimeImmutable $startedAt,
+        private ?\DateTimeImmutable $finishedAt,
         private ?string $errorMessage,
         private int $warningCount = 0,
     ) {
@@ -83,24 +81,24 @@ final readonly class RunRowView
         return $this->lockScope;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function startedAt(): ?DateTimeImmutable
+    public function startedAt(): ?\DateTimeImmutable
     {
         return $this->startedAt;
     }
 
-    public function finishedAt(): ?DateTimeImmutable
+    public function finishedAt(): ?\DateTimeImmutable
     {
         return $this->finishedAt;
     }
 
     public function durationMs(): ?int
     {
-        if ($this->startedAt === null || $this->finishedAt === null) {
+        if (null === $this->startedAt || null === $this->finishedAt) {
             return null;
         }
 

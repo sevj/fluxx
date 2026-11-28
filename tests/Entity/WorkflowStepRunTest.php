@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowStepRunTest extends TestCase
 {
     #[Test]
-    public function it_marks_applied_idempotence_on_a_step_run(): void
+    public function itMarksAppliedIdempotenceOnAStepRun(): void
     {
         $stepRun = $this->createStepRun('run-applied', 'contacts_write');
 
@@ -25,7 +25,7 @@ final class WorkflowStepRunTest extends TestCase
     }
 
     #[Test]
-    public function it_records_the_source_step_run_when_deduplicated(): void
+    public function itRecordsTheSourceStepRunWhenDeduplicated(): void
     {
         $source = $this->createStepRun('run-source', 'contacts_write');
         $stepRun = $this->createStepRun('run-target', 'contacts_write');
@@ -38,7 +38,7 @@ final class WorkflowStepRunTest extends TestCase
     }
 
     #[Test]
-    public function it_tracks_retry_state_and_timestamps(): void
+    public function itTracksRetryStateAndTimestamps(): void
     {
         $stepRun = $this->createStepRun('run-retry', 'contacts_write');
         $lastRetryAt = new \DateTimeImmutable('-1 minute');

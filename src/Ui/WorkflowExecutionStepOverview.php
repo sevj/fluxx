@@ -42,7 +42,7 @@ final readonly class WorkflowExecutionStepOverview
 
     public function isBatchSummary(): bool
     {
-        return $this->batchCount !== null;
+        return null !== $this->batchCount;
     }
 
     /**

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowCatalogTest extends TestCase
 {
     #[Test]
-    public function it_fetches_aggregated_statistics_for_matching_workflows_in_all_view(): void
+    public function itFetchesAggregatedStatisticsForMatchingWorkflowsInAllView(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())
@@ -65,7 +64,7 @@ final class WorkflowCatalogTest extends TestCase
     }
 
     #[Test]
-    public function it_fetches_aggregated_statistics_only_for_the_requested_page(): void
+    public function itFetchesAggregatedStatisticsOnlyForTheRequestedPage(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())
@@ -109,8 +108,8 @@ final class WorkflowCatalogTest extends TestCase
         self::assertSame('bravo', $page->items()[0]->code());
         self::assertSame(7, $page->items()[0]->executionCount());
         self::assertSame(1, $page->items()[0]->errorCount());
-        self::assertEquals(new DateTimeImmutable('2026-07-22 09:15:00'), $page->items()[0]->lastExecutionAt());
-        self::assertEquals(new DateTimeImmutable('2026-07-22 09:20:00'), $page->items()[0]->lastErrorAt());
+        self::assertEquals(new \DateTimeImmutable('2026-07-22 09:15:00'), $page->items()[0]->lastExecutionAt());
+        self::assertEquals(new \DateTimeImmutable('2026-07-22 09:20:00'), $page->items()[0]->lastErrorAt());
     }
 
     private function createRepository(Connection $connection): WorkflowRunRepository

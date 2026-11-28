@@ -44,7 +44,7 @@ final class RuntimeLockReleaseController extends AbstractController
 
         $redirect = InternalRedirectTarget::extract($request);
 
-        if ($redirect !== null) {
+        if (null !== $redirect) {
             return $this->redirect($redirect);
         }
 

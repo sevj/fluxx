@@ -14,7 +14,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 final class RetryWorkflowStepCommandTest extends TestCase
 {
     #[Test]
-    public function it_retries_a_run_from_a_specific_step(): void
+    public function itRetriesARunFromASpecificStep(): void
     {
         $operator = $this->createMock(WorkflowRetryOperator::class);
         $operator->expects(self::once())

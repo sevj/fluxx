@@ -29,7 +29,7 @@ final readonly class WorkflowGraphEdgeView
 
         $midX = $fromX + (($toX - $fromX) / 2);
 
-        return sprintf(
+        return \sprintf(
             'M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f',
             $fromX,
             $fromY,

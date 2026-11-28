@@ -18,7 +18,7 @@ use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 final class EntityManagerReopenerTest extends TestCase
 {
     #[Test]
-    public function it_resets_only_the_managers_a_failed_flush_closed(): void
+    public function itResetsOnlyTheManagersAFailedFlushClosed(): void
     {
         $closed = $this->createStub(EntityManagerInterface::class);
         $closed->method('isOpen')->willReturn(false);
@@ -32,7 +32,7 @@ final class EntityManagerReopenerTest extends TestCase
     }
 
     #[Test]
-    public function a_failed_message_reopens_the_manager_before_the_worker_records_its_state(): void
+    public function aFailedMessageReopensTheManagerBeforeTheWorkerRecordsItsState(): void
     {
         $closed = $this->createStub(EntityManagerInterface::class);
         $closed->method('isOpen')->willReturn(false);

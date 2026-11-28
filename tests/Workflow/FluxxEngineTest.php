@@ -18,14 +18,13 @@ use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 final class FluxxEngineTest extends TestCase
 {
     #[Test]
-    public function it_persists_a_run_and_dispatches_all_root_steps(): void
+    public function itPersistsARunAndDispatchesAllRootSteps(): void
     {
         $persistedRun = null;
         $entityManager = $this->createMock(EntityManagerInterface::class);
@@ -65,7 +64,7 @@ final class FluxxEngineTest extends TestCase
     }
 
     #[Test]
-    public function it_marks_the_run_failed_and_releases_the_lock_when_dispatch_fails(): void
+    public function itMarksTheRunFailedAndReleasesTheLockWhenDispatchFails(): void
     {
         $persistedRun = null;
         $entityManager = $this->createMock(EntityManagerInterface::class);
@@ -81,14 +80,14 @@ final class FluxxEngineTest extends TestCase
         $messageBus = $this->createMock(MessageBusInterface::class);
         $messageBus->expects(self::once())
             ->method('dispatch')
-            ->willThrowException(new RuntimeException('dispatch failed'));
+            ->willThrowException(new \RuntimeException('dispatch failed'));
 
         $lockManager = $this->createMock(WorkflowExecutionLockManagerInterface::class);
         $lockManager->expects(self::once())->method('acquire');
         $lockManager->expects(self::once())
             ->method('releaseForRun')
             ->with(
-                self::callback(static fn (WorkflowRun $run): bool => $run->status() === WorkflowRunStatus::Failed),
+                self::callback(static fn (WorkflowRun $run): bool => WorkflowRunStatus::Failed === $run->status()),
                 'dispatch_failed',
             );
 
@@ -100,7 +99,7 @@ final class FluxxEngineTest extends TestCase
             workflowErrorPayloadFactory: new WorkflowErrorPayloadFactory(),
         );
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('dispatch failed');
 
         try {

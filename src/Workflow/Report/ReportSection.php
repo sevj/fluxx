@@ -18,13 +18,13 @@ final readonly class ReportSection
         public ?string $unavailableMessage = null,
     ) {
         $this->lines = array_map(static function (mixed $line) use ($title): array {
-            if (!is_array($line) || !is_string($line['label'] ?? null)) {
-                throw new \InvalidArgumentException(sprintf('Each line of report section "%s" needs a label.', $title));
+            if (!\is_array($line) || !\is_string($line['label'] ?? null)) {
+                throw new \InvalidArgumentException(\sprintf('Each line of report section "%s" needs a label.', $title));
             }
 
             foreach (['detail', 'status'] as $key) {
-                if (($line[$key] ?? null) !== null && !is_string($line[$key])) {
-                    throw new \InvalidArgumentException(sprintf('The %s of a line of report section "%s" must be a string or null.', $key, $title));
+                if (($line[$key] ?? null) !== null && !\is_string($line[$key])) {
+                    throw new \InvalidArgumentException(\sprintf('The %s of a line of report section "%s" must be a string or null.', $key, $title));
                 }
             }
 
@@ -39,7 +39,7 @@ final readonly class ReportSection
 
     public function isAvailable(): bool
     {
-        return $this->unavailableMessage === null;
+        return null === $this->unavailableMessage;
     }
 
     /**

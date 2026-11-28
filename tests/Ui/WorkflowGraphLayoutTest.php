@@ -9,14 +9,13 @@ use Fluxx\Ui\WorkflowGraphEdgeView;
 use Fluxx\Ui\WorkflowStepDefinitionView;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 
 final class WorkflowGraphLayoutTest extends TestCase
 {
     #[Test]
-    public function it_keeps_distinct_terminal_lanes_for_parallel_branches(): void
+    public function itKeepsDistinctTerminalLanesForParallelBranches(): void
     {
-        $reflection = new ReflectionClass(WorkflowDetails::class);
+        $reflection = new \ReflectionClass(WorkflowDetails::class);
         $details = $reflection->newInstanceWithoutConstructor();
         $method = $reflection->getMethod('computeTerminalLanePaths');
 
@@ -32,9 +31,9 @@ final class WorkflowGraphLayoutTest extends TestCase
     }
 
     #[Test]
-    public function it_orders_terminal_lanes_in_reading_order_across_levels(): void
+    public function itOrdersTerminalLanesInReadingOrderAcrossLevels(): void
     {
-        $reflection = new ReflectionClass(WorkflowDetails::class);
+        $reflection = new \ReflectionClass(WorkflowDetails::class);
         $details = $reflection->newInstanceWithoutConstructor();
         $method = $reflection->getMethod('computeTerminalLanePaths');
 
@@ -49,9 +48,9 @@ final class WorkflowGraphLayoutTest extends TestCase
     }
 
     #[Test]
-    public function it_nests_wide_split_columns_inside_their_parent_span(): void
+    public function itNestsWideSplitColumnsInsideTheirParentSpan(): void
     {
-        $reflection = new ReflectionClass(WorkflowDetails::class);
+        $reflection = new \ReflectionClass(WorkflowDetails::class);
         $details = $reflection->newInstanceWithoutConstructor();
         $method = $reflection->getMethod('buildGraphRows');
 
@@ -86,7 +85,7 @@ final class WorkflowGraphLayoutTest extends TestCase
             }
         }
 
-        self::assertCount(count($pairs), $edges);
+        self::assertCount(\count($pairs), $edges);
 
         $fanInEntries = [];
 
@@ -104,10 +103,10 @@ final class WorkflowGraphLayoutTest extends TestCase
                 $laneY,
                 (float) $points[2],
                 0.5,
-                sprintf('edge %s -> %s leaves at the source lane', $from, $to),
+                \sprintf('edge %s -> %s leaves at the source lane', $from, $to),
             );
 
-            if ($to !== 'mercure_notify') {
+            if ('mercure_notify' !== $to) {
                 [$toRowStart, $toRowSpan] = $rowsByCode[$to];
                 $toCenterY = ($toRowStart - 1) * 120 + ($toRowSpan * 120) / 2;
 
@@ -115,7 +114,7 @@ final class WorkflowGraphLayoutTest extends TestCase
                     (float) $points[9],
                     $toCenterY,
                     0.5,
-                    sprintf('edge %s -> %s enters at the target card center', $from, $to),
+                    \sprintf('edge %s -> %s enters at the target card center', $from, $to),
                 );
 
                 continue;
@@ -136,19 +135,19 @@ final class WorkflowGraphLayoutTest extends TestCase
             self::assertGreaterThanOrEqual(
                 $entryTop - 0.5,
                 $endY,
-                sprintf('edge %s -> mercure_notify lands on the merge card', $from),
+                \sprintf('edge %s -> mercure_notify lands on the merge card', $from),
             );
             self::assertLessThanOrEqual(
                 $entryBottom + 0.5,
                 $endY,
-                sprintf('edge %s -> mercure_notify lands on the merge card', $from),
+                \sprintf('edge %s -> mercure_notify lands on the merge card', $from),
             );
 
-            if ($previousEndY !== null) {
+            if (null !== $previousEndY) {
                 self::assertGreaterThan(
                     $previousEndY + 1,
                     $endY,
-                    sprintf('edge from lane %.0f enters above its predecessor', $laneY),
+                    \sprintf('edge from lane %.0f enters above its predecessor', $laneY),
                 );
             }
 
@@ -156,13 +155,13 @@ final class WorkflowGraphLayoutTest extends TestCase
         }
 
         self::assertEqualsWithDelta($entryTop, $fanInEntries[0][1], 0.5);
-        self::assertEqualsWithDelta($entryBottom, $fanInEntries[count($fanInEntries) - 1][1], 0.5);
+        self::assertEqualsWithDelta($entryBottom, $fanInEntries[\count($fanInEntries) - 1][1], 0.5);
     }
 
     #[Test]
-    public function it_keeps_shared_dependency_chains_on_compact_entity_lanes(): void
+    public function itKeepsSharedDependencyChainsOnCompactEntityLanes(): void
     {
-        $reflection = new ReflectionClass(WorkflowDetails::class);
+        $reflection = new \ReflectionClass(WorkflowDetails::class);
         $details = $reflection->newInstanceWithoutConstructor();
         $method = $reflection->getMethod('buildGraphRows');
 
@@ -171,7 +170,7 @@ final class WorkflowGraphLayoutTest extends TestCase
         $rowsByCode = [];
         foreach ($graph['rows'] as $row) {
             foreach ($row->nodes() as $node) {
-                $rowsByCode[$node->step()->code()] = ($node->rowStart() - 1) . '+' . $node->rowSpan();
+                $rowsByCode[$node->step()->code()] = ($node->rowStart() - 1).'+'.$node->rowSpan();
             }
         }
 
@@ -198,7 +197,7 @@ final class WorkflowGraphLayoutTest extends TestCase
 
             $lanes = $entityLanes;
             $lanes[] = $rowsByCode[$fetch];
-            self::assertSame(count(array_unique($lanes)), count($lanes), "$entity lane collides with a sibling chain");
+            self::assertSame(\count(array_unique($lanes)), \count($lanes), "$entity lane collides with a sibling chain");
 
             $entityLanes[] = $rowsByCode[$fetch];
         }
@@ -239,7 +238,7 @@ final class WorkflowGraphLayoutTest extends TestCase
             ],
         ];
 
-        $resolve = function (string $code) use (&$resolve, &$level, $dependsOn): int {
+        $resolve = static function (string $code) use (&$resolve, &$level, $dependsOn): int {
             if (isset($level[$code])) {
                 return $level[$code];
             }
@@ -310,12 +309,13 @@ final class WorkflowGraphLayoutTest extends TestCase
 
     /**
      * @param array<string, list<string>> $dependsOn
+     *
      * @return list<WorkflowStepDefinitionView>
      */
     private function stepsFromDependsOn(array $dependsOn): array
     {
         $level = [];
-        $resolve = function (string $code) use (&$resolve, &$level, $dependsOn): int {
+        $resolve = static function (string $code) use (&$resolve, &$level, $dependsOn): int {
             if (isset($level[$code])) {
                 return $level[$code];
             }

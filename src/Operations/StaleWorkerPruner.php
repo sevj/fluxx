@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fluxx\Operations;
 
 use Doctrine\DBAL\Connection;
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -38,7 +37,7 @@ final readonly class StaleWorkerPruner
         $transport = $transportName ?? $this->defaultTransport;
 
         if ($staleHeartbeatSeconds < 1) {
-            throw new RuntimeException('The stale heartbeat threshold must be greater than zero.');
+            throw new \RuntimeException('The stale heartbeat threshold must be greater than zero.');
         }
 
         $deletedStopped = $this->deleteStoppedRows($transport, $stoppedRetentionSeconds);
@@ -61,7 +60,7 @@ final readonly class StaleWorkerPruner
             [
                 'transport' => $transport,
                 'status' => 'stopped',
-                'threshold' => (new \DateTimeImmutable(sprintf('-%d seconds', $retentionSeconds)))->format('Y-m-d H:i:s'),
+                'threshold' => (new \DateTimeImmutable(\sprintf('-%d seconds', $retentionSeconds)))->format('Y-m-d H:i:s'),
             ],
         );
     }
@@ -85,7 +84,7 @@ final readonly class StaleWorkerPruner
                 'stopped' => 'stopped',
                 'processing' => 'processing',
                 'idle' => 'idle',
-                'threshold' => (new \DateTimeImmutable(sprintf('-%d seconds', $staleHeartbeatSeconds)))->format('Y-m-d H:i:s'),
+                'threshold' => (new \DateTimeImmutable(\sprintf('-%d seconds', $staleHeartbeatSeconds)))->format('Y-m-d H:i:s'),
             ],
         );
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
@@ -32,7 +31,7 @@ final class RunTimelineLoopTest extends TestCase
     private const START = '2026-11-28 14:00:00';
 
     #[Test]
-    public function inner_steps_are_drawn_within_the_loop_row_lane_by_lane(): void
+    public function innerStepsAreDrawnWithinTheLoopRowLaneByLane(): void
     {
         $timeline = self::timeline();
 
@@ -48,7 +47,7 @@ final class RunTimelineLoopTest extends TestCase
     }
 
     #[Test]
-    public function completed_batches_fold_into_a_range_and_the_failed_one_stands_out(): void
+    public function completedBatchesFoldIntoARangeAndTheFailedOneStandsOut(): void
     {
         $iterations = self::timeline()->steps()[1]->loop()?->iterations() ?? [];
 
@@ -60,7 +59,7 @@ final class RunTimelineLoopTest extends TestCase
     }
 
     #[Test]
-    public function an_admin_can_relaunch_the_loop_from_the_failed_batch(): void
+    public function anAdminCanRelaunchTheLoopFromTheFailedBatch(): void
     {
         $html = self::render('fr', admin: true);
 
@@ -76,9 +75,9 @@ final class RunTimelineLoopTest extends TestCase
      */
     public static function preview(string $locale = 'fr'): string
     {
-        $css = (string) file_get_contents(__DIR__ . '/../../src/Resources/public/styles/workflow-index.css');
+        $css = (string) file_get_contents(__DIR__.'/../../src/Resources/public/styles/workflow-index.css');
 
-        return sprintf(
+        return \sprintf(
             '<!doctype html><html lang="%s" data-theme="dark"><head><meta charset="utf-8"><style>%s body{padding:24px}</style></head><body><main class="page">%s</main></body></html>',
             $locale,
             $css,
@@ -89,10 +88,10 @@ final class RunTimelineLoopTest extends TestCase
     private static function render(string $locale, bool $admin): string
     {
         $loader = new FilesystemLoader();
-        $loader->addPath(__DIR__ . '/../../templates', 'Fluxx');
+        $loader->addPath(__DIR__.'/../../templates', 'Fluxx');
         $translator = new Translator($locale);
         $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', __DIR__ . '/../../translations/fluxx.' . $locale . '.yaml', $locale, 'fluxx');
+        $translator->addResource('yaml', __DIR__.'/../../translations/fluxx.'.$locale.'.yaml', $locale, 'fluxx');
         $twig = new Environment($loader, ['autoescape' => 'html']);
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
@@ -110,7 +109,7 @@ final class RunTimelineLoopTest extends TestCase
 
     private static function timeline(): RunTimelineView
     {
-        $start = new DateTimeImmutable(self::START);
+        $start = new \DateTimeImmutable(self::START);
         $run = new WorkflowRun('7af0d8c3', 'contacts', 'API', 'Hubspot', 'schedule');
         $run->markRunning($start);
         $stepRuns = [self::stepRun($run, 'open', 'read', 1, null, 0, 4)];
@@ -127,8 +126,8 @@ final class RunTimelineLoopTest extends TestCase
                 $stepRuns[] = self::stepRun($run, 'map', 'transform', 4, $iteration, $at + 3, 2);
                 $write = self::stepRun($run, 'write', 'write', 5, $iteration, $at + 5, 3);
 
-                if ($iteration === 6) {
-                    $write->markFailed('Hubspot refused the batch (HTTP 422).', errorCount: 1, durationMs: 3000, finishedAt: $start->modify(sprintf('+%d seconds', $at + 8)));
+                if (6 === $iteration) {
+                    $write->markFailed('Hubspot refused the batch (HTTP 422).', errorCount: 1, durationMs: 3000, finishedAt: $start->modify(\sprintf('+%d seconds', $at + 8)));
                 }
 
                 $stepRuns[] = $write;
@@ -147,15 +146,15 @@ final class RunTimelineLoopTest extends TestCase
 
     private static function stepRun(WorkflowRun $run, string $code, string $type, int $position, ?int $iteration, int $startSecond, int $seconds): WorkflowStepRun
     {
-        $start = new DateTimeImmutable(self::START);
+        $start = new \DateTimeImmutable(self::START);
         $stepRun = new WorkflowStepRun($run, $type, $code, $position, iteration: $iteration);
-        $stepRun->markRunning($start->modify(sprintf('+%d seconds', $startSecond)));
+        $stepRun->markRunning($start->modify(\sprintf('+%d seconds', $startSecond)));
         $stepRun->markCompleted(
             processedCount: 2000,
             successCount: 2000,
             errorCount: 0,
             durationMs: $seconds * 1000,
-            finishedAt: $start->modify(sprintf('+%d seconds', $startSecond + $seconds)),
+            finishedAt: $start->modify(\sprintf('+%d seconds', $startSecond + $seconds)),
         );
 
         return $stepRun;

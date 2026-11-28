@@ -28,17 +28,17 @@ final class UserDeleteController extends AbstractController
     {
         $user = $this->userRepository->find($id);
 
-        if ($user === null) {
+        if (null === $user) {
             throw new NotFoundHttpException('User not found.');
         }
 
         $currentUser = $this->getUser();
 
-        if ($currentUser !== null && $user->email() === $currentUser->getUserIdentifier()) {
+        if (null !== $currentUser && $user->email() === $currentUser->getUserIdentifier()) {
             throw new AccessDeniedException('You cannot delete your own account.');
         }
 
-        if ($this->isCsrfTokenValid('fluxx.user.delete.' . $id, (string) $request->request->get('_csrf_token'))) {
+        if ($this->isCsrfTokenValid('fluxx.user.delete.'.$id, (string) $request->request->get('_csrf_token'))) {
             try {
                 $this->userManager->delete($user);
                 $this->addFlash('success', 'user_form.deleted');

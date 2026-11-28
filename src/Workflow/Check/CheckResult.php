@@ -29,16 +29,16 @@ final readonly class CheckResult
         public ?string $hint = null,
     ) {
         $this->samples = array_map(
-            static fn (mixed $sample): string => is_scalar($sample) && !is_bool($sample)
+            static fn (mixed $sample): string => \is_scalar($sample) && !\is_bool($sample)
                 ? (string) $sample
-                : throw new \InvalidArgumentException(sprintf('Sample of check "%s" must be a string or a number.', $name)),
-            array_slice(array_values($samples), 0, self::MAX_SAMPLES),
+                : throw new \InvalidArgumentException(\sprintf('Sample of check "%s" must be a string or a number.', $name)),
+            \array_slice(array_values($samples), 0, self::MAX_SAMPLES),
         );
     }
 
     public function isDeviation(): bool
     {
-        return $this->outcome === CheckOutcome::Deviation;
+        return CheckOutcome::Deviation === $this->outcome;
     }
 
     /**
@@ -62,7 +62,7 @@ final readonly class CheckResult
      */
     public static function fromArray(array $data): self
     {
-        if (!is_string($data['name'] ?? null)) {
+        if (!\is_string($data['name'] ?? null)) {
             throw new \InvalidArgumentException('Check result without name.');
         }
 
@@ -70,14 +70,14 @@ final readonly class CheckResult
             ?? throw new \InvalidArgumentException('Unknown check outcome.');
 
         foreach (['expected', 'actual', 'subject', 'hint'] as $key) {
-            if (($data[$key] ?? null) !== null && !is_string($data[$key])) {
-                throw new \InvalidArgumentException(sprintf('Check "%s" must be a string or null.', $key));
+            if (($data[$key] ?? null) !== null && !\is_string($data[$key])) {
+                throw new \InvalidArgumentException(\sprintf('Check "%s" must be a string or null.', $key));
             }
         }
 
         $samples = $data['samples'] ?? [];
 
-        if (!is_array($samples)) {
+        if (!\is_array($samples)) {
             throw new \InvalidArgumentException('Check samples must be a list.');
         }
 

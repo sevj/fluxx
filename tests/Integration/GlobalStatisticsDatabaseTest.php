@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Integration;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Tools\DsnParser;
@@ -44,18 +43,18 @@ final class GlobalStatisticsDatabaseTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
 
         $this->entityManager = new EntityManager($this->connection, $configuration);
@@ -79,7 +78,7 @@ final class GlobalStatisticsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function without_a_filter_every_workflow_counts(): void
+    public function withoutAFilterEveryWorkflowCounts(): void
     {
         $statistics = $this->statistics()->build('week');
 
@@ -90,7 +89,7 @@ final class GlobalStatisticsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_filter_restricts_the_totals_the_chart_and_the_metrics_to_that_workflow(): void
+    public function aFilterRestrictsTheTotalsTheChartAndTheMetricsToThatWorkflow(): void
     {
         $statistics = $this->statistics()->build('week', 'contacts');
 
@@ -103,7 +102,7 @@ final class GlobalStatisticsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_workflow_without_any_run_gives_an_empty_page_that_keeps_the_filter(): void
+    public function aWorkflowWithoutAnyRunGivesAnEmptyPageThatKeepsTheFilter(): void
     {
         $statistics = $this->statistics()->build('week', 'invoices');
 
@@ -112,27 +111,27 @@ final class GlobalStatisticsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function durations_ignore_failed_runs_because_they_end_when_they_get_cleaned_up(): void
+    public function durationsIgnoreFailedRunsBecauseTheyEndWhenTheyGetCleanedUp(): void
     {
         $run = new WorkflowRun(runId: 'cleaned-up', workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
-        $run->markRunning(new DateTimeImmutable('-3 days'));
+        $run->markRunning(new \DateTimeImmutable('-3 days'));
         $run->markFailed('no worker activity');
         $this->entityManager->persist($run);
 
         $finished = new WorkflowRun(runId: 'finished', workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
-        $finished->markRunning(new DateTimeImmutable('2026-01-01 10:00:00'));
-        $finished->markCompleted(new DateTimeImmutable('2026-01-01 10:00:20'));
+        $finished->markRunning(new \DateTimeImmutable('2026-01-01 10:00:00'));
+        $finished->markCompleted(new \DateTimeImmutable('2026-01-01 10:00:20'));
         $this->entityManager->persist($finished);
         $this->entityManager->flush();
 
-        $this->connection->executeStatement("DELETE FROM fluxx_workflow_step_run");
+        $this->connection->executeStatement('DELETE FROM fluxx_workflow_step_run');
         $this->connection->executeStatement("DELETE FROM fluxx_workflow_run WHERE run_id IN ('contacts-ok', 'contacts-ko', 'orders-ok')");
 
         self::assertSame('20.0 s', $this->metric($this->statistics()->build('week', 'contacts'), 'statistics_chart.metric_avg_duration'));
     }
 
     #[Test]
-    public function a_failed_step_is_not_counted_as_a_rejected_record(): void
+    public function aFailedStepIsNotCountedAsARejectedRecord(): void
     {
         $run = new WorkflowRun(runId: 'rejects', workflowName: 'orders', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
         $run->markRunning();
@@ -155,7 +154,7 @@ final class GlobalStatisticsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function an_unknown_workflow_is_ignored_rather_than_showing_an_empty_page(): void
+    public function anUnknownWorkflowIsIgnoredRatherThanShowingAnEmptyPage(): void
     {
         $statistics = $this->statistics()->build('week', 'does-not-exist');
 
@@ -171,14 +170,14 @@ final class GlobalStatisticsDatabaseTest extends TestCase
             }
         }
 
-        self::fail('Missing metric ' . $labelKey);
+        self::fail('Missing metric '.$labelKey);
     }
 
     private function storeRun(string $runId, string $workflowCode, string $status, int $processed): void
     {
         $run = new WorkflowRun(runId: $runId, workflowName: $workflowCode, sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
         $run->markRunning();
-        $status === 'failed' ? $run->markFailed('boom') : $run->markCompleted();
+        'failed' === $status ? $run->markFailed('boom') : $run->markCompleted();
 
         $step = new WorkflowStepRun($run, 'read', 'read', 1);
         $step->markRunning();

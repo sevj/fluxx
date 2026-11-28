@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Integration;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Tools\DsnParser;
@@ -48,18 +47,18 @@ final class ObserverRunPushDatabaseTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager($this->connection, $configuration);
 
@@ -78,9 +77,9 @@ final class ObserverRunPushDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function it_pushes_runs_changed_since_the_last_push_and_every_active_run(): void
+    public function itPushesRunsChangedSinceTheLastPushAndEveryActiveRun(): void
     {
-        $this->settingRepository()->saveValue('observer.run_push', ['last_push_at' => (new DateTimeImmutable('-1 hour'))->format(DATE_ATOM)]);
+        $this->settingRepository()->saveValue('observer.run_push', ['last_push_at' => (new \DateTimeImmutable('-1 hour'))->format(\DATE_ATOM)]);
         $this->storeRun('finished-recently', WorkflowRunStatus::Completed, createdAt: '-3 hours', finishedAt: '-30 minutes', processed: 5);
         $this->storeRun('finished-long-ago', WorkflowRunStatus::Completed, createdAt: '-3 hours', finishedAt: '-2 hours');
         $this->storeRun('running-for-hours', WorkflowRunStatus::Running, createdAt: '-5 hours');
@@ -93,12 +92,12 @@ final class ObserverRunPushDatabaseTest extends TestCase
         self::assertSame(5, $this->receivedBatches[0][0]['processedCount']);
         self::assertSame(3, $report->pushedRunCount);
         self::assertSame([], $report->rejectedRuns);
-        self::assertEqualsWithDelta((new DateTimeImmutable('-62 minutes'))->getTimestamp(), $report->since->getTimestamp(), 5);
-        self::assertEqualsWithDelta(time(), (new DateTimeImmutable($this->settingRepository()->findValue('observer.run_push')['last_push_at']))->getTimestamp(), 5);
+        self::assertEqualsWithDelta((new \DateTimeImmutable('-62 minutes'))->getTimestamp(), $report->since->getTimestamp(), 5);
+        self::assertEqualsWithDelta(time(), (new \DateTimeImmutable($this->settingRepository()->findValue('observer.run_push')['last_push_at']))->getTimestamp(), 5);
     }
 
     #[Test]
-    public function the_first_push_goes_back_one_day(): void
+    public function theFirstPushGoesBackOneDay(): void
     {
         $this->storeRun('yesterday-morning', WorkflowRunStatus::Completed, createdAt: '-30 hours', finishedAt: '-29 hours');
         $this->storeRun('this-morning', WorkflowRunStatus::Failed, createdAt: '-3 hours', finishedAt: '-2 hours');
@@ -109,33 +108,33 @@ final class ObserverRunPushDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function an_explicit_since_overrides_the_cursor(): void
+    public function anExplicitSinceOverridesTheCursor(): void
     {
-        $this->settingRepository()->saveValue('observer.run_push', ['last_push_at' => (new DateTimeImmutable())->format(DATE_ATOM)]);
+        $this->settingRepository()->saveValue('observer.run_push', ['last_push_at' => (new \DateTimeImmutable())->format(\DATE_ATOM)]);
         $this->storeRun('last-week', WorkflowRunStatus::Completed, createdAt: '-7 days', finishedAt: '-7 days');
 
-        $this->pusher($this->acceptingObserver())->push(new DateTimeImmutable('-8 days'));
+        $this->pusher($this->acceptingObserver())->push(new \DateTimeImmutable('-8 days'));
 
         self::assertSame(['last-week'], array_column($this->receivedBatches[0], 'runId'));
     }
 
     #[Test]
-    public function it_sends_large_volumes_in_batches(): void
+    public function itSendsLargeVolumesInBatches(): void
     {
         for ($index = 1; $index <= 150; ++$index) {
-            $this->storeRun(sprintf('run-%03d', $index), WorkflowRunStatus::Completed, createdAt: '-10 minutes', finishedAt: '-5 minutes', flush: false);
+            $this->storeRun(\sprintf('run-%03d', $index), WorkflowRunStatus::Completed, createdAt: '-10 minutes', finishedAt: '-5 minutes', flush: false);
         }
         $this->entityManager->flush();
 
         $report = $this->pusher($this->acceptingObserver())->push();
 
         self::assertSame([100, 50], array_map(count(...), $this->receivedBatches));
-        self::assertSame(150, count(array_unique(array_merge(...array_map(static fn ($batch) => array_column($batch, 'runId'), $this->receivedBatches)))));
+        self::assertSame(150, \count(array_unique(array_merge(...array_map(static fn ($batch) => array_column($batch, 'runId'), $this->receivedBatches)))));
         self::assertSame(150, $report->pushedRunCount);
     }
 
     #[Test]
-    public function it_names_the_runs_the_observer_refused(): void
+    public function itNamesTheRunsTheObserverRefused(): void
     {
         $this->storeRun('accepted', WorkflowRunStatus::Completed, createdAt: '-10 minutes', finishedAt: '-5 minutes');
         $this->storeRun('refused', WorkflowRunStatus::Completed, createdAt: '-10 minutes', finishedAt: '-5 minutes');
@@ -152,9 +151,9 @@ final class ObserverRunPushDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_failed_delivery_keeps_the_cursor_for_the_next_push(): void
+    public function aFailedDeliveryKeepsTheCursorForTheNextPush(): void
     {
-        $lastPushAt = (new DateTimeImmutable('-1 hour'))->format(DATE_ATOM);
+        $lastPushAt = (new \DateTimeImmutable('-1 hour'))->format(\DATE_ATOM);
         $this->settingRepository()->saveValue('observer.run_push', ['last_push_at' => $lastPushAt]);
         $this->storeRun('finished-recently', WorkflowRunStatus::Completed, createdAt: '-10 minutes', finishedAt: '-5 minutes');
 
@@ -185,9 +184,9 @@ final class ObserverRunPushDatabaseTest extends TestCase
 
         $this->connection->update('fluxx_workflow_run', [
             'status' => $status->value,
-            'created_at' => (new DateTimeImmutable($createdAt))->format('Y-m-d H:i:s'),
-            'started_at' => (new DateTimeImmutable($createdAt))->format('Y-m-d H:i:s'),
-            'finished_at' => $finishedAt !== null ? (new DateTimeImmutable($finishedAt))->format('Y-m-d H:i:s') : null,
+            'created_at' => (new \DateTimeImmutable($createdAt))->format('Y-m-d H:i:s'),
+            'started_at' => (new \DateTimeImmutable($createdAt))->format('Y-m-d H:i:s'),
+            'finished_at' => null !== $finishedAt ? (new \DateTimeImmutable($finishedAt))->format('Y-m-d H:i:s') : null,
         ], ['run_id' => $runId]);
 
         if ($flush) {
@@ -198,10 +197,10 @@ final class ObserverRunPushDatabaseTest extends TestCase
     private function acceptingObserver(): MockHttpClient
     {
         return new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
-            $reports = json_decode($options['body'], true, flags: JSON_THROW_ON_ERROR)['reports'];
+            $reports = json_decode($options['body'], true, flags: \JSON_THROW_ON_ERROR)['reports'];
             $this->receivedBatches[] = $reports;
 
-            return new MockResponse(json_encode(['accepted' => count($reports), 'rejected' => 0, 'errors' => []], JSON_THROW_ON_ERROR));
+            return new MockResponse(json_encode(['accepted' => \count($reports), 'rejected' => 0, 'errors' => []], \JSON_THROW_ON_ERROR));
         });
     }
 

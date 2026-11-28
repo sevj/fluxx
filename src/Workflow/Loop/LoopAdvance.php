@@ -22,6 +22,6 @@ final readonly class LoopAdvance
 
     public function completed(): bool
     {
-        return $this->finishedAs === WorkflowLoopRunStatus::Completed || $this->finishedAs === WorkflowLoopRunStatus::CompletedWithWarnings;
+        return WorkflowLoopRunStatus::Completed === $this->finishedAs || WorkflowLoopRunStatus::CompletedWithWarnings === $this->finishedAs;
     }
 }

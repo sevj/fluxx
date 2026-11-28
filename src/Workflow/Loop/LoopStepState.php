@@ -21,7 +21,7 @@ enum LoopStepState: string
     {
         return match (true) {
             $status->isCompleted() => self::Completed,
-            $status === WorkflowStepRunStatus::Failed, $status === WorkflowStepRunStatus::Cancelled => self::Failed,
+            WorkflowStepRunStatus::Failed === $status, WorkflowStepRunStatus::Cancelled === $status => self::Failed,
             default => self::Active,
         };
     }

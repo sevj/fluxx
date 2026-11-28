@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowDetailsTabLoadingTest extends TestCase
 {
     #[Test]
-    public function it_loads_the_steps_tab_without_touching_runtime_repositories(): void
+    public function itLoadsTheStepsTabWithoutTouchingRuntimeRepositories(): void
     {
         $managerRegistry = $this->createMock(ManagerRegistry::class);
         $managerRegistry->expects(self::never())->method('getManagerForClass');
@@ -55,7 +55,7 @@ final class WorkflowDetailsTabLoadingTest extends TestCase
     }
 
     #[Test]
-    public function it_loads_the_statistics_tab_without_touching_execution_entities(): void
+    public function itLoadsTheStatisticsTabWithoutTouchingExecutionEntities(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->method('getDatabasePlatform')->willReturn($this->createStub(AbstractMySQLPlatform::class));
@@ -68,7 +68,7 @@ final class WorkflowDetailsTabLoadingTest extends TestCase
                 self::assertSame('fixture_workflow', $params['workflowName']);
                 self::assertInstanceOf(\DateTimeImmutable::class, $params['startAt']);
 
-                if ($call === 1) {
+                if (1 === $call) {
                     self::assertStringContainsString("DATE_FORMAT(created_at, '%Y-%m-%d')", $sql);
 
                     return [];
@@ -82,7 +82,7 @@ final class WorkflowDetailsTabLoadingTest extends TestCase
             ->method('fetchAssociative')
             ->with(
                 self::stringContains('COUNT(*) AS run_count'),
-                self::callback(static fn (array $params): bool => $params['workflowName'] === 'fixture_workflow' && $params['relaunchMarker'] === '%"relaunch":%'),
+                self::callback(static fn (array $params): bool => 'fixture_workflow' === $params['workflowName'] && '%"relaunch":%' === $params['relaunchMarker']),
                 new IsType(NativeType::Array),
             )
             ->willReturn([
@@ -95,7 +95,7 @@ final class WorkflowDetailsTabLoadingTest extends TestCase
             ->method('fetchFirstColumn')
             ->with(
                 self::stringContains('TIMESTAMPDIFF(MICROSECOND, started_at, finished_at) DIV 1000'),
-                self::callback(static fn (array $params): bool => $params['workflowName'] === 'fixture_workflow'),
+                self::callback(static fn (array $params): bool => 'fixture_workflow' === $params['workflowName']),
                 new IsType(NativeType::Array),
             )
             ->willReturn([]);
@@ -103,7 +103,7 @@ final class WorkflowDetailsTabLoadingTest extends TestCase
             ->method('fetchOne')
             ->with(
                 self::stringContains('COUNT(DISTINCT workflow_step_run.workflow_run_id)'),
-                self::callback(static fn (array $params): bool => $params['workflowName'] === 'fixture_workflow'),
+                self::callback(static fn (array $params): bool => 'fixture_workflow' === $params['workflowName']),
                 new IsType(NativeType::Array),
             )
             ->willReturn(0);

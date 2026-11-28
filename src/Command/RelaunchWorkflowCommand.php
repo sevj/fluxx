@@ -45,7 +45,7 @@ final class RelaunchWorkflowCommand extends Command
         try {
             $mode = WorkflowRelaunchMode::from((string) $input->getOption('mode'));
         } catch (\ValueError $exception) {
-            $io->error(sprintf('Unknown relaunch mode "%s".', (string) $input->getOption('mode')));
+            $io->error(\sprintf('Unknown relaunch mode "%s".', (string) $input->getOption('mode')));
 
             return Command::FAILURE;
         }
@@ -58,15 +58,15 @@ final class RelaunchWorkflowCommand extends Command
             $newRunId = $this->workflowRelaunchService->relaunch(
                 originalRunId: (string) $input->getArgument('run-id'),
                 mode: $mode,
-                restartStepCode: is_string($step) && $step !== '' ? $step : null,
+                restartStepCode: \is_string($step) && '' !== $step ? $step : null,
                 trigger: (string) $input->getOption('trigger'),
-                reason: is_string($reason) && $reason !== '' ? $reason : null,
-                operatorUser: is_string($operator) && $operator !== '' ? $operator : null,
+                reason: \is_string($reason) && '' !== $reason ? $reason : null,
+                operatorUser: \is_string($operator) && '' !== $operator ? $operator : null,
                 force: (bool) $input->getOption('force'),
                 fromIteration: is_numeric($input->getOption('iteration')) ? (int) $input->getOption('iteration') : null,
             );
         } catch (WorkflowExecutionLockConflict $exception) {
-            $io->error(sprintf(
+            $io->error(\sprintf(
                 'Workflow "%s" is locked by run "%s" for key "%s".',
                 $exception->workflowCode(),
                 $exception->activeRunId(),
@@ -75,7 +75,7 @@ final class RelaunchWorkflowCommand extends Command
 
             return Command::FAILURE;
         } catch (RunStillActiveException $exception) {
-            $io->error(sprintf('%s Add --force to override when the original worker is definitely stuck.', $exception->getMessage()));
+            $io->error(\sprintf('%s Add --force to override when the original worker is definitely stuck.', $exception->getMessage()));
 
             return Command::FAILURE;
         } catch (\Throwable $exception) {
@@ -84,7 +84,7 @@ final class RelaunchWorkflowCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success(sprintf('Workflow run relaunched. New run ID: %s', $newRunId));
+        $io->success(\sprintf('Workflow run relaunched. New run ID: %s', $newRunId));
 
         return Command::SUCCESS;
     }

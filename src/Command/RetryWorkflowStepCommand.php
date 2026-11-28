@@ -46,12 +46,12 @@ final class RetryWorkflowStepCommand extends Command
                 runId: (string) $input->getArgument('run-id'),
                 stepCode: (string) $input->getArgument('step-code'),
                 trigger: (string) $input->getOption('trigger'),
-                reason: is_string($reason) && $reason !== '' ? $reason : null,
-                operatorUser: is_string($operator) && $operator !== '' ? $operator : null,
+                reason: \is_string($reason) && '' !== $reason ? $reason : null,
+                operatorUser: \is_string($operator) && '' !== $operator ? $operator : null,
                 force: (bool) $input->getOption('force'),
             );
         } catch (WorkflowExecutionLockConflict $exception) {
-            $io->error(sprintf(
+            $io->error(\sprintf(
                 'Workflow "%s" is locked by run "%s" for key "%s".',
                 $exception->workflowCode(),
                 $exception->activeRunId(),
@@ -60,7 +60,7 @@ final class RetryWorkflowStepCommand extends Command
 
             return Command::FAILURE;
         } catch (RunStillActiveException $exception) {
-            $io->error(sprintf('%s Add --force to override when the original worker is definitely stuck.', $exception->getMessage()));
+            $io->error(\sprintf('%s Add --force to override when the original worker is definitely stuck.', $exception->getMessage()));
 
             return Command::FAILURE;
         } catch (\Throwable $exception) {
@@ -69,7 +69,7 @@ final class RetryWorkflowStepCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success(sprintf('Workflow step retried. New run ID: %s', $newRunId));
+        $io->success(\sprintf('Workflow step retried. New run ID: %s', $newRunId));
 
         return Command::SUCCESS;
     }

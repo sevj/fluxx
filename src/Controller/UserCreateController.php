@@ -45,7 +45,7 @@ final class UserCreateController extends AbstractController
                         email: $email,
                         plainPassword: $plainPassword,
                         roles: $selectedRoles,
-                        displayName: $displayName !== '' ? $displayName : null,
+                        displayName: '' !== $displayName ? $displayName : null,
                         enabled: $enabled,
                     );
                     $this->addFlash('success', 'user_form.created');

@@ -7,7 +7,6 @@ namespace Fluxx\Repository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\User;
-use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<User>
@@ -29,7 +28,7 @@ final class UserRepository extends ServiceEntityRepository
         return (int) $this->createQueryBuilder('user')
             ->select('COUNT(user.id)')
             ->andWhere('user.roles LIKE :role')
-            ->setParameter('role', '%"' . 'ROLE_ADMIN' . '"%')
+            ->setParameter('role', '%"ROLE_ADMIN"%')
             ->getQuery()
             ->getSingleScalarResult();
     }
@@ -40,7 +39,7 @@ final class UserRepository extends ServiceEntityRepository
     public function findAllOrdered(): array
     {
         return $this->createQueryBuilder('user')
-            ->orderBy('user.email', SortDirection::Ascending)
+            ->orderBy('user.email', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -61,7 +60,7 @@ final class UserRepository extends ServiceEntityRepository
     public function findPaginatedBySearch(string $searchQuery, int $limit, int $offset): array
     {
         $queryBuilder = $this->createQueryBuilder('user')
-            ->orderBy('user.email', SortDirection::Ascending)
+            ->orderBy('user.email', \SortDirection::Ascending)
             ->setFirstResult($offset)
             ->setMaxResults($limit);
 
@@ -76,11 +75,11 @@ final class UserRepository extends ServiceEntityRepository
     {
         $searchQuery = trim($searchQuery);
 
-        if ($searchQuery === '') {
+        if ('' === $searchQuery) {
             return;
         }
 
-        $normalizedQuery = '%' . mb_strtolower($searchQuery) . '%';
+        $normalizedQuery = '%'.mb_strtolower($searchQuery).'%';
 
         $queryBuilder
             ->andWhere('LOWER(user.email) LIKE :query OR LOWER(COALESCE(user.displayName, \'\')) LIKE :query')

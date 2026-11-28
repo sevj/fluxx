@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\WorkflowRunReportRepository;
 use Fluxx\Workflow\Report\Utf8;
@@ -34,17 +33,17 @@ class WorkflowRunReport
     private array $content;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $builtAt;
+    private \DateTimeImmutable $builtAt;
 
     /**
      * @param array<string, mixed> $content
      */
-    public function __construct(WorkflowRun $workflowRun, int $formatVersion, array $content, ?DateTimeImmutable $builtAt = null)
+    public function __construct(WorkflowRun $workflowRun, int $formatVersion, array $content, ?\DateTimeImmutable $builtAt = null)
     {
         $this->workflowRun = $workflowRun;
         $this->formatVersion = $formatVersion;
         $this->content = Utf8::scrub($content);
-        $this->builtAt = $builtAt ?? new DateTimeImmutable();
+        $this->builtAt = $builtAt ?? new \DateTimeImmutable();
     }
 
     public function id(): ?int
@@ -70,7 +69,7 @@ class WorkflowRunReport
         return $this->content;
     }
 
-    public function builtAt(): DateTimeImmutable
+    public function builtAt(): \DateTimeImmutable
     {
         return $this->builtAt;
     }
@@ -78,10 +77,10 @@ class WorkflowRunReport
     /**
      * @param array<string, mixed> $content
      */
-    public function replace(int $formatVersion, array $content, ?DateTimeImmutable $builtAt = null): void
+    public function replace(int $formatVersion, array $content, ?\DateTimeImmutable $builtAt = null): void
     {
         $this->formatVersion = $formatVersion;
         $this->content = Utf8::scrub($content);
-        $this->builtAt = $builtAt ?? new DateTimeImmutable();
+        $this->builtAt = $builtAt ?? new \DateTimeImmutable();
     }
 }

@@ -29,6 +29,6 @@ final class StepMessageDispatcher
         }
 
         $message = new RunWorkflowStepMessage($runId, $stepCode, $iteration);
-        $messageBus->dispatch($stamps === [] ? $message : new Envelope($message, $stamps));
+        $messageBus->dispatch([] === $stamps ? $message : new Envelope($message, $stamps));
     }
 }

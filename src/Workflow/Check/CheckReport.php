@@ -21,7 +21,7 @@ final readonly class CheckReport
     ) {
         foreach ($results as $result) {
             if (!$result instanceof CheckResult) {
-                throw new \InvalidArgumentException(sprintf('A check report only holds %s instances.', CheckResult::class));
+                throw new \InvalidArgumentException(\sprintf('A check report only holds %s instances.', CheckResult::class));
             }
         }
     }
@@ -72,12 +72,12 @@ final readonly class CheckReport
             throw new \InvalidArgumentException('Not a check report.');
         }
 
-        if (!is_array($data['checks'] ?? null)) {
+        if (!\is_array($data['checks'] ?? null)) {
             throw new \InvalidArgumentException('Check report without checks.');
         }
 
         return new self(array_map(
-            static fn (mixed $check): CheckResult => CheckResult::fromArray(is_array($check) ? $check : throw new \InvalidArgumentException('Invalid check result.')),
+            static fn (mixed $check): CheckResult => CheckResult::fromArray(\is_array($check) ? $check : throw new \InvalidArgumentException('Invalid check result.')),
             array_values($data['checks']),
         ));
     }
@@ -89,7 +89,7 @@ final readonly class CheckReport
      */
     public static function fromStored(?array $data): ?self
     {
-        if ($data === null || ($data['kind'] ?? null) !== self::KIND) {
+        if (null === $data || ($data['kind'] ?? null) !== self::KIND) {
             return null;
         }
 

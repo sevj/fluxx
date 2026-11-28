@@ -7,9 +7,9 @@ namespace Fluxx\Tests\Workflow;
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
 use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockConfiguration;
+use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Retry\WorkflowRetryBackoffStrategy;
 use Fluxx\Workflow\Retry\WorkflowRetryPolicy;
-use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
 use Fluxx\Workflow\Step\IdempotentWorkflowStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepIdempotence;
@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowDefinitionTest extends TestCase
 {
     #[Test]
-    public function it_keeps_lock_configuration_and_step_idempotence_metadata(): void
+    public function itKeepsLockConfigurationAndStepIdempotenceMetadata(): void
     {
         $definition = new WorkflowDefinition(
             code: 'contacts',
@@ -55,7 +55,7 @@ final class WorkflowDefinitionTest extends TestCase
         self::assertSame(3, $definition->retryPolicy()?->maxRetries());
     }
 
-    public function test_it_rejects_a_cyclic_dependency_graph(): void
+    public function testItRejectsACyclicDependencyGraph(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('cyclic step dependency');

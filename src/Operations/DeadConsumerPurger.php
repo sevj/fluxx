@@ -43,7 +43,7 @@ final readonly class DeadConsumerPurger
         $minIdleMs = $minIdleSeconds * 1000;
 
         foreach ($this->transports->connections() as $transport => $connectionFactory) {
-            if ($transportName !== null && $transport !== $transportName) {
+            if (null !== $transportName && $transport !== $transportName) {
                 continue;
             }
 
@@ -57,7 +57,7 @@ final readonly class DeadConsumerPurger
                     continue;
                 }
 
-                if (in_array($name, $liveWorkerNames, true)) {
+                if (\in_array($name, $liveWorkerNames, true)) {
                     ++$skipped;
 
                     continue;
@@ -74,7 +74,7 @@ final readonly class DeadConsumerPurger
     /**
      * @return list<array{name: string, idle: int, pending: int}>
      */
-    private function listConsumers(Redis $redis, string $stream, string $group): array
+    private function listConsumers(\Redis $redis, string $stream, string $group): array
     {
         $raw = $redis->rawCommand('XINFO', 'CONSUMERS', $stream, $group) ?: [];
 
@@ -95,7 +95,7 @@ final readonly class DeadConsumerPurger
      */
     private function liveWorkerNames(string $transport, int $heartbeatSeconds): array
     {
-        $threshold = (new \DateTimeImmutable(sprintf('-%d seconds', $heartbeatSeconds)))->format('Y-m-d H:i:s');
+        $threshold = (new \DateTimeImmutable(\sprintf('-%d seconds', $heartbeatSeconds)))->format('Y-m-d H:i:s');
 
         $rows = $this->connection->fetchAllAssociative(
             'SELECT worker_name FROM fluxx_runtime_worker_state

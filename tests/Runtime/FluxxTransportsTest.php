@@ -7,13 +7,12 @@ namespace Fluxx\Tests\Runtime;
 use Fluxx\Runtime\FluxxTransports;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 
 final class FluxxTransportsTest extends TestCase
 {
     #[Test]
-    public function without_a_continuation_transport_it_keeps_a_single_transport_and_adds_no_stamp(): void
+    public function withoutAContinuationTransportItKeepsASingleTransportAndAddsNoStamp(): void
     {
         $transports = new FluxxTransports('fluxx', 'redis://localhost:6379/fluxx/fluxx/worker');
 
@@ -24,7 +23,7 @@ final class FluxxTransportsTest extends TestCase
     }
 
     #[Test]
-    public function the_continuation_transport_comes_first_and_receives_the_steps_of_started_runs(): void
+    public function theContinuationTransportComesFirstAndReceivesTheStepsOfStartedRuns(): void
     {
         $transports = new FluxxTransports(
             'fluxx',
@@ -45,7 +44,7 @@ final class FluxxTransportsTest extends TestCase
     }
 
     #[Test]
-    public function it_recognizes_its_transports(): void
+    public function itRecognizesItsTransports(): void
     {
         $transports = new FluxxTransports('fluxx', 'redis://localhost/fluxx/fluxx', 'fluxx_continue', 'redis://localhost/fluxx_continue/fluxx');
 
@@ -57,14 +56,14 @@ final class FluxxTransportsTest extends TestCase
     }
 
     #[Test]
-    public function a_continuation_transport_without_its_dsn_is_reported_when_the_streams_are_needed(): void
+    public function aContinuationTransportWithoutItsDsnIsReportedWhenTheStreamsAreNeeded(): void
     {
         $transports = new FluxxTransports('fluxx', 'redis://localhost/fluxx/fluxx', 'fluxx_continue', null);
 
         // Dispatching only needs the name.
         self::assertCount(1, $transports->continuationStamps());
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('MESSENGER_TRANSPORT_FLUXX_CONTINUE_DSN');
         $transports->connections();
     }

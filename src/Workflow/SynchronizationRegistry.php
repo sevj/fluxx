@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow;
 
-use InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 final class SynchronizationRegistry
@@ -37,7 +36,7 @@ final class SynchronizationRegistry
     public function get(string $name): WorkflowInterface
     {
         if (!isset($this->workflows[$name])) {
-            throw new InvalidArgumentException(sprintf('Workflow "%s" is not registered.', $name));
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" is not registered.', $name));
         }
 
         return $this->workflows[$name];

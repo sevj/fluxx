@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Reporting;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
@@ -34,7 +33,8 @@ final readonly class WorkflowStepRunStatistics
 
     /**
      * @param list<WorkflowRun> $workflowRuns
-     * @param list<string> $stepNames
+     * @param list<string>      $stepNames
+     *
      * @return array<string, array{
      *     stepType: string,
      *     status: string,
@@ -55,7 +55,7 @@ final readonly class WorkflowStepRunStatistics
         [$workflowRunIds, $runIdsByDatabaseId] = $this->extractWorkflowRunIdentifiers($workflowRuns);
         $stepNames = array_values(array_unique($stepNames));
 
-        if ($workflowRunIds === [] || $stepNames === []) {
+        if ([] === $workflowRunIds || [] === $stepNames) {
             return [];
         }
 
@@ -106,19 +106,19 @@ final readonly class WorkflowStepRunStatistics
 
         foreach ($rows as $row) {
             $workflowRunId = isset($row['workflow_run_id']) ? (int) $row['workflow_run_id'] : null;
-            $runId = $workflowRunId !== null ? ($runIdsByDatabaseId[$workflowRunId] ?? null) : null;
+            $runId = null !== $workflowRunId ? ($runIdsByDatabaseId[$workflowRunId] ?? null) : null;
             $stepName = isset($row['step_name']) ? (string) $row['step_name'] : '';
 
-            if ($runId === null || $stepName === '') {
+            if (null === $runId || '' === $stepName) {
                 continue;
             }
 
             $metadata = json_decode((string) ($row['metadata'] ?? '[]'), true);
-            $errorPayload = is_array($metadata) && is_array($metadata['error'] ?? null)
+            $errorPayload = \is_array($metadata) && \is_array($metadata['error'] ?? null)
                 ? $metadata['error']
                 : null;
 
-            $indexed[$runId . '::' . $stepName] = [
+            $indexed[$runId.'::'.$stepName] = [
                 'stepType' => (string) ($row['step_type'] ?? 'custom'),
                 'status' => (string) ($row['status'] ?? WorkflowStepRunStatus::Pending->value),
                 'processedCount' => (int) ($row['processed_count'] ?? 0),
@@ -139,6 +139,7 @@ final readonly class WorkflowStepRunStatistics
 
     /**
      * @param list<WorkflowRun> $workflowRuns
+     *
      * @return array{
      *     processedTotal: int,
      *     successTotal: int,
@@ -152,7 +153,7 @@ final readonly class WorkflowStepRunStatistics
     {
         [$workflowRunIds] = $this->extractWorkflowRunIdentifiers($workflowRuns);
 
-        if ($workflowRunIds === []) {
+        if ([] === $workflowRunIds) {
             return [
                 'processedTotal' => 0,
                 'successTotal' => 0,
@@ -196,6 +197,7 @@ final readonly class WorkflowStepRunStatistics
 
     /**
      * @param list<WorkflowRun> $workflowRuns
+     *
      * @return array<string, list<array{
      *     code: string,
      *     type: string,
@@ -206,8 +208,8 @@ final readonly class WorkflowStepRunStatistics
      *     durationMs: ?int,
      *     memoryPeakBytes: ?int,
      *     retries: int,
-     *     startedAt: ?DateTimeImmutable,
-     *     finishedAt: ?DateTimeImmutable,
+     *     startedAt: ?\DateTimeImmutable,
+     *     finishedAt: ?\DateTimeImmutable,
      *     error: ?string,
      *     errorDetails: list<string>,
      *     checkDeviations: list<array{name: string, subject: ?string, expected: ?string, actual: ?string}>,
@@ -225,6 +227,7 @@ final readonly class WorkflowStepRunStatistics
 
     /**
      * @param list<WorkflowRun> $workflowRuns
+     *
      * @return array<string, list<array{
      *     code: string,
      *     type: string,
@@ -235,8 +238,8 @@ final readonly class WorkflowStepRunStatistics
      *     durationMs: ?int,
      *     memoryPeakBytes: ?int,
      *     retries: int,
-     *     startedAt: ?DateTimeImmutable,
-     *     finishedAt: ?DateTimeImmutable,
+     *     startedAt: ?\DateTimeImmutable,
+     *     finishedAt: ?\DateTimeImmutable,
      *     error: ?string,
      *     errorDetails: list<string>,
      *     checkDeviations: list<array{name: string, subject: ?string, expected: ?string, actual: ?string}>,
@@ -249,8 +252,9 @@ final readonly class WorkflowStepRunStatistics
     }
 
     /**
-     * @param list<WorkflowRun> $workflowRuns
+     * @param list<WorkflowRun>           $workflowRuns
      * @param list<WorkflowStepRunStatus> $statuses
+     *
      * @return array<string, list<array{
      *     code: string,
      *     type: string,
@@ -261,8 +265,8 @@ final readonly class WorkflowStepRunStatistics
      *     durationMs: ?int,
      *     memoryPeakBytes: ?int,
      *     retries: int,
-     *     startedAt: ?DateTimeImmutable,
-     *     finishedAt: ?DateTimeImmutable,
+     *     startedAt: ?\DateTimeImmutable,
+     *     finishedAt: ?\DateTimeImmutable,
      *     error: ?string,
      *     errorDetails: list<string>,
      *     checkDeviations: list<array{name: string, subject: ?string, expected: ?string, actual: ?string}>,
@@ -273,7 +277,7 @@ final readonly class WorkflowStepRunStatistics
     {
         [$workflowRunIds, $runIdsByDatabaseId] = $this->extractWorkflowRunIdentifiers($workflowRuns);
 
-        if ($workflowRunIds === []) {
+        if ([] === $workflowRunIds) {
             return [];
         }
 
@@ -312,23 +316,23 @@ final readonly class WorkflowStepRunStatistics
 
         foreach ($rows as $row) {
             $workflowRunId = isset($row['workflow_run_id']) ? (int) $row['workflow_run_id'] : null;
-            $runId = $workflowRunId !== null ? ($runIdsByDatabaseId[$workflowRunId] ?? null) : null;
+            $runId = null !== $workflowRunId ? ($runIdsByDatabaseId[$workflowRunId] ?? null) : null;
             $stepCode = (string) ($row['step_name'] ?? '');
 
-            if ($runId === null || $stepCode === '') {
+            if (null === $runId || '' === $stepCode) {
                 continue;
             }
 
             $metadata = json_decode((string) ($row['metadata'] ?? '[]'), true);
-            $errorPayload = is_array($metadata) && is_array($metadata['error'] ?? null)
+            $errorPayload = \is_array($metadata) && \is_array($metadata['error'] ?? null)
                 ? $metadata['error']
                 : null;
             $errorDetails = [];
 
-            if ($errorPayload !== null) {
+            if (null !== $errorPayload) {
                 foreach ($errorPayload as $key => $value) {
-                    if (is_scalar($value) || $value === null) {
-                        $errorDetails[] = sprintf('%s: %s', $key, $value ?? 'null');
+                    if (\is_scalar($value) || null === $value) {
+                        $errorDetails[] = \sprintf('%s: %s', $key, $value ?? 'null');
                     }
                 }
             }
@@ -349,7 +353,7 @@ final readonly class WorkflowStepRunStatistics
                 'error' => isset($row['error_message']) ? (string) $row['error_message'] : null,
                 'errorDetails' => $errorDetails,
                 'checkDeviations' => $checkDeviations ?? [],
-                'checkReportUnreadable' => $checkDeviations === null,
+                'checkReportUnreadable' => null === $checkDeviations,
             ];
         }
 
@@ -361,10 +365,10 @@ final readonly class WorkflowStepRunStatistics
      */
     private function checkDeviations(mixed $storedReport): ?array
     {
-        $report = is_string($storedReport) ? json_decode($storedReport, true) : null;
+        $report = \is_string($storedReport) ? json_decode($storedReport, true) : null;
 
         try {
-            $checkReport = CheckReport::fromStored(is_array($report) ? $report : null);
+            $checkReport = CheckReport::fromStored(\is_array($report) ? $report : null);
         } catch (\InvalidArgumentException) {
             return null;
         }
@@ -398,20 +402,20 @@ final readonly class WorkflowStepRunStatistics
      *     }>
      * }
      */
-    public function aggregateLatestStepStatisticsSince(DateTimeImmutable $startAt, ?string $workflowName = null): array
+    public function aggregateLatestStepStatisticsSince(\DateTimeImmutable $startAt, ?string $workflowName = null): array
     {
         $connection = $this->connection();
         $latestStepRunsSubquery = $this->latestStepRunsSinceSubquery($workflowName);
         $baseParams = [
             'startAt' => $startAt,
-            ...($workflowName !== null ? ['workflowName' => $workflowName] : []),
+            ...(null !== $workflowName ? ['workflowName' => $workflowName] : []),
         ];
         $baseTypes = [
             'startAt' => Types::DATETIME_IMMUTABLE,
         ];
 
         $rows = $connection->fetchAllAssociative(
-            sprintf(
+            \sprintf(
                 'SELECT
                     workflow_step_run.step_name,
                     SUM(CASE WHEN workflow_step_run.duration_ms IS NOT NULL THEN workflow_step_run.duration_ms ELSE 0 END) AS duration_total,
@@ -437,7 +441,7 @@ final readonly class WorkflowStepRunStatistics
         );
 
         $retryRunCount = (int) $connection->fetchOne(
-            sprintf(
+            \sprintf(
                 'SELECT COUNT(DISTINCT workflow_step_run.workflow_run_id)
                  FROM fluxx_workflow_step_run workflow_step_run
                  INNER JOIN (%s) latest_step_run ON latest_step_run.latest_id = workflow_step_run.id
@@ -456,7 +460,7 @@ final readonly class WorkflowStepRunStatistics
         foreach ($rows as $row) {
             $stepName = (string) ($row['step_name'] ?? '');
 
-            if ($stepName === '') {
+            if ('' === $stepName) {
                 continue;
             }
 
@@ -485,7 +489,7 @@ final readonly class WorkflowStepRunStatistics
 
     private function latestStepRunsSinceSubquery(?string $workflowName): string
     {
-        $workflowCondition = $workflowName !== null ? 'AND workflow_run.workflow_name = :workflowName' : '';
+        $workflowCondition = null !== $workflowName ? 'AND workflow_run.workflow_name = :workflowName' : '';
 
         return <<<SQL
             SELECT latest_step_run.latest_id
@@ -505,6 +509,7 @@ final readonly class WorkflowStepRunStatistics
 
     /**
      * @param list<WorkflowRun> $workflowRuns
+     *
      * @return array{0: list<int>, 1: array<int, string>}
      */
     private function extractWorkflowRunIdentifiers(array $workflowRuns): array
@@ -515,7 +520,7 @@ final readonly class WorkflowStepRunStatistics
         foreach ($workflowRuns as $workflowRun) {
             $databaseId = $workflowRun->id();
 
-            if ($databaseId === null) {
+            if (null === $databaseId) {
                 continue;
             }
 
@@ -526,13 +531,13 @@ final readonly class WorkflowStepRunStatistics
         return [array_values(array_unique($workflowRunIds)), $runIdsByDatabaseId];
     }
 
-    private function toDateTimeImmutable(mixed $value): ?DateTimeImmutable
+    private function toDateTimeImmutable(mixed $value): ?\DateTimeImmutable
     {
-        if (!is_string($value) || $value === '') {
+        if (!\is_string($value) || '' === $value) {
             return null;
         }
 
-        return new DateTimeImmutable($value);
+        return new \DateTimeImmutable($value);
     }
 
     private function connection(): Connection

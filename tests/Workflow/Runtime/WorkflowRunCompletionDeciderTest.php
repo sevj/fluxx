@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowRunCompletionDeciderTest extends TestCase
 {
     #[Test]
-    public function it_keeps_the_run_active_while_another_branch_can_still_progress(): void
+    public function itKeepsTheRunActiveWhileAnotherBranchCanStillProgress(): void
     {
         $definition = $this->branchingDefinition();
         $steps = [
@@ -40,7 +40,7 @@ final class WorkflowRunCompletionDeciderTest extends TestCase
     }
 
     #[Test]
-    public function it_marks_the_run_partially_failed_when_one_branch_failed_and_the_other_completed(): void
+    public function itMarksTheRunPartiallyFailedWhenOneBranchFailedAndTheOtherCompleted(): void
     {
         $definition = $this->branchingDefinition();
         $steps = [
@@ -60,7 +60,7 @@ final class WorkflowRunCompletionDeciderTest extends TestCase
     }
 
     #[Test]
-    public function it_marks_the_run_failed_when_no_step_completed_successfully(): void
+    public function itMarksTheRunFailedWhenNoStepCompletedSuccessfully(): void
     {
         $definition = $this->branchingDefinition();
         $steps = [
@@ -80,7 +80,7 @@ final class WorkflowRunCompletionDeciderTest extends TestCase
     }
 
     #[Test]
-    public function decider_treats_warning_step_as_done(): void
+    public function deciderTreatsWarningStepAsDone(): void
     {
         $definition = $this->branchingDefinition();
         $warningStep = $this->completedStepRun('run-1', 'branch_a', 2);
@@ -102,7 +102,7 @@ final class WorkflowRunCompletionDeciderTest extends TestCase
     }
 
     #[Test]
-    public function a_step_after_a_warning_step_is_runnable(): void
+    public function aStepAfterAWarningStepIsRunnable(): void
     {
         $definition = $this->branchingDefinition();
         $warningStep = $this->completedStepRun('run-1', 'read', 1);
@@ -124,7 +124,7 @@ final class WorkflowRunCompletionDeciderTest extends TestCase
     }
 
     #[Test]
-    public function a_failure_next_to_a_warning_step_partially_fails_the_run(): void
+    public function aFailureNextToAWarningStepPartiallyFailsTheRun(): void
     {
         $definition = $this->branchingDefinition();
         $warningStep = $this->completedStepRun('run-1', 'branch_b', 3);
@@ -148,9 +148,21 @@ final class WorkflowRunCompletionDeciderTest extends TestCase
     private function branchingDefinition(): WorkflowDefinition
     {
         $handler = new class implements ExecutableWorkflowStepInterface {
-            public function code(): string { return 'stub'; }
-            public function name(): string { return 'Stub'; }
-            public static function staticCode(): string { return 'stub'; }
+            public function code(): string
+            {
+                return 'stub';
+            }
+
+            public function name(): string
+            {
+                return 'Stub';
+            }
+
+            public static function staticCode(): string
+            {
+                return 'stub';
+            }
+
             public function execute(WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult
             {
                 return new WorkflowStepResult();

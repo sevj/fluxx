@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Workflow\Lock;
 
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
 use Fluxx\Entity\WorkflowExecutionLock;
@@ -26,14 +25,14 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowExecutionLockManagerTest extends TestCase
 {
     #[Test]
-    public function it_builds_and_persists_a_source_target_lock(): void
+    public function itBuildsAndPersistsASourceTargetLock(): void
     {
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())
             ->method('persist')
             ->with(self::callback(static fn ($lock): bool => $lock instanceof WorkflowExecutionLock
-                && $lock->lockKey() === 'contacts:CSV:Hubspot'
-                && $lock->scope() === WorkflowExecutionLockScope::WorkflowSourceTarget));
+                && 'contacts:CSV:Hubspot' === $lock->lockKey()
+                && WorkflowExecutionLockScope::WorkflowSourceTarget === $lock->scope()));
 
         $lockRepository = $this->createMock(WorkflowExecutionLockStoreInterface::class);
         $lockRepository->expects(self::once())
@@ -58,7 +57,7 @@ final class WorkflowExecutionLockManagerTest extends TestCase
     }
 
     #[Test]
-    public function it_recovers_a_stale_lock_when_the_owner_run_is_terminal(): void
+    public function itRecoversAStaleLockWhenTheOwnerRunIsTerminal(): void
     {
         $existingLock = new WorkflowExecutionLock('contacts', 'run-old', 'contacts:CSV', WorkflowExecutionLockScope::WorkflowSource);
         $ownerRun = $this->workflowRun('run-old');
@@ -94,9 +93,9 @@ final class WorkflowExecutionLockManagerTest extends TestCase
     }
 
     #[Test]
-    public function it_throws_when_a_live_run_has_no_worker_between_two_steps(): void
+    public function itThrowsWhenALiveRunHasNoWorkerBetweenTwoSteps(): void
     {
-        $manager = $this->managerWithOwner(new DateTimeImmutable('-1 minute'), activeWorker: false);
+        $manager = $this->managerWithOwner(new \DateTimeImmutable('-1 minute'), activeWorker: false);
 
         $this->expectException(WorkflowExecutionLockConflict::class);
 
@@ -104,9 +103,9 @@ final class WorkflowExecutionLockManagerTest extends TestCase
     }
 
     #[Test]
-    public function it_throws_when_a_worker_is_processing_an_inactive_run(): void
+    public function itThrowsWhenAWorkerIsProcessingAnInactiveRun(): void
     {
-        $manager = $this->managerWithOwner(new DateTimeImmutable('-1 hour'), activeWorker: true);
+        $manager = $this->managerWithOwner(new \DateTimeImmutable('-1 hour'), activeWorker: true);
 
         $this->expectException(WorkflowExecutionLockConflict::class);
 
@@ -114,19 +113,19 @@ final class WorkflowExecutionLockManagerTest extends TestCase
     }
 
     #[Test]
-    public function it_frees_an_abandoned_lock_before_persisting_the_new_one(): void
+    public function itFreesAnAbandonedLockBeforePersistingTheNewOne(): void
     {
         $existingLock = new WorkflowExecutionLock('contacts', 'run-old', 'contacts:CSV', WorkflowExecutionLockScope::WorkflowSource);
         $calls = [];
         $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('flush')->willReturnCallback(function () use (&$calls, $existingLock): void {
+        $entityManager->method('flush')->willReturnCallback(static function () use (&$calls, $existingLock): void {
             $calls[] = $existingLock->isActive() ? 'flush_active' : 'flush_released';
         });
-        $entityManager->method('persist')->willReturnCallback(function () use (&$calls): void {
+        $entityManager->method('persist')->willReturnCallback(static function () use (&$calls): void {
             $calls[] = 'persist';
         });
 
-        $manager = $this->managerWithOwner(new DateTimeImmutable('-1 hour'), activeWorker: false, existingLock: $existingLock, entityManager: $entityManager);
+        $manager = $this->managerWithOwner(new \DateTimeImmutable('-1 hour'), activeWorker: false, existingLock: $existingLock, entityManager: $entityManager);
         $manager->acquire($this->workflowRun('run-new'), $this->definition(WorkflowExecutionLockScope::WorkflowSource));
 
         self::assertSame('stale_recovered', $existingLock->releaseReason());
@@ -134,7 +133,7 @@ final class WorkflowExecutionLockManagerTest extends TestCase
     }
 
     private function managerWithOwner(
-        DateTimeImmutable $startedAt,
+        \DateTimeImmutable $startedAt,
         bool $activeWorker,
         ?WorkflowExecutionLock $existingLock = null,
         ?EntityManagerInterface $entityManager = null,

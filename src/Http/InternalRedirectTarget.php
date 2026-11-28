@@ -22,13 +22,13 @@ final class InternalRedirectTarget
     {
         $raw = $request->request->get($field);
 
-        if (!is_string($raw)) {
+        if (!\is_string($raw)) {
             return null;
         }
 
         $target = trim($raw);
 
-        if ($target === '' || $target[0] !== '/') {
+        if ('' === $target || '/' !== $target[0]) {
             return null;
         }
 
@@ -36,7 +36,7 @@ final class InternalRedirectTarget
             return null;
         }
 
-        if (parse_url($target, PHP_URL_HOST) !== null) {
+        if (null !== parse_url($target, \PHP_URL_HOST)) {
             return null;
         }
 

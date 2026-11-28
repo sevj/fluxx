@@ -28,7 +28,7 @@ final readonly class ObserverClient
 
     public function isConfigured(): bool
     {
-        return trim($this->url) !== '' && trim($this->token) !== '';
+        return '' !== trim($this->url) && '' !== trim($this->token);
     }
 
     /**
@@ -51,13 +51,13 @@ final readonly class ObserverClient
         $body = $this->post('/api/ingest/reports', ['reports' => $reports], true);
         $rejections = [];
 
-        foreach (is_array($body['errors'] ?? null) ? $body['errors'] : [] as $error) {
-            if (is_array($error) && is_int($error['index'] ?? null)) {
+        foreach (\is_array($body['errors'] ?? null) ? $body['errors'] : [] as $error) {
+            if (\is_array($error) && \is_int($error['index'] ?? null)) {
                 $rejections[] = ['index' => $error['index'], 'error' => (string) ($error['error'] ?? '')];
             }
         }
 
-        return new ObserverIngestResult(is_int($body['accepted'] ?? null) ? $body['accepted'] : 0, $rejections);
+        return new ObserverIngestResult(\is_int($body['accepted'] ?? null) ? $body['accepted'] : 0, $rejections);
     }
 
     /**
@@ -68,7 +68,7 @@ final readonly class ObserverClient
     private function post(string $path, array $body, bool $partialRejectionAllowed): array
     {
         try {
-            $response = $this->httpClient->request('POST', rtrim(trim($this->url), '/') . $path, [
+            $response = $this->httpClient->request('POST', rtrim(trim($this->url), '/').$path, [
                 'auth_bearer' => trim($this->token),
                 'json' => $body,
                 'timeout' => $this->timeoutSeconds,
@@ -76,7 +76,7 @@ final readonly class ObserverClient
             $statusCode = $response->getStatusCode();
 
             // The observer answers 422 when it accepted part of a batch and refused the rest.
-            if ($statusCode === 200 || ($statusCode === 422 && $partialRejectionAllowed)) {
+            if (200 === $statusCode || (422 === $statusCode && $partialRejectionAllowed)) {
                 return $response->toArray(false);
             }
         } catch (TransportExceptionInterface|DecodingExceptionInterface $exception) {

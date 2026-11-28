@@ -41,8 +41,8 @@ final class CancelWorkflowRunCommand extends Command
             $cancelled = $this->workflowCancelOperator->cancelRun(
                 runId: $runId,
                 trigger: 'cli',
-                reason: is_string($reason) && $reason !== '' ? $reason : null,
-                operatorUser: is_string($operator) && $operator !== '' ? $operator : null,
+                reason: \is_string($reason) && '' !== $reason ? $reason : null,
+                operatorUser: \is_string($operator) && '' !== $operator ? $operator : null,
             );
         } catch (\Throwable $exception) {
             $io->error($exception->getMessage());
@@ -51,12 +51,12 @@ final class CancelWorkflowRunCommand extends Command
         }
 
         if (!$cancelled) {
-            $io->error(sprintf('Workflow run "%s" is no longer active and cannot be cancelled.', $runId));
+            $io->error(\sprintf('Workflow run "%s" is no longer active and cannot be cancelled.', $runId));
 
             return Command::FAILURE;
         }
 
-        $io->success(sprintf('Workflow run "%s" cancelled.', $runId));
+        $io->success(\sprintf('Workflow run "%s" cancelled.', $runId));
 
         return Command::SUCCESS;
     }

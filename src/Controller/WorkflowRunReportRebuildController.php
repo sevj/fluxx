@@ -31,18 +31,18 @@ final class WorkflowRunReportRebuildController extends AbstractController
 
     public function __invoke(string $workflowCode, string $runId, Request $request): RedirectResponse
     {
-        if (!$this->isCsrfTokenValid('fluxx.report.rebuild.' . $runId, (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('fluxx.report.rebuild.'.$runId, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Invalid report rebuild token.');
         }
 
         $run = $this->workflowRunRepository->findOneByRunId($runId);
 
-        if ($run === null || $run->workflowName() !== $workflowCode) {
+        if (null === $run || $run->workflowName() !== $workflowCode) {
             $this->addFlash('error', new TranslatableMessage('run_report.flash.run_not_found', ['%runId%' => $runId], 'fluxx'));
         } else {
             try {
                 if (!$this->builder->isReportable($run)) {
-                    throw new RunNotReportableException(sprintf('Run "%s" is not reportable.', $runId));
+                    throw new RunNotReportableException(\sprintf('Run "%s" is not reportable.', $runId));
                 }
 
                 $this->reportRepository->save($run, RunReportBuilder::FORMAT_VERSION, $this->builder->build($run));

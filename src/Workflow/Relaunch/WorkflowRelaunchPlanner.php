@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fluxx\Workflow\Relaunch;
 
 use Fluxx\Workflow\WorkflowDefinition;
-use InvalidArgumentException;
 
 final class WorkflowRelaunchPlanner
 {
@@ -18,11 +17,11 @@ final class WorkflowRelaunchPlanner
         ?string $restartStepCode = null,
         ?int $fromIteration = null,
     ): WorkflowRelaunchPlan {
-        if ($fromIteration !== null && $mode === WorkflowRelaunchMode::Full) {
-            throw new InvalidArgumentException('An iteration to resume from needs a loop as restart step.');
+        if (null !== $fromIteration && WorkflowRelaunchMode::Full === $mode) {
+            throw new \InvalidArgumentException('An iteration to resume from needs a loop as restart step.');
         }
 
-        if ($mode === WorkflowRelaunchMode::Full) {
+        if (WorkflowRelaunchMode::Full === $mode) {
             return new WorkflowRelaunchPlan(
                 mode: $mode,
                 entryStepCodes: array_map(
@@ -37,30 +36,23 @@ final class WorkflowRelaunchPlanner
             );
         }
 
-        if ($restartStepCode === null || trim($restartStepCode) === '') {
-            throw new InvalidArgumentException(sprintf(
-                'A restart step is required for relaunch mode "%s".',
-                $mode->value,
-            ));
+        if (null === $restartStepCode || '' === trim($restartStepCode)) {
+            throw new \InvalidArgumentException(\sprintf('A restart step is required for relaunch mode "%s".', $mode->value));
         }
 
         $restartStepCode = trim($restartStepCode);
         $loop = $definition->loopOf($restartStepCode);
 
-        if ($loop !== null) {
-            throw new InvalidArgumentException(sprintf(
-                'Step "%s" belongs to loop "%s": relaunch the loop, from the iteration to replay.',
-                $restartStepCode,
-                $loop->code(),
-            ));
+        if (null !== $loop) {
+            throw new \InvalidArgumentException(\sprintf('Step "%s" belongs to loop "%s": relaunch the loop, from the iteration to replay.', $restartStepCode, $loop->code()));
         }
 
-        if ($fromIteration !== null && !$definition->step($restartStepCode)->isLoop()) {
-            throw new InvalidArgumentException(sprintf('Step "%s" is not a loop: it has no iteration to resume from.', $restartStepCode));
+        if (null !== $fromIteration && !$definition->step($restartStepCode)->isLoop()) {
+            throw new \InvalidArgumentException(\sprintf('Step "%s" is not a loop: it has no iteration to resume from.', $restartStepCode));
         }
 
-        if ($fromIteration !== null && $fromIteration < 1) {
-            throw new InvalidArgumentException('The iteration to resume from must be positive.');
+        if (null !== $fromIteration && $fromIteration < 1) {
+            throw new \InvalidArgumentException('The iteration to resume from must be positive.');
         }
 
         return new WorkflowRelaunchPlan(
@@ -74,7 +66,7 @@ final class WorkflowRelaunchPlanner
                 static fn ($step): string => $step->code(),
                 $definition->ancestorsOf($restartStepCode),
             ),
-            loopRestarts: $fromIteration !== null && $fromIteration > 1 ? [$restartStepCode => $fromIteration] : [],
+            loopRestarts: null !== $fromIteration && $fromIteration > 1 ? [$restartStepCode => $fromIteration] : [],
         );
     }
 
@@ -85,7 +77,7 @@ final class WorkflowRelaunchPlanner
      * A loop it restarts resumes from the iteration given in $loopResumeIterations, its first incomplete one,
      * and keeps the iterations before it.
      *
-     * @param list<string> $completedStepCodes
+     * @param list<string>       $completedStepCodes
      * @param array<string, int> $loopResumeIterations
      */
     public function planResume(WorkflowDefinition $definition, array $completedStepCodes, array $loopResumeIterations = []): WorkflowRelaunchPlan
@@ -98,21 +90,18 @@ final class WorkflowRelaunchPlanner
                 continue;
             }
 
-            $dependenciesCompleted = array_filter(
+            $dependenciesCompleted = [] === array_filter(
                 $step->dependsOn(),
                 static fn (string $dependencyCode): bool => !isset($completed[$dependencyCode]),
-            ) === [];
+            );
 
             if ($dependenciesCompleted) {
                 $entryStepCodes[] = $step->code();
             }
         }
 
-        if ($entryStepCodes === []) {
-            throw new InvalidArgumentException(sprintf(
-                'Workflow "%s" has no step left to resume.',
-                $definition->code(),
-            ));
+        if ([] === $entryStepCodes) {
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" has no step left to resume.', $definition->code()));
         }
 
         $targets = [];
@@ -139,8 +128,8 @@ final class WorkflowRelaunchPlanner
             preservedStepCodes: $preservedStepCodes,
             loopRestarts: array_filter(
                 $loopResumeIterations,
-                static fn (int $iteration, string $loopCode): bool => $iteration > 1 && in_array($loopCode, $entryStepCodes, true),
-                ARRAY_FILTER_USE_BOTH,
+                static fn (int $iteration, string $loopCode): bool => $iteration > 1 && \in_array($loopCode, $entryStepCodes, true),
+                \ARRAY_FILTER_USE_BOTH,
             ),
         );
     }

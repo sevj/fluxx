@@ -15,7 +15,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 final class RetryWorkflowRunCommandTest extends TestCase
 {
     #[Test]
-    public function it_retries_a_run(): void
+    public function itRetriesARun(): void
     {
         $operator = $this->createMock(WorkflowRetryOperator::class);
         $operator->expects(self::once())
@@ -35,7 +35,7 @@ final class RetryWorkflowRunCommandTest extends TestCase
     }
 
     #[Test]
-    public function it_surfaces_lock_conflicts(): void
+    public function itSurfacesLockConflicts(): void
     {
         $operator = $this->createStub(WorkflowRetryOperator::class);
         $operator->method('retryRun')

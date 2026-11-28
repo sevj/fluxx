@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowExecutionLockTest extends TestCase
 {
     #[Test]
-    public function it_releases_only_once_and_preserves_the_first_reason(): void
+    public function itReleasesOnlyOnceAndPreservesTheFirstReason(): void
     {
         $lock = new WorkflowExecutionLock(
             workflowName: 'contacts',

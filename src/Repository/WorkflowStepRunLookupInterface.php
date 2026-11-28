@@ -30,6 +30,7 @@ interface WorkflowStepRunLookupInterface
 
     /**
      * @param list<string> $stepNames
+     *
      * @return array<string, WorkflowStepRun>
      */
     public function findCompletedByWorkflowRunAndStepNames(WorkflowRun $workflowRun, array $stepNames, ?int $iteration = null): array;

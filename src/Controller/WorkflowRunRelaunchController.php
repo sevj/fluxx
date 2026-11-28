@@ -29,7 +29,7 @@ final class WorkflowRunRelaunchController extends AbstractController
     {
         $token = (string) $request->request->get('_token');
 
-        if (!$this->isCsrfTokenValid('fluxx.relaunch.run.' . $runId, $token)) {
+        if (!$this->isCsrfTokenValid('fluxx.relaunch.run.'.$runId, $token)) {
             throw $this->createAccessDeniedException('Invalid relaunch token.');
         }
 
@@ -40,7 +40,7 @@ final class WorkflowRunRelaunchController extends AbstractController
                 originalRunId: $runId,
                 mode: WorkflowRelaunchMode::Full,
                 trigger: 'ui',
-                reason: is_string($reason) && $reason !== '' ? $reason : null,
+                reason: \is_string($reason) && '' !== $reason ? $reason : null,
                 operatorUser: $this->getUser()?->getUserIdentifier(),
             );
             $this->addFlash('success', new TranslatableMessage('flash.run_relaunched', ['%runId%' => $newRunId], 'fluxx'));
@@ -58,7 +58,7 @@ final class WorkflowRunRelaunchController extends AbstractController
 
         $redirect = InternalRedirectTarget::extract($request);
 
-        if ($redirect !== null) {
+        if (null !== $redirect) {
             return $this->redirect($redirect);
         }
 

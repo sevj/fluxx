@@ -29,11 +29,12 @@ final class WorkflowLoopRunRepository extends ServiceEntityRepository
 
     /**
      * @param list<WorkflowRun> $workflowRuns
+     *
      * @return array<string, array<string, WorkflowLoopRun>> loop runs by run id, then by loop code
      */
     public function findByWorkflowRunsGrouped(array $workflowRuns): array
     {
-        if ($workflowRuns === []) {
+        if ([] === $workflowRuns) {
             return [];
         }
 

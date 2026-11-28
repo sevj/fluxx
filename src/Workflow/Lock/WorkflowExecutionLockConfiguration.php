@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fluxx\Workflow\Lock;
 
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
-use InvalidArgumentException;
 
 final readonly class WorkflowExecutionLockConfiguration
 {
@@ -14,12 +13,12 @@ final readonly class WorkflowExecutionLockConfiguration
         private ?string $businessPartitionMetadataKey = null,
         private int $staleTimeoutSeconds = 900,
     ) {
-        if ($this->scope === WorkflowExecutionLockScope::WorkflowBusinessPartition && $this->businessPartitionMetadataKey === null) {
-            throw new InvalidArgumentException('A business partition lock scope requires a metadata key.');
+        if (WorkflowExecutionLockScope::WorkflowBusinessPartition === $this->scope && null === $this->businessPartitionMetadataKey) {
+            throw new \InvalidArgumentException('A business partition lock scope requires a metadata key.');
         }
 
         if ($this->staleTimeoutSeconds < 1) {
-            throw new InvalidArgumentException('The stale lock timeout must be greater than zero.');
+            throw new \InvalidArgumentException('The stale lock timeout must be greater than zero.');
         }
     }
 

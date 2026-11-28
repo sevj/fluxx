@@ -14,7 +14,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 final class InspectRuntimeCommandTest extends TestCase
 {
     #[Test]
-    public function it_renders_runtime_tables(): void
+    public function itRendersRuntimeTables(): void
     {
         $inspector = $this->createStub(RuntimeInspector::class);
         $inspector->method('snapshot')->willReturn([
@@ -54,7 +54,7 @@ final class InspectRuntimeCommandTest extends TestCase
     }
 
     #[Test]
-    public function it_supports_json_output(): void
+    public function itSupportsJsonOutput(): void
     {
         $inspector = $this->createStub(RuntimeInspector::class);
         $inspector->method('snapshot')->willReturn([

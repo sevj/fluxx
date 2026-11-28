@@ -6,8 +6,8 @@ namespace Fluxx\Tests\Workflow\Runtime;
 
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowPayload;
-use Fluxx\Workflow\Step\JoinStep;
 use Fluxx\Workflow\Runtime\AncestorPayloadSelector;
+use Fluxx\Workflow\Step\JoinStep;
 use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use PHPUnit\Framework\Attributes\Test;
@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 final class AncestorPayloadSelectorTest extends TestCase
 {
     #[Test]
-    public function it_selects_all_chunks_sent_along_the_lineage_of_the_reader(): void
+    public function itSelectsAllChunksSentAlongTheLineageOfTheReader(): void
     {
         $other = $this->payload('other');
         $chunk1 = $this->payload('middle');
@@ -26,7 +26,7 @@ final class AncestorPayloadSelectorTest extends TestCase
     }
 
     #[Test]
-    public function it_selects_nothing_when_no_payload_follows_the_lineage(): void
+    public function itSelectsNothingWhenNoPayloadFollowsTheLineage(): void
     {
         self::assertSame([], AncestorPayloadSelector::select($this->definition(), 'reader', [$this->payload('other')]));
     }
@@ -41,7 +41,7 @@ final class AncestorPayloadSelectorTest extends TestCase
 
     private function definition(): WorkflowDefinition
     {
-        $step = fn (string $code, array $dependsOn = []): WorkflowStepDefinition => new WorkflowStepDefinition($code, $code, WorkflowStepType::Read, new JoinStep($code, $code), $dependsOn);
+        $step = static fn (string $code, array $dependsOn = []): WorkflowStepDefinition => new WorkflowStepDefinition($code, $code, WorkflowStepType::Read, new JoinStep($code, $code), $dependsOn);
 
         return new WorkflowDefinition('w', 'W', 'a', 'b', [
             $step('source'),

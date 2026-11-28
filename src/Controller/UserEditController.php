@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Controller;
 
-use Fluxx\Entity\User;
 use Fluxx\Repository\UserRepository;
 use Fluxx\User\AssignableRoles;
 use Fluxx\User\UserManager;
@@ -30,7 +29,7 @@ final class UserEditController extends AbstractController
     {
         $user = $this->userRepository->find($id);
 
-        if ($user === null) {
+        if (null === $user) {
             throw new NotFoundHttpException('User not found.');
         }
 
@@ -41,7 +40,7 @@ final class UserEditController extends AbstractController
         $plainPassword = '';
 
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('fluxx.user.update.' . $id, (string) $request->request->get('_csrf_token'))) {
+            if (!$this->isCsrfTokenValid('fluxx.user.update.'.$id, (string) $request->request->get('_csrf_token'))) {
                 $error = 'The security token is invalid, please retry.';
             } else {
                 $displayName = trim((string) $request->request->get('display_name', ''));
@@ -52,7 +51,7 @@ final class UserEditController extends AbstractController
                 try {
                     $this->userManager->update(
                         user: $user,
-                        displayName: $displayName !== '' ? $displayName : null,
+                        displayName: '' !== $displayName ? $displayName : null,
                         roles: $selectedRoles,
                         enabled: $enabled,
                         plainPassword: $plainPassword,

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fluxx\Controller;
 
 use Fluxx\Ui\RunDetails;
-use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,12 +24,9 @@ final class RunDetailController extends AbstractController
     {
         try {
             $tab = $request->query->get('tab');
-            $run = $this->runDetails->forWorkflowCodeAndRunId($workflowCode, $runId, is_string($tab) ? $tab : null);
-        } catch (InvalidArgumentException $exception) {
-            throw $this->createNotFoundException(
-                sprintf('Run "%s/%s" was not found.', $workflowCode, $runId),
-                $exception,
-            );
+            $run = $this->runDetails->forWorkflowCodeAndRunId($workflowCode, $runId, \is_string($tab) ? $tab : null);
+        } catch (\InvalidArgumentException $exception) {
+            throw $this->createNotFoundException(\sprintf('Run "%s/%s" was not found.', $workflowCode, $runId), $exception);
         }
 
         return $this->render('@Fluxx/workflow/run_show.html.twig', [

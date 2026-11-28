@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Entity\WorkflowPayload;
 use Fluxx\Repository\WorkflowPayloadRepository;
 use Fluxx\Repository\WorkflowStepRunRepository;
@@ -13,7 +12,6 @@ use Fluxx\Workflow\Check\CheckReport;
 use Fluxx\Workflow\Check\CheckResult;
 use Fluxx\Workflow\Payload\WorkflowPayloadStore;
 use Fluxx\Workflow\SynchronizationRegistry;
-use InvalidArgumentException;
 
 final readonly class StepRunDetails
 {
@@ -36,13 +34,8 @@ final readonly class StepRunDetails
         $stepDefinition = $this->resolveStep($workflowCode, $stepCode);
         $stepRun = $this->workflowStepRunRepository->findOneByWorkflowNameRunIdAndStepName($workflowCode, $runId, $stepCode, $iteration);
 
-        if ($stepRun === null) {
-            throw new InvalidArgumentException(sprintf(
-                'Step run "%s/%s/%s" was not found.',
-                $workflowCode,
-                $runId,
-                $stepCode,
-            ));
+        if (null === $stepRun) {
+            throw new \InvalidArgumentException(\sprintf('Step run "%s/%s/%s" was not found.', $workflowCode, $runId, $stepCode));
         }
 
         $inputPayloads = $this->buildPayloadViews(
@@ -68,9 +61,9 @@ final readonly class StepRunDetails
             workflowStatus: $stepRun->workflowRun()->status()->value,
             workflowLockKey: $stepRun->workflowRun()->lockKey(),
             workflowLockScope: $stepRun->workflowRun()->lockScope()?->value,
-            workflowRelaunchMode: is_string($stepRun->workflowRun()->relaunchMetadata()['mode'] ?? null) ? $stepRun->workflowRun()->relaunchMetadata()['mode'] : null,
-            workflowOriginalRunId: is_string($stepRun->workflowRun()->relaunchMetadata()['original_run_id'] ?? null) ? $stepRun->workflowRun()->relaunchMetadata()['original_run_id'] : null,
-            workflowRestartStepCode: is_string($stepRun->workflowRun()->relaunchMetadata()['restart_step_code'] ?? null) ? $stepRun->workflowRun()->relaunchMetadata()['restart_step_code'] : null,
+            workflowRelaunchMode: \is_string($stepRun->workflowRun()->relaunchMetadata()['mode'] ?? null) ? $stepRun->workflowRun()->relaunchMetadata()['mode'] : null,
+            workflowOriginalRunId: \is_string($stepRun->workflowRun()->relaunchMetadata()['original_run_id'] ?? null) ? $stepRun->workflowRun()->relaunchMetadata()['original_run_id'] : null,
+            workflowRestartStepCode: \is_string($stepRun->workflowRun()->relaunchMetadata()['restart_step_code'] ?? null) ? $stepRun->workflowRun()->relaunchMetadata()['restart_step_code'] : null,
             trigger: $stepRun->workflowRun()->trigger(),
             stepType: $stepDefinition['type'],
             stepTypeLabel: $stepDefinition['typeLabel'],
@@ -104,7 +97,7 @@ final readonly class StepRunDetails
             inputPayloads: $inputPayloads,
             outputPayloads: $outputPayloads,
             checks: $checks ?? [],
-            checkReportUnreadable: $checks === null,
+            checkReportUnreadable: null === $checks,
             iteration: $stepRun->iteration(),
             loopCode: self::loopCodeOf($definition, $stepCode),
             loopCursor: $stepRun->loopCursor(),
@@ -117,7 +110,7 @@ final readonly class StepRunDetails
     {
         try {
             return $definition->loopOf($stepCode)?->code();
-        } catch (InvalidArgumentException) {
+        } catch (\InvalidArgumentException) {
             return null;
         }
     }
@@ -144,18 +137,19 @@ final readonly class StepRunDetails
             }
         }
 
-        throw new InvalidArgumentException(sprintf('Step "%s" is not registered for workflow "%s".', $stepCode, $workflowCode));
+        throw new \InvalidArgumentException(\sprintf('Step "%s" is not registered for workflow "%s".', $stepCode, $workflowCode));
     }
 
     /**
      * @param array<string, mixed>|null $report
+     *
      * @return list<CheckResult>|null null when a check report is stored but cannot be read
      */
     private static function readChecks(?array $report): ?array
     {
         try {
             return CheckReport::fromStored($report)?->results() ?? [];
-        } catch (InvalidArgumentException) {
+        } catch (\InvalidArgumentException) {
             return null;
         }
     }
@@ -167,7 +161,7 @@ final readonly class StepRunDetails
     {
         $value = $payload[$key] ?? null;
 
-        return is_string($value) && $value !== '' ? $value : null;
+        return \is_string($value) && '' !== $value ? $value : null;
     }
 
     /**
@@ -175,13 +169,13 @@ final readonly class StepRunDetails
      */
     private static function readArray(?array $payload, string $key): ?array
     {
-        if (!is_array($payload)) {
+        if (!\is_array($payload)) {
             return null;
         }
 
         $value = $payload[$key] ?? null;
 
-        if (!is_array($value) || $value === []) {
+        if (!\is_array($value) || [] === $value) {
             return null;
         }
 
@@ -191,16 +185,16 @@ final readonly class StepRunDetails
     /**
      * @param array<string, mixed>|null $payload
      */
-    private static function readDate(?array $payload, string $key): ?DateTimeImmutable
+    private static function readDate(?array $payload, string $key): ?\DateTimeImmutable
     {
         $value = $payload[$key] ?? null;
 
-        if (!is_string($value)) {
+        if (!\is_string($value)) {
             return null;
         }
 
         try {
-            return new DateTimeImmutable($value);
+            return new \DateTimeImmutable($value);
         } catch (\Exception) {
             return null;
         }
@@ -212,6 +206,7 @@ final readonly class StepRunDetails
      * target steps. Input payloads (one per upstream) are never grouped.
      *
      * @param list<WorkflowPayload> $payloads
+     *
      * @return list<WorkflowPayloadView>
      */
     private function buildPayloadViews(array $payloads): array

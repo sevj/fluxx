@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class WorkflowExecutionOverview
 {
     /**
-     * @param list<WorkflowExecutionStepOverview> $steps
+     * @param list<WorkflowExecutionStepOverview>          $steps
      * @param array<string, WorkflowExecutionStepOverview> $stepMap
      */
     public function __construct(
@@ -22,9 +20,9 @@ final readonly class WorkflowExecutionOverview
         private ?string $relaunchMode,
         private ?string $originalRunId,
         private ?string $restartStepCode,
-        private DateTimeImmutable $createdAt,
-        private ?DateTimeImmutable $startedAt,
-        private ?DateTimeImmutable $finishedAt,
+        private \DateTimeImmutable $createdAt,
+        private ?\DateTimeImmutable $startedAt,
+        private ?\DateTimeImmutable $finishedAt,
         private ?string $errorMessage,
         private ?string $errorCategory,
         private array $steps,
@@ -77,17 +75,17 @@ final readonly class WorkflowExecutionOverview
         return $this->restartStepCode;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function startedAt(): ?DateTimeImmutable
+    public function startedAt(): ?\DateTimeImmutable
     {
         return $this->startedAt;
     }
 
-    public function finishedAt(): ?DateTimeImmutable
+    public function finishedAt(): ?\DateTimeImmutable
     {
         return $this->finishedAt;
     }

@@ -10,7 +10,7 @@ namespace Fluxx\Ui;
 final readonly class WorkflowLoopView
 {
     /**
-     * @param list<WorkflowStepRowView> $stepRows
+     * @param list<WorkflowStepRowView>   $stepRows
      * @param list<WorkflowGraphEdgeView> $graphEdges
      */
     public function __construct(
@@ -84,6 +84,6 @@ final readonly class WorkflowLoopView
 
     public function graphViewBox(): string
     {
-        return sprintf('0 0 %d %d', $this->graphColumnCount * 220, $this->graphRowCount * 120);
+        return \sprintf('0 0 %d %d', $this->graphColumnCount * 220, $this->graphRowCount * 120);
     }
 }

@@ -16,6 +16,7 @@ final class AncestorPayloadSelector
 {
     /**
      * @param list<WorkflowPayload> $payloads payloads produced by the ancestor, in order
+     *
      * @return list<WorkflowPayload>
      */
     public static function select(WorkflowDefinition $definition, string $readerStepCode, array $payloads): array

@@ -28,19 +28,18 @@ use Fluxx\Operations\LostStepRedispatcher;
 use Fluxx\Repository\FluxxSettingLookupInterface;
 use Fluxx\Repository\RuntimeWorkerStateRepository;
 use Fluxx\Repository\WorkflowLoopRunRepository;
+use Fluxx\Repository\WorkflowPayloadRepository;
+use Fluxx\Repository\WorkflowRunReportRepository;
+use Fluxx\Repository\WorkflowRunRepository;
+use Fluxx\Repository\WorkflowStepRunRepository;
+use Fluxx\Settings\RuntimeSettingsManager;
 use Fluxx\StepType\BuiltinStepTypeProvider;
 use Fluxx\StepType\StepTypeRegistry;
-use Fluxx\Repository\WorkflowRunReportRepository;
 use Fluxx\Ui\ActiveRunBoard;
 use Fluxx\Ui\ActiveRunsViewFactory;
 use Fluxx\Ui\RunDetails;
 use Fluxx\Ui\RunTimeline;
 use Fluxx\Ui\StepRunDetails;
-use Fluxx\Workflow\Progress\StepProgressStoreInterface;
-use Fluxx\Repository\WorkflowPayloadRepository;
-use Fluxx\Repository\WorkflowRunRepository;
-use Fluxx\Repository\WorkflowStepRunRepository;
-use Fluxx\Settings\RuntimeSettingsManager;
 use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Context\WorkflowContextFactory;
 use Fluxx\Workflow\Error\BusinessWorkflowException;
@@ -48,15 +47,15 @@ use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\Loop\LoopControl;
 use Fluxx\Workflow\Message\RunWorkflowStepMessage;
+use Fluxx\Workflow\Payload\WorkflowPayloadStore;
+use Fluxx\Workflow\Poll\PollOutcome;
+use Fluxx\Workflow\Progress\StepProgressStoreInterface;
 use Fluxx\Workflow\Relaunch\WorkflowRelaunchMode;
 use Fluxx\Workflow\Relaunch\WorkflowRelaunchPlanner;
 use Fluxx\Workflow\Relaunch\WorkflowRelaunchService;
-use Fluxx\Workflow\Payload\WorkflowPayloadStore;
-use Fluxx\Workflow\Poll\PollOutcome;
 use Fluxx\Workflow\Report\RunReportBuilder;
 use Fluxx\Workflow\Report\StepReport;
 use Fluxx\Workflow\Result\WorkflowStepResult;
-use Psr\Container\ContainerInterface;
 use Fluxx\Workflow\Runtime\FluxxRuntime;
 use Fluxx\Workflow\Runtime\WorkflowCancellationSynchronizer;
 use Fluxx\Workflow\Runtime\WorkflowIdempotenceResolver;
@@ -72,6 +71,7 @@ use Fluxx\Workflow\WorkflowStepDefinition;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -98,24 +98,24 @@ final class LoopRuntimeDatabaseTest extends TestCase
     {
         $this->url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($this->url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $this->url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $this->url !== null
+            null !== $this->url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql']))->parse($this->url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
-        $configuration->setRepositoryFactory(new class ($this->registry(...)) implements RepositoryFactory {
+        $configuration->setRepositoryFactory(new class($this->registry(...)) implements RepositoryFactory {
             /** @var array<string, EntityRepository<object>> */
             private array $repositories = [];
 
-            public function __construct(private readonly Closure $registry)
+            public function __construct(private readonly \Closure $registry)
             {
             }
 
@@ -123,7 +123,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
             {
                 $class = $entityManager->getClassMetadata($entityName)->customRepositoryClassName ?? EntityRepository::class;
 
-                return $this->repositories[$entityName] ??= $class === EntityRepository::class
+                return $this->repositories[$entityName] ??= EntityRepository::class === $class
                     ? new EntityRepository($entityManager, $entityManager->getClassMetadata($entityName))
                     : new $class(($this->registry)());
             }
@@ -156,7 +156,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
 
     #[Test]
     #[DataProvider('workerOrders')]
-    public function a_pipelined_loop_processes_every_batch_once_and_writes_them_in_order(string $order): void
+    public function aPipelinedLoopProcessesEveryBatchOnceAndWritesThemInOrder(string $order): void
     {
         $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 3);
 
@@ -175,7 +175,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
         $loopStepRun = $this->stepRun('batches');
         self::assertSame(WorkflowStepRunStatus::Completed, $loopStepRun->status());
         self::assertSame(10, $loopStepRun->processedCount());
-        self::assertCount(15, array_filter($this->stepRuns(), static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() !== null));
+        self::assertCount(15, array_filter($this->stepRuns(), static fn (WorkflowStepRun $stepRun): bool => null !== $stepRun->iteration()));
         self::assertSame(WorkflowStepRunStatus::Completed, $this->stepRun('summary')->status());
         self::assertSame(['page' => 3], $this->stepRun('read_batch', 3)->loopCursor());
         self::assertNull($this->stepRun('read_batch', 1)->loopCursor());
@@ -183,7 +183,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
 
     #[Test]
     #[DataProvider('workerOrders')]
-    public function an_inner_step_reads_an_inner_ancestor_of_its_own_batch(string $order): void
+    public function anInnerStepReadsAnInnerAncestorOfItsOwnBatch(string $order): void
     {
         $read = new LoopCallbackStep(static function (WorkflowStepInput $input): WorkflowStepResult {
             $page = $input->loopCursor()['page'] ?? 1;
@@ -194,7 +194,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
             );
         });
         $write = new LoopCallbackStep(function (WorkflowStepInput $input): WorkflowStepResult {
-            $this->written[] = sprintf('%d:%d', $input->iteration(), $input->recordsFromAncestor('read_batch')[0]['page']);
+            $this->written[] = \sprintf('%d:%d', $input->iteration(), $input->recordsFromAncestor('read_batch')[0]['page']);
 
             return new WorkflowStepResult();
         });
@@ -215,7 +215,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_join_that_forwards_records_passes_on_the_records_of_its_branches_within_each_batch(): void
+    public function aJoinThatForwardsRecordsPassesOnTheRecordsOfItsBranchesWithinEachBatch(): void
     {
         $read = new LoopCallbackStep(static function (WorkflowStepInput $input): WorkflowStepResult {
             $page = $input->loopCursor()['page'] ?? 1;
@@ -231,7 +231,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
         $link = new LoopCallbackStep(function (WorkflowStepInput $input): WorkflowStepResult {
             $records = $input->mergedRecords();
             usort($records, static fn (array $left, array $right): int => $left['from'] <=> $right['from']);
-            $this->written[] = sprintf('%d:%s', $input->iteration(), implode(',', array_map(static fn (array $record): string => $record['from'] . $record['page'], $records)));
+            $this->written[] = \sprintf('%d:%s', $input->iteration(), implode(',', array_map(static fn (array $record): string => $record['from'].$record['page'], $records)));
 
             return new WorkflowStepResult();
         });
@@ -255,12 +255,12 @@ final class LoopRuntimeDatabaseTest extends TestCase
 
     #[Test]
     #[DataProvider('workerOrders')]
-    public function an_idle_loop_waits_for_the_work_its_batches_add_then_ends(string $order): void
+    public function anIdleLoopWaitsForTheWorkItsBatchesAddThenEnds(string $order): void
     {
         // A snowball queue: each item processed below 4 adds two more, as discovered relations would.
         $queue = [1];
         $read = new LoopCallbackStep(static function (WorkflowStepInput $input) use (&$queue): WorkflowStepResult {
-            if ($queue === []) {
+            if ([] === $queue) {
                 return new WorkflowStepResult(loop: LoopControl::idle(1));
             }
 
@@ -293,12 +293,12 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertSame([1, 2, 3, 4, 5, 6, 7], $written, 'Every item the batches added is processed.');
         self::assertSame(WorkflowLoopRunStatus::Completed, $this->loopRun()->status());
         self::assertSame(7, $this->loopRun()->lastIteration(), 'The request that found nothing left opens no batch.');
-        self::assertCount(7, array_filter($this->stepRuns(), static fn (WorkflowStepRun $stepRun): bool => $stepRun->stepName() === 'write'), 'No inner step runs on an empty batch.');
+        self::assertCount(7, array_filter($this->stepRuns(), static fn (WorkflowStepRun $stepRun): bool => 'write' === $stepRun->stepName()), 'No inner step runs on an empty batch.');
         self::assertSame('nothing_left', $this->stepRun('read_batch', 8)->metadata()['loop_end'] ?? null);
     }
 
     #[Test]
-    public function an_idle_loop_with_nothing_in_flight_ends_after_asking_twice(): void
+    public function anIdleLoopWithNothingInFlightEndsAfterAskingTwice(): void
     {
         $asked = 0;
         $definition = new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
@@ -319,11 +319,11 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_sequential_loop_never_opens_an_iteration_before_the_previous_one_completed(): void
+    public function aSequentialLoopNeverOpensAnIterationBeforeThePreviousOneCompleted(): void
     {
         $opened = [];
         $definition = $this->contactsWorkflow(pages: 3, maxInFlight: 1, onRead: function (int $page) use (&$opened): void {
-            $opened[] = [$page, count($this->written)];
+            $opened[] = [$page, \count($this->written)];
         });
 
         $this->drive($definition, 'random');
@@ -333,7 +333,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_failed_batch_stops_the_loop_once_the_batches_in_flight_have_finished(): void
+    public function aFailedBatchStopsTheLoopOnceTheBatchesInFlightHaveFinished(): void
     {
         $definition = $this->contactsWorkflow(pages: 8, maxInFlight: 3, failOnPage: 3);
 
@@ -354,7 +354,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_driver_asking_for_more_than_max_iterations_fails_the_loop(): void
+    public function aDriverAskingForMoreThanMaxIterationsFailsTheLoop(): void
     {
         $definition = $this->contactsWorkflow(pages: 100, maxInFlight: 2, maxIterations: 4);
 
@@ -367,7 +367,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_driver_returning_no_loop_control_fails_its_iteration(): void
+    public function aDriverReturningNoLoopControlFailsItsIteration(): void
     {
         $definition = new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
             WorkflowStepDefinition::loop('batches', 'Batches', maxIterations: 5, steps: [
@@ -382,7 +382,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function payloads_of_completed_iterations_can_be_pruned_during_the_run(): void
+    public function payloadsOfCompletedIterationsCanBePrunedDuringTheRun(): void
     {
         $definition = $this->contactsWorkflow(pages: 3, maxInFlight: 2, prune: true);
 
@@ -392,14 +392,14 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertCount(6, $this->written);
         $innerPayloads = array_filter(
             $this->entityManager->getRepository(WorkflowPayload::class)->findAll(),
-            static fn (WorkflowPayload $payload): bool => in_array($payload->targetStepName(), ['map', 'write'], true),
+            static fn (WorkflowPayload $payload): bool => \in_array($payload->targetStepName(), ['map', 'write'], true),
         );
         self::assertSame([], $innerPayloads);
         self::assertSame(['page' => 2], $this->stepRun('read_batch', 2)->loopCursor(), 'The cursor survives the pruning.');
     }
 
     #[Test]
-    public function a_resume_picks_the_loop_up_again_from_the_failed_batch(): void
+    public function aResumePicksTheLoopUpAgainFromTheFailedBatch(): void
     {
         $definition = $this->contactsWorkflow(pages: 8, maxInFlight: 3, failOnPage: 3);
         $this->drive($definition, 'fifo');
@@ -419,7 +419,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_loop_relaunched_from_an_iteration_replays_only_the_batches_from_there(): void
+    public function aLoopRelaunchedFromAnIterationReplaysOnlyTheBatchesFromThere(): void
     {
         $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 2);
         $this->drive($definition, 'fifo');
@@ -431,13 +431,13 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertSame(['P4-A', 'P4-B', 'P5-A', 'P5-B'], $this->written);
         self::assertCount(9, array_filter(
             $this->stepRuns($runId),
-            static fn (WorkflowStepRun $stepRun): bool => ($stepRun->metadata()['relaunch']['status'] ?? null) === 'preserved' && $stepRun->iteration() !== null,
+            static fn (WorkflowStepRun $stepRun): bool => ($stepRun->metadata()['relaunch']['status'] ?? null) === 'preserved' && null !== $stepRun->iteration(),
         ));
         self::assertSame(WorkflowStepRunStatus::Completed, $this->stepRun('summary', null, $runId)->status());
     }
 
     #[Test]
-    public function a_loop_cannot_be_relaunched_from_an_iteration_it_never_opened(): void
+    public function aLoopCannotBeRelaunchedFromAnIterationItNeverOpened(): void
     {
         $definition = $this->contactsWorkflow(pages: 3, maxInFlight: 1);
         $this->drive($definition, 'fifo');
@@ -449,7 +449,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function the_run_report_adds_up_every_batch_of_a_loop(): void
+    public function theRunReportAddsUpEveryBatchOfALoop(): void
     {
         $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 3);
         $this->drive($definition, 'random');
@@ -467,9 +467,9 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertSame(5, $report['anomalies'][0]['lines']['K_USER 2']);
         self::assertSame(6, $report['anomalies'][0]['line_total']);
         // The loop is one node of the critical path; finish times to the second may leave out the quick last step.
-        self::assertSame(['open', 'batches'], array_slice($report['critical_path'], 0, 2));
+        self::assertSame(['open', 'batches'], \array_slice($report['critical_path'], 0, 2));
 
-        $write = array_values(array_filter($report['steps'], static fn (array $step): bool => $step['code'] === 'write'))[0];
+        $write = array_values(array_filter($report['steps'], static fn (array $step): bool => 'write' === $step['code']))[0];
         self::assertSame('Write', $write['name']);
         self::assertSame('batches', $write['loop']);
         self::assertSame(5, $write['iterations']);
@@ -478,10 +478,10 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_batch_step_whose_message_was_lost_is_sent_again_by_self_healing(): void
+    public function aBatchStepWhoseMessageWasLostIsSentAgainBySelfHealing(): void
     {
         $definition = $this->contactsWorkflow(pages: 4, maxInFlight: 2);
-        $this->drive($definition, 'fifo', lose: static fn (array $step): bool => $step['code'] === 'map' && ($step['iteration'] ?? null) === 2);
+        $this->drive($definition, 'fifo', lose: static fn (array $step): bool => 'map' === $step['code'] && ($step['iteration'] ?? null) === 2);
 
         self::assertSame(WorkflowRunStatus::Running, $this->workflowRun()->status(), 'The lost batch holds the run.');
         self::assertSame(WorkflowStepRunStatus::Pending, $this->stepRun('map', 2)->status());
@@ -520,10 +520,10 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_batch_step_left_running_by_a_killed_worker_is_run_again_by_self_healing(): void
+    public function aBatchStepLeftRunningByAKilledWorkerIsRunAgainBySelfHealing(): void
     {
         $definition = $this->contactsWorkflow(pages: 4, maxInFlight: 2);
-        $this->drive($definition, 'fifo', lose: static fn (array $step): bool => $step['code'] === 'map' && ($step['iteration'] ?? null) === 2);
+        $this->drive($definition, 'fifo', lose: static fn (array $step): bool => 'map' === $step['code'] && ($step['iteration'] ?? null) === 2);
         // The worker took the message, marked the step running, then was killed (SIGKILL) before saving anything.
         $this->connection->executeStatement(
             "UPDATE fluxx_workflow_step_run SET status = 'running', started_at = :startedAt WHERE step_name = 'map' AND iteration = 2",
@@ -566,10 +566,10 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function the_active_runs_board_shows_a_run_held_in_its_loop(): void
+    public function theActiveRunsBoardShowsARunHeldInItsLoop(): void
     {
         $definition = $this->contactsWorkflow(pages: 4, maxInFlight: 2);
-        $this->drive($definition, 'fifo', lose: static fn (array $step): bool => $step['code'] === 'map' && ($step['iteration'] ?? null) === 2);
+        $this->drive($definition, 'fifo', lose: static fn (array $step): bool => 'map' === $step['code'] && ($step['iteration'] ?? null) === 2);
         $registry = $this->registry();
         $settings = $this->createStub(FluxxSettingLookupInterface::class);
         $settings->method('findValue')->willReturn(null);
@@ -614,7 +614,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertSame('running', $run->steps()[3]->status());
         self::assertSame(2 * (int) $readRow->batchCount(), $readRow->processedCount(), 'read_batch reads 2 records per batch.');
         self::assertFalse($run->steps()[1]->isBatchSummary());
-        $loopRow = array_values(array_filter($run->timeline()->steps(), static fn ($step): bool => $step->code() === 'batches'))[0];
+        $loopRow = array_values(array_filter($run->timeline()->steps(), static fn ($step): bool => 'batches' === $step->code()))[0];
         self::assertSame(['read_batch', 'map', 'write'], array_column($loopRow->loop()?->lanes() ?? [], 'code'));
 
         $batch = (new StepRunDetails(
@@ -630,7 +630,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_batch_whose_flush_closes_the_entity_manager_still_fails_its_loop(): void
+    public function aBatchWhoseFlushClosesTheEntityManagerStillFailsItsLoop(): void
     {
         $entityManager = $this->entityManager;
         $definition = new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
@@ -652,7 +652,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
             $runtime->runStep('run-1', $next[0]['code'], $next[0]['iteration']);
             self::fail('The step must fail.');
         } catch (\Throwable $exception) {
-            self::assertFalse($this->entityManager->isOpen(), sprintf('The failed flush closed the entity manager (%s).', $exception->getMessage()));
+            self::assertFalse($this->entityManager->isOpen(), \sprintf('The failed flush closed the entity manager (%s).', $exception->getMessage()));
         }
 
         $connection = $this->connection;
@@ -663,7 +663,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_polling_step_waits_then_completes_once_ready(): void
+    public function aPollingStepWaitsThenCompletesOnceReady(): void
     {
         $attempts = 0;
         $definition = new WorkflowDefinition('invoices', 'Invoices', 'ERP', 'Accounting', [
@@ -672,8 +672,8 @@ final class LoopRuntimeDatabaseTest extends TestCase
                 ++$attempts;
 
                 return $attempts < 3
-                    ? new WorkflowStepResult(poll: PollOutcome::notYet(sprintf('Export at %d%%', $attempts * 40)))
-                    : new WorkflowStepResult(records: [['url' => 'https://erp.test/exports/' . $input->mergedRecords()[0]['export_id']]], poll: PollOutcome::ready());
+                    ? new WorkflowStepResult(poll: PollOutcome::notYet(\sprintf('Export at %d%%', $attempts * 40)))
+                    : new WorkflowStepResult(records: [['url' => 'https://erp.test/exports/'.$input->mergedRecords()[0]['export_id']]], poll: PollOutcome::ready());
             }), everySeconds: 30, timeoutSeconds: 3600, dependsOn: ['request']),
             new WorkflowStepDefinition('download', 'Download', WorkflowStepType::Read, new LoopCallbackStep(function (WorkflowStepInput $input): WorkflowStepResult {
                 $this->written[] = $input->mergedRecords()[0]['url'];
@@ -706,7 +706,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_polling_step_fails_past_its_timeout(): void
+    public function aPollingStepFailsPastItsTimeout(): void
     {
         $definition = new WorkflowDefinition('invoices', 'Invoices', 'ERP', 'Accounting', [
             WorkflowStepDefinition::poll('export_ready', 'Export ready?', new LoopCallbackStep(
@@ -739,14 +739,14 @@ final class LoopRuntimeDatabaseTest extends TestCase
         int $maxIterations = 50,
         ?int $failOnPage = null,
         bool $prune = false,
-        ?Closure $onRead = null,
+        ?\Closure $onRead = null,
     ): WorkflowDefinition {
         $read = new LoopCallbackStep(static function (WorkflowStepInput $input) use ($pages, $onRead): WorkflowStepResult {
             $page = $input->loopCursor()['page'] ?? 1;
             $onRead?->__invoke($page);
 
             return new WorkflowStepResult(
-                records: [['name' => sprintf('p%d-a', $page)], ['name' => sprintf('p%d-b', $page)]],
+                records: [['name' => \sprintf('p%d-a', $page)], ['name' => \sprintf('p%d-b', $page)]],
                 loop: $page < $pages ? LoopControl::next(['page' => $page + 1], total: $pages) : LoopControl::done(),
             );
         });
@@ -764,8 +764,8 @@ final class LoopRuntimeDatabaseTest extends TestCase
             }
 
             return new WorkflowStepResult(
-                processedCount: count($input->mergedRecords()),
-                report: StepReport::objects('Contacts')->created(count($input->mergedRecords()))->anomaly('Unresolved owners', ['K_USER 2' => 1, sprintf('Batch %d', $input->iteration()) => 1]),
+                processedCount: \count($input->mergedRecords()),
+                report: StepReport::objects('Contacts')->created(\count($input->mergedRecords()))->anomaly('Unresolved owners', ['K_USER 2' => 1, \sprintf('Batch %d', $input->iteration()) => 1]),
             );
         });
 
@@ -784,13 +784,14 @@ final class LoopRuntimeDatabaseTest extends TestCase
      * Runs the workflow to its end, taking queued messages in the given order, as workers would.
      *
      * @param list<array{code: string, iteration?: int|null}>|null $queue messages of a run already started; null starts run-1
+     *
      * @return int the number of step failures
      */
-    private function drive(WorkflowDefinition $definition, string $order, string $runId = 'run-1', ?array $queue = null, ?Closure $lose = null): int
+    private function drive(WorkflowDefinition $definition, string $order, string $runId = 'run-1', ?array $queue = null, ?\Closure $lose = null): int
     {
         $runtime = $this->runtime($definition);
 
-        if ($queue === null) {
+        if (null === $queue) {
             $this->startRun($definition);
             $queue = array_map(static fn (WorkflowStepDefinition $step): array => ['code' => $step->code()], $definition->rootSteps());
         }
@@ -800,17 +801,17 @@ final class LoopRuntimeDatabaseTest extends TestCase
 
         $delayed = [];
 
-        for ($guard = 0; ($queue !== [] || $delayed !== []) && $guard < 500; ++$guard) {
+        for ($guard = 0; ([] !== $queue || [] !== $delayed) && $guard < 500; ++$guard) {
             // Time passes only when nothing is due right now: delayed messages wait for the others.
-            if ($queue === []) {
+            if ([] === $queue) {
                 $queue = $delayed;
                 $delayed = [];
             }
 
             $index = match ($order) {
                 'fifo' => 0,
-                'lifo' => count($queue) - 1,
-                default => mt_rand(0, count($queue) - 1),
+                'lifo' => \count($queue) - 1,
+                default => mt_rand(0, \count($queue) - 1),
             };
             [$message] = array_splice($queue, $index, 1);
 
@@ -826,7 +827,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
 
             foreach ($next as $step) {
                 // A worker that dies between its commit and its dispatch loses this message.
-                if ($lose !== null && $lose($step)) {
+                if (null !== $lose && $lose($step)) {
                     $lose = null;
 
                     continue;
@@ -967,7 +968,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
 
     private function stepRun(string $stepName, ?int $iteration = null, string $runId = 'run-1'): WorkflowStepRun
     {
-        return $this->findStepRun($stepName, $iteration, $runId) ?? throw new \RuntimeException(sprintf('No step run for "%s".', $stepName));
+        return $this->findStepRun($stepName, $iteration, $runId) ?? throw new \RuntimeException(\sprintf('No step run for "%s".', $stepName));
     }
 }
 
@@ -977,7 +978,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
 final readonly class LoopCallbackStep implements ExecutableWorkflowStepInterface
 {
     public function __construct(
-        private Closure $work,
+        private \Closure $work,
     ) {
     }
 

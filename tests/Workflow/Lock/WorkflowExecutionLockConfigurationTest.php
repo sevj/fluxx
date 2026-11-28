@@ -6,14 +6,13 @@ namespace Fluxx\Tests\Workflow\Lock;
 
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockConfiguration;
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class WorkflowExecutionLockConfigurationTest extends TestCase
 {
     #[Test]
-    public function it_exposes_its_configuration_values(): void
+    public function itExposesItsConfigurationValues(): void
     {
         $configuration = new WorkflowExecutionLockConfiguration(
             scope: WorkflowExecutionLockScope::WorkflowSourceTarget,
@@ -26,9 +25,9 @@ final class WorkflowExecutionLockConfigurationTest extends TestCase
     }
 
     #[Test]
-    public function it_requires_a_metadata_key_for_business_partition_scope(): void
+    public function itRequiresAMetadataKeyForBusinessPartitionScope(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         new WorkflowExecutionLockConfiguration(
             scope: WorkflowExecutionLockScope::WorkflowBusinessPartition,
@@ -36,9 +35,9 @@ final class WorkflowExecutionLockConfigurationTest extends TestCase
     }
 
     #[Test]
-    public function it_rejects_a_non_positive_stale_timeout(): void
+    public function itRejectsANonPositiveStaleTimeout(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         new WorkflowExecutionLockConfiguration(
             scope: WorkflowExecutionLockScope::Workflow,

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Workflow\Report;
 
-use DateTimeImmutable;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Tests\Fixture\StubExecutableStep;
@@ -19,7 +18,7 @@ final class CriticalPathTest extends TestCase
     /**
      * read ─┬─ companies ─┬─ join ── links
      *       ├─ contacts ──┘
-     *       └─ verify
+     *       └─ verify.
      */
     private function definition(): WorkflowDefinition
     {
@@ -40,7 +39,7 @@ final class CriticalPathTest extends TestCase
     }
 
     #[Test]
-    public function critical_path_follows_latest_finishing_dependency(): void
+    public function criticalPathFollowsLatestFinishingDependency(): void
     {
         $stepRuns = $this->stepRuns([
             'read' => ['00:00', '00:10'],
@@ -55,7 +54,7 @@ final class CriticalPathTest extends TestCase
     }
 
     #[Test]
-    public function the_path_ends_with_the_step_that_finished_last_even_on_a_side_branch(): void
+    public function thePathEndsWithTheStepThatFinishedLastEvenOnASideBranch(): void
     {
         $stepRuns = $this->stepRuns([
             'read' => ['00:00', '00:10'],
@@ -70,7 +69,7 @@ final class CriticalPathTest extends TestCase
     }
 
     #[Test]
-    public function on_equal_finish_times_the_longer_dependency_is_on_the_path(): void
+    public function onEqualFinishTimesTheLongerDependencyIsOnThePath(): void
     {
         $stepRuns = $this->stepRuns([
             'read' => ['00:00', '00:10'],
@@ -85,7 +84,7 @@ final class CriticalPathTest extends TestCase
     }
 
     #[Test]
-    public function unfinished_and_unknown_steps_are_left_out(): void
+    public function unfinishedAndUnknownStepsAreLeftOut(): void
     {
         $stepRuns = $this->stepRuns([
             'read' => ['00:00', '00:10'],
@@ -106,12 +105,13 @@ final class CriticalPathTest extends TestCase
 
     /**
      * @param array<string, array{string, ?string}> $timings minutes:seconds from the run start
+     *
      * @return array<string, WorkflowStepRun>
      */
     private function stepRuns(array $timings): array
     {
         $run = new WorkflowRun('run', 'sync', 'src', 'tgt', 'manual');
-        $origin = new DateTimeImmutable('2026-11-17 08:00:00');
+        $origin = new \DateTimeImmutable('2026-11-17 08:00:00');
         $stepRuns = [];
         $position = 0;
 
@@ -120,7 +120,7 @@ final class CriticalPathTest extends TestCase
             $startedAt = $this->at($origin, $start);
             $stepRun->markRunning($startedAt);
 
-            if ($end !== null) {
+            if (null !== $end) {
                 $finishedAt = $this->at($origin, $end);
                 $stepRun->markCompleted(1, 1, durationMs: ((int) $finishedAt->format('U') - (int) $startedAt->format('U')) * 1000, finishedAt: $finishedAt);
             }
@@ -131,10 +131,10 @@ final class CriticalPathTest extends TestCase
         return $stepRuns;
     }
 
-    private function at(DateTimeImmutable $origin, string $offset): DateTimeImmutable
+    private function at(\DateTimeImmutable $origin, string $offset): \DateTimeImmutable
     {
         [$minutes, $seconds] = array_map('intval', explode(':', $offset));
 
-        return $origin->modify(sprintf('+%d seconds', $minutes * 60 + $seconds));
+        return $origin->modify(\sprintf('+%d seconds', $minutes * 60 + $seconds));
     }
 }

@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class RunTimelineView
 {
     /**
      * @param list<RunTimelineStepView> $steps
      */
     public function __construct(
-        private DateTimeImmutable $windowStart,
-        private DateTimeImmutable $windowEnd,
+        private \DateTimeImmutable $windowStart,
+        private \DateTimeImmutable $windowEnd,
         private int $totalDurationMs,
         private bool $isLive,
         private bool $hasTiming,
@@ -21,12 +19,12 @@ final readonly class RunTimelineView
     ) {
     }
 
-    public function windowStart(): DateTimeImmutable
+    public function windowStart(): \DateTimeImmutable
     {
         return $this->windowStart;
     }
 
-    public function windowEnd(): DateTimeImmutable
+    public function windowEnd(): \DateTimeImmutable
     {
         return $this->windowEnd;
     }

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateInterval;
-use DateTimeImmutable;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Workflow\WorkflowDefinition;
@@ -52,21 +50,21 @@ final readonly class WorkflowStatisticsViewFactory
     /**
      * Without a workflow, the statistics cover every run.
      */
-    public function build(string $statisticsRange, ?WorkflowDefinition $workflow = null, ?DateTimeImmutable $today = null): WorkflowStatisticsView
+    public function build(string $statisticsRange, ?WorkflowDefinition $workflow = null, ?\DateTimeImmutable $today = null): WorkflowStatisticsView
     {
         $range = $this->normalizeRange($statisticsRange);
-        $today ??= new DateTimeImmutable('today');
+        $today ??= new \DateTimeImmutable('today');
         $workflowCode = $workflow?->code();
 
         $bucketStarts = match ($range) {
-            'week' => $this->dailyBucketStarts($today->sub(new DateInterval('P6D')), 7),
-            'year' => $this->monthlyBucketStarts($today->modify('first day of this month')->sub(new DateInterval('P11M')), 12),
-            default => $this->dailyBucketStarts($today->sub(new DateInterval('P29D')), 30),
+            'week' => $this->dailyBucketStarts($today->sub(new \DateInterval('P6D')), 7),
+            'year' => $this->monthlyBucketStarts($today->modify('first day of this month')->sub(new \DateInterval('P11M')), 12),
+            default => $this->dailyBucketStarts($today->sub(new \DateInterval('P29D')), 30),
         };
 
         $startAt = $bucketStarts[0];
-        $bucketFormat = $range === 'year' ? 'Y-m' : 'Y-m-d';
-        $bucketStats = $this->workflowRunRepository->aggregateCreatedSince($startAt, $range === 'year' ? 'month' : 'day', $workflowCode);
+        $bucketFormat = 'year' === $range ? 'Y-m' : 'Y-m-d';
+        $bucketStats = $this->workflowRunRepository->aggregateCreatedSince($startAt, 'year' === $range ? 'month' : 'day', $workflowCode);
         $runStatistics = $this->workflowRunRepository->summarizeCreatedSince($startAt, $workflowCode);
         $stepStatistics = $this->workflowStepRunStatistics->aggregateLatestStepStatisticsSince($startAt, $workflowCode);
 
@@ -88,7 +86,7 @@ final readonly class WorkflowStatisticsViewFactory
         foreach ($bucketStarts as $index => $bucketStart) {
             $points[] = new WorkflowStatisticsPointView(
                 label: $this->bucketLabel($bucketStart, $range),
-                axisLabel: $this->bucketAxisLabel($bucketStart, $range, $index, count($bucketStarts)),
+                axisLabel: $this->bucketAxisLabel($bucketStart, $range, $index, \count($bucketStarts)),
                 executionCount: $counts[$index]['executionCount'],
                 errorCount: $counts[$index]['errorCount'],
                 executionHeightPercent: ($counts[$index]['executionCount'] / $maxValue) * 100,
@@ -101,7 +99,7 @@ final readonly class WorkflowStatisticsViewFactory
             ranges: $this->ranges($range),
             points: $points,
             metrics: $this->metrics($runStatistics, $stepStatistics),
-            stepMetrics: $workflow !== null ? $this->stepMetrics($workflow, $stepStatistics['steps']) : [],
+            stepMetrics: null !== $workflow ? $this->stepMetrics($workflow, $stepStatistics['steps']) : [],
             executionTotal: $executionTotal,
             errorTotal: $errorTotal,
             maxValue: $maxValue,
@@ -132,7 +130,7 @@ final readonly class WorkflowStatisticsViewFactory
 
     private function normalizeRange(string $statisticsRange): string
     {
-        return in_array($statisticsRange, ['week', 'month', 'year'], true)
+        return \in_array($statisticsRange, ['week', 'month', 'year'], true)
             ? $statisticsRange
             : self::DEFAULT_RANGE;
     }
@@ -143,41 +141,41 @@ final readonly class WorkflowStatisticsViewFactory
     private function ranges(string $range): array
     {
         return [
-            new WorkflowStatisticsRangeView('week', 'statistics_chart.range_week', $range === 'week'),
-            new WorkflowStatisticsRangeView('month', 'statistics_chart.range_month', $range === 'month'),
-            new WorkflowStatisticsRangeView('year', 'statistics_chart.range_year', $range === 'year'),
+            new WorkflowStatisticsRangeView('week', 'statistics_chart.range_week', 'week' === $range),
+            new WorkflowStatisticsRangeView('month', 'statistics_chart.range_month', 'month' === $range),
+            new WorkflowStatisticsRangeView('year', 'statistics_chart.range_year', 'year' === $range),
         ];
     }
 
     /**
-     * @return list<DateTimeImmutable>
+     * @return list<\DateTimeImmutable>
      */
-    private function dailyBucketStarts(DateTimeImmutable $startAt, int $days): array
+    private function dailyBucketStarts(\DateTimeImmutable $startAt, int $days): array
     {
         $buckets = [];
 
         for ($index = 0; $index < $days; ++$index) {
-            $buckets[] = $startAt->add(new DateInterval(sprintf('P%dD', $index)));
+            $buckets[] = $startAt->add(new \DateInterval(\sprintf('P%dD', $index)));
         }
 
         return $buckets;
     }
 
     /**
-     * @return list<DateTimeImmutable>
+     * @return list<\DateTimeImmutable>
      */
-    private function monthlyBucketStarts(DateTimeImmutable $startAt, int $months): array
+    private function monthlyBucketStarts(\DateTimeImmutable $startAt, int $months): array
     {
         $buckets = [];
 
         for ($index = 0; $index < $months; ++$index) {
-            $buckets[] = $startAt->add(new DateInterval(sprintf('P%dM', $index)));
+            $buckets[] = $startAt->add(new \DateInterval(\sprintf('P%dM', $index)));
         }
 
         return $buckets;
     }
 
-    private function bucketLabel(DateTimeImmutable $bucketStart, string $range): TranslatableMessage
+    private function bucketLabel(\DateTimeImmutable $bucketStart, string $range): TranslatableMessage
     {
         return match ($range) {
             'week' => new TranslatableMessage('statistics_chart.label_weekday', [
@@ -197,12 +195,12 @@ final readonly class WorkflowStatisticsViewFactory
         };
     }
 
-    private function bucketAxisLabel(DateTimeImmutable $bucketStart, string $range, int $index, int $count): ?TranslatableMessage
+    private function bucketAxisLabel(\DateTimeImmutable $bucketStart, string $range, int $index, int $count): ?TranslatableMessage
     {
         return match ($range) {
             'week' => $this->weekday($bucketStart),
             'year' => $this->month($bucketStart),
-            default => ($index % 5 === 0 || $index === $count - 1)
+            default => (0 === $index % 5 || $index === $count - 1)
                 ? new TranslatableMessage('statistics_chart.axis_day', [
                     '%day%' => $bucketStart->format('d'),
                     '%month%' => $bucketStart->format('m'),
@@ -211,12 +209,12 @@ final readonly class WorkflowStatisticsViewFactory
         };
     }
 
-    private function weekday(DateTimeImmutable $date): TranslatableMessage
+    private function weekday(\DateTimeImmutable $date): TranslatableMessage
     {
         return new TranslatableMessage(self::WEEKDAY_KEYS[(int) $date->format('N')], [], 'fluxx');
     }
 
-    private function month(DateTimeImmutable $date): TranslatableMessage
+    private function month(\DateTimeImmutable $date): TranslatableMessage
     {
         return new TranslatableMessage(self::MONTH_KEYS[(int) $date->format('n')], [], 'fluxx');
     }
@@ -248,6 +246,7 @@ final readonly class WorkflowStatisticsViewFactory
      *     recordErrorTotal: int,
      *     steps: array<string, mixed>
      * } $stepStatistics
+     *
      * @return list<WorkflowStatisticsMetricView>
      */
     private function metrics(array $runStatistics, array $stepStatistics): array
@@ -276,6 +275,7 @@ final readonly class WorkflowStatisticsViewFactory
      *     idempotenceHitCount: int,
      *     executionCount: int
      * }> $stepStatsByCode
+     *
      * @return list<WorkflowStepStatisticsView>
      */
     private function stepMetrics(WorkflowDefinition $workflow, array $stepStatsByCode): array
@@ -306,11 +306,11 @@ final readonly class WorkflowStatisticsViewFactory
      */
     private function average(array $values): ?int
     {
-        if ($values === []) {
+        if ([] === $values) {
             return null;
         }
 
-        return (int) floor(array_sum($values) / count($values));
+        return (int) floor(array_sum($values) / \count($values));
     }
 
     /**
@@ -318,12 +318,12 @@ final readonly class WorkflowStatisticsViewFactory
      */
     private function percentile95(array $values): ?int
     {
-        if ($values === []) {
+        if ([] === $values) {
             return null;
         }
 
         sort($values);
-        $index = max((int) ceil(count($values) * 0.95) - 1, 0);
+        $index = max((int) ceil(\count($values) * 0.95) - 1, 0);
 
         return $values[$index] ?? null;
     }
@@ -335,10 +335,10 @@ final readonly class WorkflowStatisticsViewFactory
 
     private function percentage(int $count, int $total): string
     {
-        if ($total === 0) {
+        if (0 === $total) {
             return '0%';
         }
 
-        return number_format(($count / $total) * 100, 1, '.', ' ') . '%';
+        return number_format(($count / $total) * 100, 1, '.', ' ').'%';
     }
 }

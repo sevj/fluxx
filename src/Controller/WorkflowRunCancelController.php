@@ -26,7 +26,7 @@ final class WorkflowRunCancelController extends AbstractController
     {
         $token = (string) $request->request->get('_token');
 
-        if (!$this->isCsrfTokenValid('fluxx.cancel.run.' . $runId, $token)) {
+        if (!$this->isCsrfTokenValid('fluxx.cancel.run.'.$runId, $token)) {
             throw $this->createAccessDeniedException('Invalid cancellation token.');
         }
 
@@ -36,7 +36,7 @@ final class WorkflowRunCancelController extends AbstractController
             $cancelled = $this->workflowCancellationService->cancel(
                 runId: $runId,
                 trigger: 'ui',
-                reason: is_string($reason) && $reason !== '' ? $reason : null,
+                reason: \is_string($reason) && '' !== $reason ? $reason : null,
                 operatorUser: $this->getUser()?->getUserIdentifier(),
             );
 
@@ -51,7 +51,7 @@ final class WorkflowRunCancelController extends AbstractController
 
         $redirect = InternalRedirectTarget::extract($request);
 
-        if ($redirect !== null) {
+        if (null !== $redirect) {
             return $this->redirect($redirect);
         }
 

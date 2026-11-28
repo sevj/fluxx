@@ -38,7 +38,7 @@ final readonly class AssignableRoles
 
         return array_values(array_filter(
             $roles,
-            static fn (string $role): bool => in_array($role, $allowed, true),
+            static fn (string $role): bool => \in_array($role, $allowed, true),
         ));
     }
 }

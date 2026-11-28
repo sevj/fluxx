@@ -25,7 +25,7 @@ final class LoopPlannerTest extends TestCase
     private const Failed = LoopStepState::Failed;
 
     #[Test]
-    public function it_opens_the_first_iteration_without_cursor(): void
+    public function itOpensTheFirstIterationWithoutCursor(): void
     {
         $plan = $this->plan(self::workflow(), new LoopRunState(), new LoopProgress());
 
@@ -36,7 +36,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_sequential_loop_opens_the_next_iteration_once_the_previous_one_completed(): void
+    public function aSequentialLoopOpensTheNextIterationOnceThePreviousOneCompleted(): void
     {
         $definition = self::workflow(maxInFlight: 1);
         $state = new LoopRunState(openedCount: 1, nextCursor: ['offset' => 2000]);
@@ -52,7 +52,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_pipelined_loop_reads_ahead_while_earlier_batches_are_transformed_and_written(): void
+    public function aPipelinedLoopReadsAheadWhileEarlierBatchesAreTransformedAndWritten(): void
     {
         $definition = self::workflow(maxInFlight: 3);
         $state = new LoopRunState(openedCount: 2, nextCursor: ['page' => 3]);
@@ -65,7 +65,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function max_in_flight_stops_reading_ahead(): void
+    public function maxInFlightStopsReadingAhead(): void
     {
         $definition = self::workflow(maxInFlight: 2);
         $state = new LoopRunState(openedCount: 2, nextCursor: ['page' => 3]);
@@ -78,7 +78,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function the_driver_waits_for_the_cursor_of_the_previous_iteration(): void
+    public function theDriverWaitsForTheCursorOfThePreviousIteration(): void
     {
         $definition = self::workflow(maxInFlight: 4);
         $state = new LoopRunState(openedCount: 1, nextCursor: null);
@@ -88,7 +88,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function an_ordered_step_runs_its_iterations_one_after_another(): void
+    public function anOrderedStepRunsItsIterationsOneAfterAnother(): void
     {
         $definition = self::workflow(maxInFlight: 4, writeConcurrency: 1);
         $state = new LoopRunState(openedCount: 3);
@@ -102,7 +102,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function an_ordered_step_does_not_skip_an_iteration_that_is_not_ready(): void
+    public function anOrderedStepDoesNotSkipAnIterationThatIsNotReady(): void
     {
         $definition = self::workflow(maxInFlight: 4, writeConcurrency: 1);
         $state = new LoopRunState(openedCount: 3);
@@ -116,7 +116,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_bounded_step_fills_its_free_slots_lowest_iterations_first(): void
+    public function aBoundedStepFillsItsFreeSlotsLowestIterationsFirst(): void
     {
         $definition = self::workflow(maxInFlight: 5, mapConcurrency: 2);
         $state = new LoopRunState(openedCount: 4);
@@ -127,7 +127,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function it_completes_once_every_iteration_up_to_the_last_one_completed(): void
+    public function itCompletesOnceEveryIterationUpToTheLastOneCompleted(): void
     {
         $definition = self::workflow(maxInFlight: 2);
         $done = ['read' => self::Completed, 'map' => self::Completed, 'write' => self::Completed];
@@ -141,7 +141,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_driver_that_returned_done_opens_no_further_iteration(): void
+    public function aDriverThatReturnedDoneOpensNoFurtherIteration(): void
     {
         $definition = self::workflow(maxInFlight: 4);
         $progress = self::progress([1 => ['read' => self::Completed]]);
@@ -150,7 +150,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function after_a_failure_iterations_in_flight_finish_and_none_opens(): void
+    public function afterAFailureIterationsInFlightFinishAndNoneOpens(): void
     {
         $definition = self::workflow(maxInFlight: 3);
         $state = new LoopRunState(openedCount: 2, nextCursor: ['page' => 3]);
@@ -166,7 +166,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function it_fails_once_nothing_is_active_after_a_failure(): void
+    public function itFailsOnceNothingIsActiveAfterAFailure(): void
     {
         $definition = self::workflow(maxInFlight: 3);
         $state = new LoopRunState(openedCount: 2, nextCursor: ['page' => 3]);
@@ -182,7 +182,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function an_ordered_step_blocked_behind_a_failed_iteration_lets_the_loop_fail(): void
+    public function anOrderedStepBlockedBehindAFailedIterationLetsTheLoopFail(): void
     {
         $definition = self::workflow(maxInFlight: 3, writeConcurrency: 1);
         $state = new LoopRunState(openedCount: 2, nextCursor: ['page' => 3]);
@@ -195,7 +195,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_an_iteration_past_max_iterations(): void
+    public function itRefusesAnIterationPastMaxIterations(): void
     {
         $definition = self::workflow(maxInFlight: 1, maxIterations: 2);
         $done = ['read' => self::Completed, 'map' => self::Completed, 'write' => self::Completed];
@@ -206,7 +206,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function past_max_iterations_it_lets_the_iterations_in_flight_finish_first(): void
+    public function pastMaxIterationsItLetsTheIterationsInFlightFinishFirst(): void
     {
         $definition = self::workflow(maxInFlight: 2, maxIterations: 2);
         $progress = self::progress([
@@ -220,7 +220,7 @@ final class LoopPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_simulated_pipelined_run_processes_every_batch_once_and_respects_its_limits(): void
+    public function aSimulatedPipelinedRunProcessesEveryBatchOnceAndRespectsItsLimits(): void
     {
         $batches = 9;
         $definition = self::workflow(maxInFlight: 3, writeConcurrency: 1);
@@ -245,9 +245,9 @@ final class LoopPlannerTest extends TestCase
                 }
             }
 
-            self::assertLessThanOrEqual(3, $openedCount - count($writes), 'More iterations in flight than allowed.');
+            self::assertLessThanOrEqual(3, $openedCount - \count($writes), 'More iterations in flight than allowed.');
 
-            if ($plan->outcome === LoopOutcome::Completed) {
+            if (LoopOutcome::Completed === $plan->outcome) {
                 break;
             }
 
@@ -258,7 +258,7 @@ final class LoopPlannerTest extends TestCase
             $finished = array_shift($active);
             $progress->set($finished->iteration, $finished->stepCode, self::Completed);
 
-            if ($finished->stepCode === 'read') {
+            if ('read' === $finished->stepCode) {
                 if ($finished->iteration === $batches) {
                     $lastIteration = $finished->iteration;
                 } else {
@@ -266,7 +266,7 @@ final class LoopPlannerTest extends TestCase
                 }
             }
 
-            if ($finished->stepCode === 'write') {
+            if ('write' === $finished->stepCode) {
                 $writes[] = $finished->iteration;
             }
         }
@@ -312,6 +312,6 @@ final class LoopPlannerTest extends TestCase
      */
     private static function starts(LoopPlan $plan): array
     {
-        return array_map(static fn (LoopStepStart $start): string => $start->stepCode . '@' . $start->iteration, $plan->starts);
+        return array_map(static fn (LoopStepStart $start): string => $start->stepCode.'@'.$start->iteration, $plan->starts);
     }
 }

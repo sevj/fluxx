@@ -16,11 +16,8 @@ final readonly class WorkflowReportConfiguration
         private array $sections = [],
     ) {
         foreach ($sections as $section) {
-            if (!is_string($section) || !is_subclass_of($section, RunReportSectionInterface::class)) {
-                throw new \InvalidArgumentException(sprintf(
-                    'A report section must be the class of a service implementing %s.',
-                    RunReportSectionInterface::class,
-                ));
+            if (!\is_string($section) || !is_subclass_of($section, RunReportSectionInterface::class)) {
+                throw new \InvalidArgumentException(\sprintf('A report section must be the class of a service implementing %s.', RunReportSectionInterface::class));
             }
         }
     }

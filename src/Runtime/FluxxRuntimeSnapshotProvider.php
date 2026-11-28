@@ -4,20 +4,17 @@ declare(strict_types=1);
 
 namespace Fluxx\Runtime;
 
-use DateTimeImmutable;
 use Fluxx\Entity\RuntimeWorkerState;
 use Fluxx\Entity\WorkflowExecutionLock;
-use Fluxx\Runtime\RateLimiter\RateLimiterSnapshotProvider;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
 use Fluxx\Repository\RuntimeWorkerStateRepository;
 use Fluxx\Repository\WorkflowExecutionLockRepository;
 use Fluxx\Repository\WorkflowRunRepository;
+use Fluxx\Runtime\RateLimiter\RateLimiterSnapshotProvider;
 use Fluxx\StepType\StepTypeRegistry;
 use Fluxx\Workflow\Message\RunWorkflowStepMessage;
 use Fluxx\Workflow\Progress\StepProgressStoreInterface;
 use Fluxx\Workflow\SynchronizationRegistry;
-use Redis;
-use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Bridge\Redis\Transport\Connection;
 use Symfony\Component\Messenger\Bridge\Redis\Transport\RedisReceiver;
@@ -55,23 +52,23 @@ final readonly class FluxxRuntimeSnapshotProvider
      */
     public function snapshot(): array
     {
-        $refreshedAt = new DateTimeImmutable();
+        $refreshedAt = new \DateTimeImmutable();
 
         try {
             return $this->buildSnapshot($refreshedAt);
         } catch (\Throwable $exception) {
             return [
                 'ok' => false,
-                'refreshedAt' => $refreshedAt->format(DATE_ATOM),
+                'refreshedAt' => $refreshedAt->format(\DATE_ATOM),
                 'error' => $exception->getMessage(),
                 'summary' => [
-                'backlogCount' => 0,
-                'inFlightCount' => 0,
-                'consumerCount' => 0,
-                'activeLockCount' => 0,
-                'visibleMessageCount' => 0,
-                'oldestMessageAgeMs' => null,
-                'oldestPendingAgeMs' => null,
+                    'backlogCount' => 0,
+                    'inFlightCount' => 0,
+                    'consumerCount' => 0,
+                    'activeLockCount' => 0,
+                    'visibleMessageCount' => 0,
+                    'oldestMessageAgeMs' => null,
+                    'oldestPendingAgeMs' => null,
                 ],
                 'queue' => [
                     'name' => $this->transportName,
@@ -90,7 +87,7 @@ final readonly class FluxxRuntimeSnapshotProvider
     /**
      * @return array<string, mixed>
      */
-    private function buildSnapshot(DateTimeImmutable $refreshedAt): array
+    private function buildSnapshot(\DateTimeImmutable $refreshedAt): array
     {
         $queues = [];
         $redisSnapshots = [];
@@ -102,7 +99,7 @@ final readonly class FluxxRuntimeSnapshotProvider
             $receiver = $this->createFluxxReceiver($dsn);
             $redisSnapshot = $this->fetchRedisSnapshot($dsn, $refreshedAt);
             $queueBacklog = $receiver->getMessageCount();
-            $remaining = self::MESSAGE_LIMIT - count($envelopes);
+            $remaining = self::MESSAGE_LIMIT - \count($envelopes);
 
             if ($remaining > 0) {
                 foreach ($receiver->all($remaining) as $envelope) {
@@ -118,7 +115,7 @@ final readonly class FluxxRuntimeSnapshotProvider
                 'group' => $redisSnapshot['group'],
                 'backlogCount' => $queueBacklog,
                 'inFlightCount' => $redisSnapshot['pendingCount'],
-                'consumerCount' => count($redisSnapshot['workers']),
+                'consumerCount' => \count($redisSnapshot['workers']),
                 'oldestMessageAgeMs' => $redisSnapshot['oldestMessageAgeMs'],
                 'oldestPendingAgeMs' => $redisSnapshot['oldestPendingAgeMs'],
             ];
@@ -128,7 +125,7 @@ final readonly class FluxxRuntimeSnapshotProvider
         $workerRows = $this->mergeWorkerRuntimeState($redisSnapshot['workers'], $refreshedAt);
         $visibleWorkerRows = array_values(array_filter(
             $workerRows,
-            static fn (array $worker): bool => !in_array($worker['state'] ?? null, ['offline', 'stopped'], true),
+            static fn (array $worker): bool => !\in_array($worker['state'] ?? null, ['offline', 'stopped'], true),
         ));
         $messages = $this->buildMessageRows($envelopes, $redisSnapshot['pendingById'], $refreshedAt);
         $activeLocks = $this->buildActiveLockRows();
@@ -136,13 +133,13 @@ final readonly class FluxxRuntimeSnapshotProvider
 
         return [
             'ok' => true,
-            'refreshedAt' => $refreshedAt->format(DATE_ATOM),
+            'refreshedAt' => $refreshedAt->format(\DATE_ATOM),
             'summary' => [
                 'backlogCount' => $backlogCount,
                 'inFlightCount' => $redisSnapshot['pendingCount'],
-                'consumerCount' => count($visibleWorkerRows),
-                'activeLockCount' => count($activeLocks),
-                'visibleMessageCount' => count($messages),
+                'consumerCount' => \count($visibleWorkerRows),
+                'activeLockCount' => \count($activeLocks),
+                'visibleMessageCount' => \count($messages),
                 'oldestMessageAgeMs' => $redisSnapshot['oldestMessageAgeMs'],
                 'oldestPendingAgeMs' => $redisSnapshot['oldestPendingAgeMs'],
             ],
@@ -201,11 +198,11 @@ final readonly class FluxxRuntimeSnapshotProvider
             $pendingCount += $snapshot['pendingCount'];
             $pendingById += $snapshot['pendingById'];
 
-            if ($snapshot['oldestMessageAgeMs'] !== null) {
+            if (null !== $snapshot['oldestMessageAgeMs']) {
                 $oldestMessageAgeMs = max($oldestMessageAgeMs ?? 0, $snapshot['oldestMessageAgeMs']);
             }
 
-            if ($snapshot['oldestPendingAgeMs'] !== null) {
+            if (null !== $snapshot['oldestPendingAgeMs']) {
                 $oldestPendingAgeMs = max($oldestPendingAgeMs ?? 0, $snapshot['oldestPendingAgeMs']);
             }
 
@@ -213,7 +210,7 @@ final readonly class FluxxRuntimeSnapshotProvider
                 $name = (string) $worker['name'];
                 $known = $workersByName[$name] ?? null;
 
-                if ($known === null) {
+                if (null === $known) {
                     $workersByName[$name] = $worker;
 
                     continue;
@@ -257,7 +254,7 @@ final readonly class FluxxRuntimeSnapshotProvider
             $run = $runs[$lock->ownerRunId()] ?? null;
             $workflowName = $lock->workflowName();
 
-            if ($run !== null && $this->registry->has($workflowName)) {
+            if (null !== $run && $this->registry->has($workflowName)) {
                 $workflowName = $this->registry->get($workflowName)->definition()->name();
             }
 
@@ -269,7 +266,7 @@ final readonly class FluxxRuntimeSnapshotProvider
                 'scope' => $lock->scope()->value,
                 'lockKey' => $lock->lockKey(),
                 'businessPartitionKey' => $lock->businessPartitionKey(),
-                'acquiredAt' => $lock->acquiredAt()->format(DATE_ATOM),
+                'acquiredAt' => $lock->acquiredAt()->format(\DATE_ATOM),
             ];
         }
 
@@ -286,10 +283,11 @@ final readonly class FluxxRuntimeSnapshotProvider
 
     /**
      * @param array<string, array{consumerName: string, idleMs: int, deliveryCount: int}> $pendingById
-     * @param list<Envelope> $envelopes
+     * @param list<Envelope>                                                              $envelopes
+     *
      * @return list<array<string, mixed>>
      */
-    private function buildMessageRows(array $envelopes, array $pendingById, DateTimeImmutable $refreshedAt): array
+    private function buildMessageRows(array $envelopes, array $pendingById, \DateTimeImmutable $refreshedAt): array
     {
         $messageRows = [];
         $runIds = [];
@@ -304,7 +302,7 @@ final readonly class FluxxRuntimeSnapshotProvider
 
             $transportId = $envelope->last(TransportMessageIdStamp::class)?->getId();
 
-            if ($transportId === null) {
+            if (null === $transportId) {
                 continue;
             }
 
@@ -330,14 +328,14 @@ final readonly class FluxxRuntimeSnapshotProvider
             $run = $runMap[$messageRow['runId']] ?? null;
             $workflowCode = $run?->workflowName();
 
-            if ($workflowCode !== null && !isset($definitions[$workflowCode]) && $this->registry->has($workflowCode)) {
+            if (null !== $workflowCode && !isset($definitions[$workflowCode]) && $this->registry->has($workflowCode)) {
                 $definitions[$workflowCode] = $this->registry->get($workflowCode)->definition();
             }
 
-            $definition = $workflowCode !== null ? ($definitions[$workflowCode] ?? null) : null;
+            $definition = null !== $workflowCode ? ($definitions[$workflowCode] ?? null) : null;
             $stepDefinition = null;
 
-            if ($definition !== null) {
+            if (null !== $definition) {
                 try {
                     $stepDefinition = $definition->step($messageRow['stepCode']);
                 } catch (\InvalidArgumentException) {
@@ -345,14 +343,14 @@ final readonly class FluxxRuntimeSnapshotProvider
                 }
             }
 
-            $stepRun = $stepRunMap[$messageRow['runId'] . '::' . $messageRow['stepCode']] ?? null;
+            $stepRun = $stepRunMap[$messageRow['runId'].'::'.$messageRow['stepCode']] ?? null;
             $typeCode = $stepDefinition?->type() ?? $stepRun['stepType'] ?? 'custom';
             $stepType = $this->stepTypeRegistry->get($typeCode);
-            $stepErrorPayload = is_array($stepRun['errorPayload'] ?? null) ? $stepRun['errorPayload'] : null;
+            $stepErrorPayload = \is_array($stepRun['errorPayload'] ?? null) ? $stepRun['errorPayload'] : null;
 
             $rows[] = [
                 'id' => $messageRow['id'],
-                'state' => $messageRow['pending'] === null ? 'queued' : 'in_flight',
+                'state' => null === $messageRow['pending'] ? 'queued' : 'in_flight',
                 'consumerName' => $messageRow['pending']['consumerName'] ?? null,
                 'deliveryCount' => $messageRow['pending']['deliveryCount'] ?? null,
                 'idleMs' => $messageRow['pending']['idleMs'] ?? null,
@@ -373,7 +371,7 @@ final readonly class FluxxRuntimeSnapshotProvider
                 'stepStatus' => $stepRun['status'] ?? 'pending',
                 'durationMs' => $stepRun['durationMs'] ?? null,
                 'memoryPeakBytes' => $stepRun['memoryPeakBytes'] ?? null,
-                'errorCategory' => is_string($stepErrorPayload['category'] ?? $run?->errorPayload()['category'] ?? null)
+                'errorCategory' => \is_string($stepErrorPayload['category'] ?? $run?->errorPayload()['category'] ?? null)
                     ? ($stepErrorPayload['category'] ?? $run?->errorPayload()['category'])
                     : null,
                 'errorMessage' => $stepRun['errorMessage'] ?? $run?->errorMessage(),
@@ -394,7 +392,7 @@ final readonly class FluxxRuntimeSnapshotProvider
      *     pendingById: array<string, array{consumerName: string, idleMs: int, deliveryCount: int}>
      * }
      */
-    private function fetchRedisSnapshot(string $dsn, DateTimeImmutable $refreshedAt): array
+    private function fetchRedisSnapshot(string $dsn, \DateTimeImmutable $refreshedAt): array
     {
         $config = $this->parseRedisDsn($dsn);
         $redis = $this->createRedisClient($config);
@@ -406,7 +404,7 @@ final readonly class FluxxRuntimeSnapshotProvider
         $oldestPendingAgeMs = null;
 
         foreach ($pendingDetails as $detail) {
-            if (!is_array($detail) || count($detail) < 4) {
+            if (!\is_array($detail) || \count($detail) < 4) {
                 continue;
             }
 
@@ -419,7 +417,7 @@ final readonly class FluxxRuntimeSnapshotProvider
                 'deliveryCount' => (int) $detail[3],
             ];
 
-            if ($oldestPendingAgeMs === null || $idleMs > $oldestPendingAgeMs) {
+            if (null === $oldestPendingAgeMs || $idleMs > $oldestPendingAgeMs) {
                 $oldestPendingAgeMs = $idleMs;
             }
         }
@@ -433,7 +431,7 @@ final readonly class FluxxRuntimeSnapshotProvider
                 'name' => (string) ($worker['name'] ?? 'unknown'),
                 'pendingCount' => (int) ($worker['pending'] ?? 0),
                 'idleMs' => $idleMs,
-                'lastSeenAt' => $this->subtractMilliseconds($refreshedAt, $idleMs)->format(DATE_ATOM),
+                'lastSeenAt' => $this->subtractMilliseconds($refreshedAt, $idleMs)->format(\DATE_ATOM),
                 'state' => $idleMs <= self::ACTIVE_CONSUMER_IDLE_THRESHOLD_MS ? 'active' : 'idle',
             ];
         }
@@ -443,13 +441,13 @@ final readonly class FluxxRuntimeSnapshotProvider
             static fn (array $left, array $right): int => [$right['pendingCount'], $left['idleMs']] <=> [$left['pendingCount'], $right['idleMs']],
         );
 
-        $oldestMessageId = is_array($oldestMessage) ? (string) array_key_first($oldestMessage) : null;
+        $oldestMessageId = \is_array($oldestMessage) ? (string) array_key_first($oldestMessage) : null;
 
         return [
             'stream' => $config['stream'],
             'group' => $config['group'],
             'pendingCount' => isset($pendingSummary[0]) ? (int) $pendingSummary[0] : 0,
-            'oldestMessageAgeMs' => $oldestMessageId !== null ? $this->resolveRedisMessageAge($oldestMessageId, $refreshedAt) : null,
+            'oldestMessageAgeMs' => null !== $oldestMessageId ? $this->resolveRedisMessageAge($oldestMessageId, $refreshedAt) : null,
             'oldestPendingAgeMs' => $oldestPendingAgeMs,
             'workers' => $workerRows,
             'pendingById' => $pendingById,
@@ -457,19 +455,18 @@ final readonly class FluxxRuntimeSnapshotProvider
     }
 
     /**
-     * @param mixed $reply
      * @return list<array<string, mixed>>
      */
     private function normalizeRedisMapList(mixed $reply): array
     {
-        if (!is_array($reply)) {
+        if (!\is_array($reply)) {
             return [];
         }
 
         $normalized = [];
 
         foreach ($reply as $item) {
-            if (!is_array($item)) {
+            if (!\is_array($item)) {
                 continue;
             }
 
@@ -481,16 +478,17 @@ final readonly class FluxxRuntimeSnapshotProvider
 
     /**
      * @param array<int|string, mixed> $item
+     *
      * @return array<string, mixed>
      */
     private function normalizeRedisMap(array $item): array
     {
         if (array_is_list($item)) {
             $normalized = [];
-            $count = count($item);
+            $count = \count($item);
 
             for ($index = 0; $index + 1 < $count; $index += 2) {
-                if (!is_string($item[$index])) {
+                if (!\is_string($item[$index])) {
                     continue;
                 }
 
@@ -506,23 +504,23 @@ final readonly class FluxxRuntimeSnapshotProvider
     /**
      * @param array<string, mixed> $config
      */
-    private function createRedisClient(array $config): Redis
+    private function createRedisClient(array $config): \Redis
     {
-        if (!class_exists(Redis::class)) {
-            throw new RuntimeException('The Redis extension is required to monitor the fluxx transport.');
+        if (!class_exists(\Redis::class)) {
+            throw new \RuntimeException('The Redis extension is required to monitor the fluxx transport.');
         }
 
-        $redis = new Redis();
+        $redis = new \Redis();
 
         if (!$redis->connect($config['host'], $config['port'], 2.0)) {
-            throw new RuntimeException('Could not connect to Redis for runtime monitoring.');
+            throw new \RuntimeException('Could not connect to Redis for runtime monitoring.');
         }
 
-        if ($config['password'] !== null && $config['password'] !== '') {
+        if (null !== $config['password'] && '' !== $config['password']) {
             $redis->auth($config['password']);
         }
 
-        if ($config['database'] !== null) {
+        if (null !== $config['database']) {
             $redis->select($config['database']);
         }
 
@@ -536,14 +534,14 @@ final readonly class FluxxRuntimeSnapshotProvider
     {
         $parts = parse_url($dsn);
 
-        if ($parts === false || !isset($parts['host'])) {
-            throw new RuntimeException('The fluxx transport DSN is invalid.');
+        if (false === $parts || !isset($parts['host'])) {
+            throw new \RuntimeException('The fluxx transport DSN is invalid.');
         }
 
         $pathParts = array_values(array_filter(explode('/', trim((string) ($parts['path'] ?? ''), '/'))));
 
         if (($pathParts[0] ?? null) === null || ($pathParts[1] ?? null) === null) {
-            throw new RuntimeException('The fluxx transport DSN must define a stream and a consumer group.');
+            throw new \RuntimeException('The fluxx transport DSN must define a stream and a consumer group.');
         }
 
         parse_str($parts['query'] ?? '', $query);
@@ -558,11 +556,11 @@ final readonly class FluxxRuntimeSnapshotProvider
         ];
     }
 
-    private function resolveRedisMessageAge(string $messageId, DateTimeImmutable $refreshedAt): ?int
+    private function resolveRedisMessageAge(string $messageId, \DateTimeImmutable $refreshedAt): ?int
     {
         $timestamp = $this->extractRedisMessageTimestamp($messageId);
 
-        if ($timestamp === null) {
+        if (null === $timestamp) {
             return null;
         }
 
@@ -573,11 +571,11 @@ final readonly class FluxxRuntimeSnapshotProvider
     {
         $timestamp = $this->extractRedisMessageTimestamp($messageId);
 
-        if ($timestamp === null) {
+        if (null === $timestamp) {
             return null;
         }
 
-        return DateTimeImmutable::createFromFormat('U.u', sprintf('%.6F', $timestamp / 1000))?->format(DATE_ATOM);
+        return \DateTimeImmutable::createFromFormat('U.u', \sprintf('%.6F', $timestamp / 1000))?->format(\DATE_ATOM);
     }
 
     private function extractRedisMessageTimestamp(string $messageId): ?int
@@ -589,9 +587,10 @@ final readonly class FluxxRuntimeSnapshotProvider
 
     /**
      * @param list<array<string, mixed>> $redisWorkers
+     *
      * @return list<array<string, mixed>>
      */
-    private function mergeWorkerRuntimeState(array $redisWorkers, DateTimeImmutable $refreshedAt): array
+    private function mergeWorkerRuntimeState(array $redisWorkers, \DateTimeImmutable $refreshedAt): array
     {
         $workerStates = $this->runtimeWorkerStateRepository->findIndexedByTransportName($this->transportName);
         $workflowDefinitions = [];
@@ -601,7 +600,7 @@ final readonly class FluxxRuntimeSnapshotProvider
         foreach ($redisWorkers as $worker) {
             $workerState = isset($worker['name']) ? ($workerStates[$worker['name']] ?? null) : null;
 
-            if ($workerState?->status() === 'stopped') {
+            if ('stopped' === $workerState?->status()) {
                 if (isset($worker['name'])) {
                     $seenWorkerNames[(string) $worker['name']] = true;
                 }
@@ -618,7 +617,7 @@ final readonly class FluxxRuntimeSnapshotProvider
         foreach ($workerStates as $workerName => $workerState) {
             if (
                 isset($seenWorkerNames[$workerName])
-                || $workerState->status() === 'stopped'
+                || 'stopped' === $workerState->status()
                 || $this->resolveDateAgeMs($workerState->lastHeartbeatAt(), $refreshedAt) > self::ORPHAN_WORKER_HEARTBEAT_TTL_MS
             ) {
                 continue;
@@ -629,18 +628,18 @@ final readonly class FluxxRuntimeSnapshotProvider
                 'state' => $workerState->status(),
                 'pendingCount' => 0,
                 'idleMs' => $this->resolveDateAgeMs($workerState->lastHeartbeatAt(), $refreshedAt),
-                'lastSeenAt' => $workerState->lastHeartbeatAt()->format(DATE_ATOM),
+                'lastSeenAt' => $workerState->lastHeartbeatAt()->format(\DATE_ATOM),
             ], $workerState, $workflowDefinitions, $refreshedAt);
         }
 
         usort(
             $workerRows,
             static fn (array $left, array $right): int => [
-                $right['state'] === 'processing',
+                'processing' === $right['state'],
                 $right['pendingCount'],
                 $left['name'],
             ] <=> [
-                $left['state'] === 'processing',
+                'processing' === $left['state'],
                 $left['pendingCount'],
                 $right['name'],
             ],
@@ -652,30 +651,31 @@ final readonly class FluxxRuntimeSnapshotProvider
     /**
      * @param array<string, mixed> $redisWorker
      * @param array<string, mixed> $workflowDefinitions
+     *
      * @return array<string, mixed>
      */
     private function buildWorkerRow(
         array $redisWorker,
         ?RuntimeWorkerState $workerState,
         array &$workflowDefinitions,
-        DateTimeImmutable $refreshedAt,
+        \DateTimeImmutable $refreshedAt,
     ): array {
-        $workerStateAgeMs = $workerState !== null
+        $workerStateAgeMs = null !== $workerState
             ? $this->resolveDateAgeMs($workerState->lastHeartbeatAt(), $refreshedAt)
             : null;
         $state = $this->resolveWorkerDisplayState($redisWorker, $workerState, $workerStateAgeMs);
-        $isProcessing = $state === 'processing';
+        $isProcessing = 'processing' === $state;
         $workflowDefinition = null;
         $stepDefinition = null;
         $workflowCode = $isProcessing ? $workerState?->workflowCode() : null;
         $stepCode = $isProcessing ? $workerState?->stepCode() : null;
 
-        if ($workflowCode !== null && $this->registry->has($workflowCode)) {
+        if (null !== $workflowCode && $this->registry->has($workflowCode)) {
             $workflowDefinitions[$workflowCode] ??= $this->registry->get($workflowCode)->definition();
             $workflowDefinition = $workflowDefinitions[$workflowCode];
         }
 
-        if ($workflowDefinition !== null && $stepCode !== null) {
+        if (null !== $workflowDefinition && null !== $stepCode) {
             try {
                 $stepDefinition = $workflowDefinition->step($stepCode);
             } catch (\InvalidArgumentException) {
@@ -684,7 +684,7 @@ final readonly class FluxxRuntimeSnapshotProvider
         }
 
         $stepTypeCode = $stepDefinition?->type();
-        $stepType = $stepTypeCode !== null ? $this->stepTypeRegistry->get($stepTypeCode) : null;
+        $stepType = null !== $stepTypeCode ? $this->stepTypeRegistry->get($stepTypeCode) : null;
 
         return [
             'name' => (string) ($redisWorker['name'] ?? $workerState?->workerName() ?? '-'),
@@ -693,7 +693,7 @@ final readonly class FluxxRuntimeSnapshotProvider
             'idleMs' => isset($redisWorker['idleMs'])
                 ? (int) $redisWorker['idleMs']
                 : $workerStateAgeMs,
-            'lastSeenAt' => $workerState?->lastHeartbeatAt()->format(DATE_ATOM) ?? ($redisWorker['lastSeenAt'] ?? null),
+            'lastSeenAt' => $workerState?->lastHeartbeatAt()->format(\DATE_ATOM) ?? ($redisWorker['lastSeenAt'] ?? null),
             'host' => $workerState?->host(),
             'pid' => $workerState?->pid(),
             'receiverName' => $workerState?->receiverName(),
@@ -709,8 +709,8 @@ final readonly class FluxxRuntimeSnapshotProvider
             'stepTypeLabel' => $stepType?->label(),
             'stepTypeTone' => $stepType?->toneClass(),
             'stepTypeToneStyle' => $stepType?->toneStyle(),
-            'processingStartedAt' => $isProcessing ? $workerState?->startedProcessingAt()?->format(DATE_ATOM) : null,
-            'processingDurationMs' => $isProcessing && $workerState?->startedProcessingAt() !== null
+            'processingStartedAt' => $isProcessing ? $workerState?->startedProcessingAt()?->format(\DATE_ATOM) : null,
+            'processingDurationMs' => $isProcessing && null !== $workerState?->startedProcessingAt()
                 ? $this->resolveDateAgeMs($workerState->startedProcessingAt(), $refreshedAt)
                 : null,
             'stepProgress' => $isProcessing ? $this->resolveStepProgress($workerState?->runId(), $stepCode) : null,
@@ -722,13 +722,13 @@ final readonly class FluxxRuntimeSnapshotProvider
      */
     private function resolveStepProgress(?string $runId, ?string $stepCode): ?array
     {
-        if ($this->stepProgressStore === null || $runId === null || $stepCode === null) {
+        if (null === $this->stepProgressStore || null === $runId || null === $stepCode) {
             return null;
         }
 
         $progress = $this->stepProgressStore->forRun($runId)[$stepCode] ?? null;
 
-        return $progress === null ? null : [
+        return null === $progress ? null : [
             'done' => $progress->done(),
             'total' => $progress->total(),
             'label' => $progress->label(),
@@ -746,9 +746,9 @@ final readonly class FluxxRuntimeSnapshotProvider
     ): string {
         $redisState = isset($redisWorker['state']) ? (string) $redisWorker['state'] : null;
         $workerStatus = $workerState?->status();
-        $hasFreshHeartbeat = $workerStateAgeMs !== null && $workerStateAgeMs <= self::ORPHAN_WORKER_HEARTBEAT_TTL_MS;
+        $hasFreshHeartbeat = null !== $workerStateAgeMs && $workerStateAgeMs <= self::ORPHAN_WORKER_HEARTBEAT_TTL_MS;
 
-        if ($workerStatus === 'stopped') {
+        if ('stopped' === $workerStatus) {
             return 'stopped';
         }
 
@@ -756,22 +756,22 @@ final readonly class FluxxRuntimeSnapshotProvider
             return 'offline';
         }
 
-        if ($workerStatus === 'processing' && $hasFreshHeartbeat) {
+        if ('processing' === $workerStatus && $hasFreshHeartbeat) {
             return 'processing';
         }
 
         return $redisState ?? $workerStatus ?? 'idle';
     }
 
-    private function resolveDateAgeMs(DateTimeImmutable $dateTime, DateTimeImmutable $refreshedAt): int
+    private function resolveDateAgeMs(\DateTimeImmutable $dateTime, \DateTimeImmutable $refreshedAt): int
     {
         return max((int) $refreshedAt->format('Uv') - (int) $dateTime->format('Uv'), 0);
     }
 
-    private function subtractMilliseconds(DateTimeImmutable $dateTime, int $milliseconds): DateTimeImmutable
+    private function subtractMilliseconds(\DateTimeImmutable $dateTime, int $milliseconds): \DateTimeImmutable
     {
         $targetTimestamp = ((int) $dateTime->format('Uv')) - max($milliseconds, 0);
 
-        return DateTimeImmutable::createFromFormat('U.u', sprintf('%.6F', $targetTimestamp / 1000)) ?: $dateTime;
+        return \DateTimeImmutable::createFromFormat('U.u', \sprintf('%.6F', $targetTimestamp / 1000)) ?: $dateTime;
     }
 }

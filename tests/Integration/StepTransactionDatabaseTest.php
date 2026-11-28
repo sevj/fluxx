@@ -39,7 +39,6 @@ use Fluxx\Workflow\WorkflowInterface;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -59,18 +58,18 @@ final class StepTransactionDatabaseTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager($this->connection, $configuration);
 
@@ -89,7 +88,7 @@ final class StepTransactionDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function what_a_handler_wrote_is_rolled_back_when_it_fails_afterwards(): void
+    public function whatAHandlerWroteIsRolledBackWhenItFailsAfterwards(): void
     {
         $this->storeRun();
 
@@ -97,7 +96,7 @@ final class StepTransactionDatabaseTest extends TestCase
             $this->entityManager->persist(new RuntimeWorkerState('written-by-the-step', 'fluxx', 'host', 1));
             $this->entityManager->flush();
 
-            throw new RuntimeException('boom');
+            throw new \RuntimeException('boom');
         });
 
         self::assertSame(0, $this->writtenByTheStep());
@@ -105,14 +104,14 @@ final class StepTransactionDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function what_a_handler_persisted_without_flushing_is_not_written_with_its_failure(): void
+    public function whatAHandlerPersistedWithoutFlushingIsNotWrittenWithItsFailure(): void
     {
         $this->storeRun();
 
         $this->runFailingStep(function (): void {
             $this->entityManager->persist(new RuntimeWorkerState('written-by-the-step', 'fluxx', 'host', 1));
 
-            throw new RuntimeException('boom');
+            throw new \RuntimeException('boom');
         });
 
         self::assertSame(0, $this->writtenByTheStep());
@@ -120,7 +119,7 @@ final class StepTransactionDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_non_transactional_handler_keeps_what_it_flushed_but_not_what_it_left_pending(): void
+    public function aNonTransactionalHandlerKeepsWhatItFlushedButNotWhatItLeftPending(): void
     {
         $this->storeRun();
 
@@ -129,7 +128,7 @@ final class StepTransactionDatabaseTest extends TestCase
             $this->entityManager->flush();
             $this->entityManager->persist(new RuntimeWorkerState('left-pending', 'fluxx', 'host', 2));
 
-            throw new RuntimeException('boom');
+            throw new \RuntimeException('boom');
         }, transactional: false);
 
         self::assertSame(1, $this->writtenByTheStep());
@@ -138,7 +137,7 @@ final class StepTransactionDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_failure_closing_the_entity_manager_is_still_recorded(): void
+    public function aFailureClosingTheEntityManagerIsStillRecorded(): void
     {
         $this->storeRun();
 
@@ -157,7 +156,7 @@ final class StepTransactionDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function other_connections_only_see_what_a_handler_wrote_once_its_step_is_done(): void
+    public function otherConnectionsOnlySeeWhatAHandlerWroteOnceItsStepIsDone(): void
     {
         $this->requirePostgreSql();
         $this->storeRun();
@@ -176,7 +175,7 @@ final class StepTransactionDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function other_connections_see_what_a_non_transactional_handler_wrote_while_the_step_runs(): void
+    public function otherConnectionsSeeWhatANonTransactionalHandlerWroteWhileTheStepRuns(): void
     {
         $this->requirePostgreSql();
         $this->storeRun();
@@ -194,7 +193,7 @@ final class StepTransactionDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_non_transactional_step_completes_when_the_connection_is_lost_during_its_handler(): void
+    public function aNonTransactionalStepCompletesWhenTheConnectionIsLostDuringItsHandler(): void
     {
         $this->requirePostgreSql();
         $this->storeRun();
@@ -206,7 +205,7 @@ final class StepTransactionDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_transactional_step_fails_when_the_connection_is_lost_during_its_handler(): void
+    public function aTransactionalStepFailsWhenTheConnectionIsLostDuringItsHandler(): void
     {
         $this->requirePostgreSql();
         $this->storeRun();
@@ -221,7 +220,7 @@ final class StepTransactionDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_step_failure_is_recorded_when_the_connection_is_lost_during_its_handler(): void
+    public function aStepFailureIsRecordedWhenTheConnectionIsLostDuringItsHandler(): void
     {
         $this->requirePostgreSql();
         $this->storeRun();
@@ -229,7 +228,7 @@ final class StepTransactionDatabaseTest extends TestCase
         $this->runFailingStep(function (): void {
             $this->killConnection();
 
-            throw new RuntimeException('boom');
+            throw new \RuntimeException('boom');
         });
 
         self::assertSame('failed', $this->stepStatus());

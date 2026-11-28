@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Lock;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
@@ -15,8 +14,6 @@ use Fluxx\Repository\WorkflowExecutionLockStoreInterface;
 use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Settings\RuntimeSettingsManager;
 use Fluxx\Workflow\WorkflowDefinition;
-use InvalidArgumentException;
-use Throwable;
 
 final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLockManagerInterface
 {
@@ -33,24 +30,20 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
     {
         $configuration = $definition->lock();
 
-        if ($configuration === null) {
+        if (null === $configuration) {
             return null;
         }
 
         $lockKey = $this->buildLockKey($workflowRun, $configuration);
         $activeLock = $this->workflowExecutionLockRepository->findActiveByLockKey($lockKey);
 
-        if ($activeLock !== null && $activeLock->ownerRunId() !== $workflowRun->runId()) {
+        if (null !== $activeLock && $activeLock->ownerRunId() !== $workflowRun->runId()) {
             if ($this->shouldRecoverStaleLock($activeLock, $configuration)) {
                 $activeLock->release('stale_recovered');
                 // Doctrine runs inserts before updates: the key must be freed before the new lock claims it.
                 $this->entityManager->flush();
             } else {
-                throw new WorkflowExecutionLockConflict(
-                    workflowCode: $definition->code(),
-                    lockKey: $lockKey,
-                    activeRunId: $activeLock->ownerRunId(),
-                );
+                throw new WorkflowExecutionLockConflict(workflowCode: $definition->code(), lockKey: $lockKey, activeRunId: $activeLock->ownerRunId());
             }
         }
 
@@ -59,7 +52,7 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
             ownerRunId: $workflowRun->runId(),
             lockKey: $lockKey,
             scope: $configuration->scope(),
-            businessPartitionKey: $configuration->businessPartitionMetadataKey() !== null
+            businessPartitionKey: null !== $configuration->businessPartitionMetadataKey()
                 ? (string) ($workflowRun->metadata()[$configuration->businessPartitionMetadataKey()] ?? '')
                 : null,
         );
@@ -75,18 +68,18 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
     {
         $lock = $this->workflowExecutionLockRepository->findActiveByOwnerRunId($workflowRun->runId());
 
-        if ($lock === null) {
+        if (null === $lock) {
             return;
         }
 
         $lock->release($reason);
     }
 
-    public function flushFailure(WorkflowRun $workflowRun, UniqueConstraintViolationException $exception): Throwable
+    public function flushFailure(WorkflowRun $workflowRun, UniqueConstraintViolationException $exception): \Throwable
     {
         $lockKey = $workflowRun->lockKey();
 
-        if ($lockKey === null || !str_contains($exception->getMessage(), 'active_lock_key')) {
+        if (null === $lockKey || !str_contains($exception->getMessage(), 'active_lock_key')) {
             return $exception;
         }
 
@@ -103,11 +96,11 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
     ): bool {
         $ownerRun = $this->workflowRunRepository->findOneByRunId($lock->ownerRunId());
 
-        if ($ownerRun === null) {
+        if (null === $ownerRun) {
             return true;
         }
 
-        if (in_array($ownerRun->status(), [
+        if (\in_array($ownerRun->status(), [
             WorkflowRunStatus::Completed,
             WorkflowRunStatus::CompletedWithWarnings,
             WorkflowRunStatus::Cancelled,
@@ -124,7 +117,7 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
 
         return $this->abandonmentDetector->isAbandoned(
             $ownerRun,
-            new DateTimeImmutable(sprintf('-%d seconds', $staleTimeoutSeconds)),
+            new \DateTimeImmutable(\sprintf('-%d seconds', $staleTimeoutSeconds)),
         );
     }
 
@@ -149,14 +142,10 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
 
             case WorkflowExecutionLockScope::WorkflowBusinessPartition:
                 $metadataKey = $configuration->businessPartitionMetadataKey();
-                $partitionValue = $metadataKey !== null ? $workflowRun->metadata()[$metadataKey] ?? null : null;
+                $partitionValue = null !== $metadataKey ? $workflowRun->metadata()[$metadataKey] ?? null : null;
 
-                if (!is_scalar($partitionValue) || (string) $partitionValue === '') {
-                    throw new InvalidArgumentException(sprintf(
-                        'Workflow "%s" requires metadata key "%s" to build its execution lock.',
-                        $workflowRun->workflowName(),
-                        (string) $metadataKey,
-                    ));
+                if (!\is_scalar($partitionValue) || '' === (string) $partitionValue) {
+                    throw new \InvalidArgumentException(\sprintf('Workflow "%s" requires metadata key "%s" to build its execution lock.', $workflowRun->workflowName(), (string) $metadataKey));
                 }
 
                 $segments[] = (string) $partitionValue;

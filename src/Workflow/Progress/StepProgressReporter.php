@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Progress;
 
-use Closure;
-
 /**
  * Default reporter: bound to the running step by the runtime, it throttles
  * writes so that a step reporting every batch adds no noticeable load.
@@ -19,15 +17,15 @@ final class StepProgressReporter implements StepProgressReporterInterface
     private ?float $lastWriteAt = null;
     private ?string $lastLabel = null;
 
-    /** @var Closure(): float */
-    private Closure $clock;
+    /** @var \Closure(): float */
+    private \Closure $clock;
 
     /**
-     * @param (Closure(): float)|null $clock monotonic time in seconds
+     * @param (\Closure(): float)|null $clock monotonic time in seconds
      */
     public function __construct(
         private readonly StepProgressStoreInterface $store,
-        ?Closure $clock = null,
+        ?\Closure $clock = null,
     ) {
         $this->clock = $clock ?? static fn (): float => hrtime(true) / 1e9;
     }
@@ -42,7 +40,7 @@ final class StepProgressReporter implements StepProgressReporterInterface
 
     public function finish(): void
     {
-        if ($this->runId !== null && $this->stepCode !== null) {
+        if (null !== $this->runId && null !== $this->stepCode) {
             $this->store->clear($this->runId, $this->stepCode);
         }
 
@@ -52,14 +50,14 @@ final class StepProgressReporter implements StepProgressReporterInterface
 
     public function report(int $done, int $total, string $label = ''): void
     {
-        if ($this->runId === null || $this->stepCode === null) {
+        if (null === $this->runId || null === $this->stepCode) {
             return;
         }
 
         $now = ($this->clock)();
 
         if (
-            $this->lastWriteAt !== null
+            null !== $this->lastWriteAt
             && $label === $this->lastLabel
             && $now - $this->lastWriteAt < self::MIN_INTERVAL_SECONDS
         ) {

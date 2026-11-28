@@ -47,7 +47,7 @@ final class CreateUserCommand extends Command
             displayName: $input->getOption('display-name') ?: null,
         );
 
-        $io->success(sprintf('User "%s" created.', $user->email()));
+        $io->success(\sprintf('User "%s" created.', $user->email()));
 
         return Command::SUCCESS;
     }

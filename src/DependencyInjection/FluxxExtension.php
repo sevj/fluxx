@@ -8,8 +8,8 @@ use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Extension\Extension;
+use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 
 final class FluxxExtension extends Extension implements PrependExtensionInterface
@@ -23,7 +23,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                         'Fluxx' => [
                             'type' => 'attribute',
                             'is_bundle' => false,
-                            'dir' => __DIR__ . '/../../src/Entity',
+                            'dir' => __DIR__.'/../../src/Entity',
                             'prefix' => 'Fluxx\\Entity',
                             'alias' => 'Fluxx',
                         ],
@@ -35,7 +35,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         if ($container->hasExtension('twig')) {
             $container->prependExtensionConfig('twig', [
                 'paths' => [
-                    __DIR__ . '/../../templates' => 'Fluxx',
+                    __DIR__.'/../../templates' => 'Fluxx',
                 ],
             ]);
         }
@@ -44,7 +44,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->prependExtensionConfig('framework', [
                 'translator' => [
                     'paths' => [
-                        __DIR__ . '/../../translations',
+                        __DIR__.'/../../translations',
                     ],
                 ],
             ]);
@@ -100,7 +100,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         $container->registerForAutoconfiguration(RunReportSectionInterface::class)
             ->addTag('fluxx.run_report_section');
 
-        $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../../config'));
+        $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../../config'));
         $loader->load('services.yaml');
     }
 

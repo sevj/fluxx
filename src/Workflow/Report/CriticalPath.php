@@ -11,20 +11,21 @@ final class CriticalPath
 {
     /**
      * @param array<string, WorkflowStepRun> $stepRunsByCode
+     *
      * @return list<string> step codes, from the first step of the chain to the last
      */
     public static function compute(WorkflowDefinition $definition, array $stepRunsByCode): array
     {
         $finished = array_filter(
             $stepRunsByCode,
-            static fn (WorkflowStepRun $stepRun, string $code): bool => $stepRun->finishedAt() !== null && self::isDefined($definition, $code),
-            ARRAY_FILTER_USE_BOTH,
+            static fn (WorkflowStepRun $stepRun, string $code): bool => null !== $stepRun->finishedAt() && self::isDefined($definition, $code),
+            \ARRAY_FILTER_USE_BOTH,
         );
 
         $current = self::latest($definition, $finished, array_keys($finished));
         $path = [];
 
-        while ($current !== null && !in_array($current, $path, true)) {
+        while (null !== $current && !\in_array($current, $path, true)) {
             $path[] = $current;
             $current = self::latest($definition, $finished, $definition->step($current)->dependsOn());
         }
@@ -37,7 +38,7 @@ final class CriticalPath
      * defined later in the workflow.
      *
      * @param array<string, WorkflowStepRun> $finished
-     * @param list<string> $candidates
+     * @param list<string>                   $candidates
      */
     private static function latest(WorkflowDefinition $definition, array $finished, array $candidates): ?string
     {
@@ -47,7 +48,7 @@ final class CriticalPath
         foreach ($candidates as $code) {
             $stepRun = $finished[$code] ?? null;
 
-            if ($stepRun === null) {
+            if (null === $stepRun) {
                 continue;
             }
 
@@ -57,7 +58,7 @@ final class CriticalPath
                 $definition->positionOf($code),
             ];
 
-            if ($bestRank === null || $rank > $bestRank) {
+            if (null === $bestRank || $rank > $bestRank) {
                 $best = $code;
                 $bestRank = $rank;
             }

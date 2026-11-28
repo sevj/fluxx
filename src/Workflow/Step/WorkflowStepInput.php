@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Step;
 
-use Closure;
-use LogicException;
-
 final readonly class WorkflowStepInput
 {
     /**
@@ -15,7 +12,7 @@ final readonly class WorkflowStepInput
     public function __construct(
         private array $payloads = [],
         private array $declaredReads = [],
-        private ?Closure $ancestorRecordsLoader = null,
+        private ?\Closure $ancestorRecordsLoader = null,
         private ?int $iteration = null,
         private ?array $loopCursor = null,
     ) {
@@ -49,12 +46,12 @@ final readonly class WorkflowStepInput
 
     public function isEmpty(): bool
     {
-        return $this->payloads === [];
+        return [] === $this->payloads;
     }
 
     public function hasPayloadFrom(string $stepCode): bool
     {
-        return $this->payloadsFrom($stepCode) !== [];
+        return [] !== $this->payloadsFrom($stepCode);
     }
 
     /**
@@ -129,11 +126,8 @@ final readonly class WorkflowStepInput
      */
     public function recordsFromAncestor(string $stepCode): array
     {
-        if (!in_array($stepCode, $this->declaredReads, true) || $this->ancestorRecordsLoader === null) {
-            throw new LogicException(sprintf(
-                'Step "%s" must be declared in the "reads" of the current step to be read as an ancestor.',
-                $stepCode,
-            ));
+        if (!\in_array($stepCode, $this->declaredReads, true) || null === $this->ancestorRecordsLoader) {
+            throw new \LogicException(\sprintf('Step "%s" must be declared in the "reads" of the current step to be read as an ancestor.', $stepCode));
         }
 
         return ($this->ancestorRecordsLoader)($stepCode);

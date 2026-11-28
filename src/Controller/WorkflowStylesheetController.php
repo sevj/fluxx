@@ -14,7 +14,7 @@ final class WorkflowStylesheetController extends AbstractController
 {
     public function __invoke(): BinaryFileResponse
     {
-        $response = new BinaryFileResponse(__DIR__ . '/../Resources/public/styles/workflow-index.css');
+        $response = new BinaryFileResponse(__DIR__.'/../Resources/public/styles/workflow-index.css');
         $response->headers->set('Content-Type', 'text/css; charset=UTF-8');
         $response->headers->set('Cache-Control', 'public, max-age=31536000, immutable');
         $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, 'workflow-index.css');

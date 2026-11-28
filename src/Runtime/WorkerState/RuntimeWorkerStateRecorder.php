@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Runtime\WorkerState;
 
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\RuntimeWorkerState;
 use Fluxx\Repository\RuntimeWorkerStateRepository;
@@ -30,7 +29,7 @@ final readonly class RuntimeWorkerStateRecorder
     public function recordStarted(string $receiverName): void
     {
         $workerState = $this->getOrCreateWorkerState($receiverName);
-        $workerState->markIdle(new DateTimeImmutable(), $this->resolveMemoryBytes());
+        $workerState->markIdle(new \DateTimeImmutable(), $this->resolveMemoryBytes());
 
         $this->entityManager->flush();
     }
@@ -40,9 +39,9 @@ final readonly class RuntimeWorkerStateRecorder
         $workerState = $this->getOrCreateWorkerState($receiverName);
 
         if ($workerIsIdle) {
-            $workerState->markIdle(new DateTimeImmutable(), $this->resolveMemoryBytes());
+            $workerState->markIdle(new \DateTimeImmutable(), $this->resolveMemoryBytes());
         } else {
-            $workerState->touch(new DateTimeImmutable(), $this->resolveMemoryBytes());
+            $workerState->touch(new \DateTimeImmutable(), $this->resolveMemoryBytes());
         }
 
         $this->entityManager->flush();
@@ -68,7 +67,7 @@ final readonly class RuntimeWorkerStateRecorder
             workflowCode: $workflowCode,
             runId: $runId,
             stepCode: $stepCode,
-            startedAt: new DateTimeImmutable(),
+            startedAt: new \DateTimeImmutable(),
             memoryBytes: $this->resolveMemoryBytes(),
         );
 
@@ -78,7 +77,7 @@ final readonly class RuntimeWorkerStateRecorder
     public function recordMessageHandled(string $receiverName): void
     {
         $workerState = $this->getOrCreateWorkerState($receiverName);
-        $workerState->markIdle(new DateTimeImmutable(), $this->resolveMemoryBytes());
+        $workerState->markIdle(new \DateTimeImmutable(), $this->resolveMemoryBytes());
 
         $this->entityManager->flush();
     }
@@ -86,7 +85,7 @@ final readonly class RuntimeWorkerStateRecorder
     public function recordStopped(string $receiverName): void
     {
         $workerState = $this->getOrCreateWorkerState($receiverName);
-        $workerState->markStopped(new DateTimeImmutable(), $this->resolveMemoryBytes());
+        $workerState->markStopped(new \DateTimeImmutable(), $this->resolveMemoryBytes());
 
         $this->entityManager->flush();
     }
@@ -98,7 +97,7 @@ final readonly class RuntimeWorkerStateRecorder
         $pid = $this->resolvePid();
         $workerState = $this->workerStateRepository->findOneByWorkerName($workerName);
 
-        if ($workerState === null) {
+        if (null === $workerState) {
             $workerState = new RuntimeWorkerState(
                 workerName: $workerName,
                 transportName: $this->resolveTransportName($receiverName),
@@ -125,7 +124,7 @@ final readonly class RuntimeWorkerStateRecorder
         $parts = parse_url($this->fluxxTransportDsn);
         $pathParts = array_values(array_filter(explode('/', trim((string) ($parts['path'] ?? ''), '/'))));
 
-        return $pathParts[2] ?? sprintf('%s-%s', $this->resolveHost(), $this->resolvePid());
+        return $pathParts[2] ?? \sprintf('%s-%s', $this->resolveHost(), $this->resolvePid());
     }
 
     /**
@@ -134,7 +133,7 @@ final readonly class RuntimeWorkerStateRecorder
      */
     private function resolveTransportName(string $receiverName): string
     {
-        return $receiverName === '' || $this->transports->isFluxxTransport($receiverName)
+        return '' === $receiverName || $this->transports->isFluxxTransport($receiverName)
             ? $this->transports->mainName()
             : $receiverName;
     }

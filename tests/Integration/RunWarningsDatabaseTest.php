@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Integration;
 
-use Fluxx\Workflow\Check\CheckOutcome;
-use Fluxx\Workflow\Check\CheckReport;
-use Fluxx\Workflow\Check\CheckResult;
-use Fluxx\Workflow\Report\Severity;
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Tools\DsnParser;
@@ -24,6 +19,9 @@ use Fluxx\Reporting\DailyWorkflowRecapBuilder;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Ui\WorkflowRunFilters;
+use Fluxx\Workflow\Check\CheckOutcome;
+use Fluxx\Workflow\Check\CheckReport;
+use Fluxx\Workflow\Check\CheckResult;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -44,18 +42,18 @@ final class RunWarningsDatabaseTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager($this->connection, $configuration);
 
@@ -74,13 +72,13 @@ final class RunWarningsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function prune_keeps_warning_count(): void
+    public function pruneKeepsWarningCount(): void
     {
         $this->storeWarningRun('warned');
         $this->entityManager->flush();
 
         $marked = $this->runRepository()->markRunsAsPayloadsPruned(
-            new DateTimeImmutable('+1 minute'),
+            new \DateTimeImmutable('+1 minute'),
             [WorkflowRunStatus::CompletedWithWarnings->value],
         );
 
@@ -92,7 +90,7 @@ final class RunWarningsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function recap_lists_runs_with_warnings(): void
+    public function recapListsRunsWithWarnings(): void
     {
         $this->storeWarningRun('warned');
         $clean = new WorkflowRun(runId: 'clean', workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
@@ -101,7 +99,7 @@ final class RunWarningsDatabaseTest extends TestCase
         $this->entityManager->persist($clean);
         $this->entityManager->flush();
 
-        $recap = $this->recapBuilder()->build(new DateTimeImmutable('-1 hour'), new DateTimeImmutable('+1 hour'));
+        $recap = $this->recapBuilder()->build(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour'));
 
         self::assertSame(1, $recap->statusCounts()[WorkflowRunStatus::CompletedWithWarnings->value] ?? null);
         self::assertSame([], $recap->erroredRuns());
@@ -116,20 +114,20 @@ final class RunWarningsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function recap_still_lists_a_pruned_run_with_warnings(): void
+    public function recapStillListsAPrunedRunWithWarnings(): void
     {
         $this->storeWarningRun('warned');
         $this->entityManager->flush();
-        $this->runRepository()->markRunsAsPayloadsPruned(new DateTimeImmutable('+1 minute'), [WorkflowRunStatus::CompletedWithWarnings->value]);
+        $this->runRepository()->markRunsAsPayloadsPruned(new \DateTimeImmutable('+1 minute'), [WorkflowRunStatus::CompletedWithWarnings->value]);
         $this->entityManager->clear();
 
-        $recap = $this->recapBuilder()->build(new DateTimeImmutable('-1 hour'), new DateTimeImmutable('+1 hour'));
+        $recap = $this->recapBuilder()->build(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour'));
 
         self::assertSame(['warned'], array_column($recap->warningRuns(), 'runId'));
     }
 
     #[Test]
-    public function the_warning_filter_keeps_a_pruned_run_with_warnings(): void
+    public function theWarningFilterKeepsAPrunedRunWithWarnings(): void
     {
         $this->storeWarningRun('warned');
         $this->storeWarningRun('pruned');
@@ -147,7 +145,7 @@ final class RunWarningsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_run_completed_with_warnings_stays_listed_after_prune_without_explicit_count(): void
+    public function aRunCompletedWithWarningsStaysListedAfterPruneWithoutExplicitCount(): void
     {
         $run = new WorkflowRun(runId: 'resumed', workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'relaunch');
         $run->markRunning();
@@ -155,7 +153,7 @@ final class RunWarningsDatabaseTest extends TestCase
         $this->entityManager->persist($run);
         $this->entityManager->flush();
 
-        $this->runRepository()->markRunsAsPayloadsPruned(new DateTimeImmutable('+1 minute'), [WorkflowRunStatus::CompletedWithWarnings->value]);
+        $this->runRepository()->markRunsAsPayloadsPruned(new \DateTimeImmutable('+1 minute'), [WorkflowRunStatus::CompletedWithWarnings->value]);
         $this->entityManager->clear();
 
         $runs = $this->runRepository()->findPaginatedByFilters(new WorkflowRunFilters(status: WorkflowRunStatus::CompletedWithWarnings->value), 10, 0);
@@ -166,7 +164,7 @@ final class RunWarningsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function recap_lists_the_deviations_of_a_failed_check_and_flags_an_unreadable_report(): void
+    public function recapListsTheDeviationsOfAFailedCheckAndFlagsAnUnreadableReport(): void
     {
         $run = new WorkflowRun(runId: 'failed', workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
         $run->markRunning();
@@ -191,7 +189,7 @@ final class RunWarningsDatabaseTest extends TestCase
         $this->entityManager->persist($corrupted);
         $this->entityManager->flush();
 
-        $steps = $this->recapBuilder()->build(new DateTimeImmutable('-1 hour'), new DateTimeImmutable('+1 hour'))->erroredRuns()[0]['steps'];
+        $steps = $this->recapBuilder()->build(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour'))->erroredRuns()[0]['steps'];
 
         self::assertSame(
             [

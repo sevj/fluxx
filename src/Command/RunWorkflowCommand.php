@@ -14,15 +14,6 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use function in_array;
-use function is_numeric;
-use function is_array;
-use function is_string;
-use function json_decode;
-use function json_encode;
-use function preg_match;
-use function sprintf;
-use const JSON_THROW_ON_ERROR;
 
 #[AsCommand(name: 'fluxx:workflow:run', description: 'Dispatch a workflow run asynchronously or synchronously.')]
 final class RunWorkflowCommand extends Command
@@ -58,14 +49,14 @@ final class RunWorkflowCommand extends Command
         $sync = (bool) $input->getOption('sync');
         $parameters = $this->parseParameters($input->getOption('parameter'));
 
-        if ($parameters === null) {
+        if (null === $parameters) {
             $io->error('Each --parameter option must use the format key=value.');
 
             return Command::INVALID;
         }
 
-        $metadata = $parameters === [] ? [] : ['parameters' => $parameters];
-        $batchIdArgument = is_string($batchId) && $batchId !== '' ? $batchId : null;
+        $metadata = [] === $parameters ? [] : ['parameters' => $parameters];
+        $batchIdArgument = \is_string($batchId) && '' !== $batchId ? $batchId : null;
 
         try {
             if ($sync) {
@@ -77,10 +68,10 @@ final class RunWorkflowCommand extends Command
                     output: $output,
                 );
 
-                $io->success(sprintf('Workflow "%s" completed synchronously. Run ID: %s (%d record(s))', $workflowCode, $result->runId(), count($result->records())));
+                $io->success(\sprintf('Workflow "%s" completed synchronously. Run ID: %s (%d record(s))', $workflowCode, $result->runId(), \count($result->records())));
 
-                if ($result->records() !== []) {
-                    $io->write(json_encode($result->records(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+                if ([] !== $result->records()) {
+                    $io->write(json_encode($result->records(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE));
                 }
 
                 return Command::SUCCESS;
@@ -93,7 +84,7 @@ final class RunWorkflowCommand extends Command
                 metadata: $metadata,
             );
         } catch (WorkflowExecutionLockConflict $exception) {
-            $io->error(sprintf(
+            $io->error(\sprintf(
                 'Workflow "%s" is locked by run "%s" for key "%s".',
                 $exception->workflowCode(),
                 $exception->activeRunId(),
@@ -103,7 +94,7 @@ final class RunWorkflowCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success(sprintf('Workflow "%s" dispatched. Run ID: %s', $workflowCode, $runId));
+        $io->success(\sprintf('Workflow "%s" dispatched. Run ID: %s', $workflowCode, $runId));
 
         return Command::SUCCESS;
     }
@@ -118,7 +109,7 @@ final class RunWorkflowCommand extends Command
         $parameters = [];
 
         foreach ($rawParameters as $rawParameter) {
-            if (!is_string($rawParameter) || !preg_match('/^(?<key>[^=]+)=(?<value>.*)$/', $rawParameter, $matches)) {
+            if (!\is_string($rawParameter) || !preg_match('/^(?<key>[^=]+)=(?<value>.*)$/', $rawParameter, $matches)) {
                 return null;
             }
 
@@ -130,15 +121,15 @@ final class RunWorkflowCommand extends Command
 
     private function normalizeParameterValue(string $value): mixed
     {
-        if (in_array($value, ['true', 'false'], true)) {
-            return $value === 'true';
+        if (\in_array($value, ['true', 'false'], true)) {
+            return 'true' === $value;
         }
 
-        if ($value === 'null') {
+        if ('null' === $value) {
             return null;
         }
 
-        if (preg_match('/^-?\d+$/', $value) === 1) {
+        if (1 === preg_match('/^-?\d+$/', $value)) {
             return (int) $value;
         }
 
@@ -146,11 +137,11 @@ final class RunWorkflowCommand extends Command
             return (float) $value;
         }
 
-        if ($value !== '' && in_array($value[0], ['{', '['], true)) {
+        if ('' !== $value && \in_array($value[0], ['{', '['], true)) {
             try {
-                $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+                $decoded = json_decode($value, true, 512, \JSON_THROW_ON_ERROR);
 
-                if (is_array($decoded)) {
+                if (\is_array($decoded)) {
                     return $decoded;
                 }
             } catch (\JsonException) {

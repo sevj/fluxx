@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class RunDetailView
 {
     /**
      * @param list<WorkflowExecutionStepOverview> $steps
-     * @param array<string, mixed> $parameters
-     * @param list<RunRelaunchView> $relaunches
+     * @param array<string, mixed>                $parameters
+     * @param list<RunRelaunchView>               $relaunches
      */
     public function __construct(
         private string $workflowCode,
@@ -28,16 +26,16 @@ final readonly class RunDetailView
         private ?string $originalRunId,
         private ?string $restartStepCode,
         private ?string $batchId,
-        private DateTimeImmutable $createdAt,
-        private ?DateTimeImmutable $startedAt,
-        private ?DateTimeImmutable $finishedAt,
+        private \DateTimeImmutable $createdAt,
+        private ?\DateTimeImmutable $startedAt,
+        private ?\DateTimeImmutable $finishedAt,
         private ?string $errorMessage,
         private ?string $errorCategory,
         private ?string $errorCode,
         private ?string $errorClass,
         /** @var array<string, mixed>|null */
         private ?array $errorContext,
-        private ?DateTimeImmutable $errorOccurredAt,
+        private ?\DateTimeImmutable $errorOccurredAt,
         private ?string $relaunchReason,
         private ?string $relaunchOperator,
         private ?string $relaunchTrigger,
@@ -131,17 +129,17 @@ final readonly class RunDetailView
         return $this->batchId;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function startedAt(): ?DateTimeImmutable
+    public function startedAt(): ?\DateTimeImmutable
     {
         return $this->startedAt;
     }
 
-    public function finishedAt(): ?DateTimeImmutable
+    public function finishedAt(): ?\DateTimeImmutable
     {
         return $this->finishedAt;
     }
@@ -174,7 +172,7 @@ final readonly class RunDetailView
         return $this->errorContext;
     }
 
-    public function errorOccurredAt(): ?DateTimeImmutable
+    public function errorOccurredAt(): ?\DateTimeImmutable
     {
         return $this->errorOccurredAt;
     }
@@ -254,11 +252,11 @@ final readonly class RunDetailView
 
     public function parametersJson(): ?string
     {
-        if ($this->parameters === []) {
+        if ([] === $this->parameters) {
             return null;
         }
 
-        return json_encode($this->parameters, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null;
+        return json_encode($this->parameters, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) ?: null;
     }
 
     /**

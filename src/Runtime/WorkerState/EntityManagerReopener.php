@@ -21,7 +21,7 @@ final readonly class EntityManagerReopener
 
     public function reopenClosedManagers(): void
     {
-        if ($this->managerRegistry === null) {
+        if (null === $this->managerRegistry) {
             return;
         }
 

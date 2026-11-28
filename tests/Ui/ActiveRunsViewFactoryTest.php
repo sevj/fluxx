@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
@@ -24,10 +23,10 @@ final class ActiveRunsViewFactoryTest extends TestCase
     private const NOW = '2026-10-15 09:00:00';
 
     #[Test]
-    public function it_reports_progress_and_current_steps_of_a_live_run(): void
+    public function itReportsProgressAndCurrentStepsOfALiveRun(): void
     {
-        $start = new DateTimeImmutable(self::NOW.' - 2 minutes');
-        $now = new DateTimeImmutable(self::NOW);
+        $start = new \DateTimeImmutable(self::NOW.' - 2 minutes');
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun(startedAt: $start);
         $read = $this->createStepRun($run, 'read', 0);
         $read->markRunning($start);
@@ -40,7 +39,7 @@ final class ActiveRunsViewFactoryTest extends TestCase
         self::assertSame(1, $row->completedSteps());
         self::assertSame(3, $row->totalSteps());
         self::assertEqualsWithDelta(33.3, $row->progressPercent(), 0.1);
-        self::assertSame(1, count($row->currentSteps()));
+        self::assertSame(1, \count($row->currentSteps()));
         self::assertSame('Write', $row->currentSteps()[0]->name());
         self::assertSame('running', $row->currentSteps()[0]->status());
         self::assertNotNull($row->currentSteps()[0]->elapsedLabel());
@@ -49,9 +48,9 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_attaches_live_progress_to_the_matching_running_step(): void
+    public function itAttachesLiveProgressToTheMatchingRunningStep(): void
     {
-        $start = new DateTimeImmutable(self::NOW.' - 2 minutes');
+        $start = new \DateTimeImmutable(self::NOW.' - 2 minutes');
         $run = $this->createRun(startedAt: $start);
         $write = $this->createStepRun($run, 'write', 1);
         $write->markRunning($start);
@@ -62,7 +61,7 @@ final class ActiveRunsViewFactoryTest extends TestCase
             workerNames: [],
             hasLiveWorker: true,
             staleSeconds: 1800,
-            now: new DateTimeImmutable(self::NOW),
+            now: new \DateTimeImmutable(self::NOW),
             stepProgress: ['write' => new StepProgress(12, 48, 'contacts'), 'other' => new StepProgress(1, 2)],
         );
 
@@ -71,10 +70,10 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_counts_failed_steps_without_marking_them_as_running(): void
+    public function itCountsFailedStepsWithoutMarkingThemAsRunning(): void
     {
-        $start = new DateTimeImmutable(self::NOW.' - 5 minutes');
-        $now = new DateTimeImmutable(self::NOW);
+        $start = new \DateTimeImmutable(self::NOW.' - 5 minutes');
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun(startedAt: $start);
         $read = $this->createStepRun($run, 'read', 0);
         $read->markRunning($start);
@@ -86,15 +85,15 @@ final class ActiveRunsViewFactoryTest extends TestCase
         $row = $this->factory()->row(run: $run, stepRuns: [$read, $write], workerNames: [], hasLiveWorker: false, staleSeconds: 1800, now: $now);
 
         self::assertSame(1, $row->failedSteps());
-        self::assertSame(0, count($row->currentSteps()));
+        self::assertSame(0, \count($row->currentSteps()));
         self::assertSame(3, $row->totalSteps());
         self::assertEqualsWithDelta(33.3, $row->progressPercent(), 0.1);
     }
 
     #[Test]
-    public function it_falls_back_to_recorded_step_count_when_workflow_is_unknown(): void
+    public function itFallsBackToRecordedStepCountWhenWorkflowIsUnknown(): void
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun('unknown_workflow');
         $read = $this->createStepRun($run, 'read', 0);
         $read->markCompleted(processedCount: 1, successCount: 1, errorCount: 0, durationMs: 100);
@@ -106,9 +105,9 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_keeps_activity_within_the_fifteen_minute_window(): void
+    public function itKeepsActivityWithinTheFifteenMinuteWindow(): void
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun();
         $read = $this->createStepRun($run, 'read', 0);
         $read->markRunning($now->modify('-18 minutes'));
@@ -130,9 +129,9 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_maps_statuses_to_activity_kinds_and_exposes_errors(): void
+    public function itMapsStatusesToActivityKindsAndExposesErrors(): void
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun();
         $failed = $this->createStepRun($run, 'write', 0);
         $failed->markRunning($now->modify('-2 minutes'));
@@ -146,9 +145,9 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_maps_scheduled_retries_to_the_retrying_kind(): void
+    public function itMapsScheduledRetriesToTheRetryingKind(): void
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun();
         $write = $this->createStepRun($run, 'write', 0);
         $write->markRunning($now->modify('-3 minutes'));
@@ -165,9 +164,9 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_flags_stale_runs_without_live_worker_as_orphaned(): void
+    public function itFlagsStaleRunsWithoutLiveWorkerAsOrphaned(): void
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun(startedAt: $now->modify('-45 minutes'));
         $read = $this->createStepRun($run, 'read', 0);
         $read->markRunning($now->modify('-45 minutes'));
@@ -179,9 +178,9 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_does_not_flag_runs_with_recent_activity_or_live_worker(): void
+    public function itDoesNotFlagRunsWithRecentActivityOrLiveWorker(): void
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun(startedAt: $now->modify('-45 minutes'));
         $read = $this->createStepRun($run, 'read', 0);
         $read->markRunning($now->modify('-45 minutes'));
@@ -195,9 +194,9 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_flags_synchronous_runs_stalled_within_the_window_too(): void
+    public function itFlagsSynchronousRunsStalledWithinTheWindowToo(): void
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun(startedAt: $now->modify('-2 hours'));
         $run->markSynchronous();
 
@@ -207,9 +206,9 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_exposes_the_executed_lock_key_of_the_run(): void
+    public function itExposesTheExecutedLockKeyOfTheRun(): void
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun(startedAt: $now->modify('-2 minutes'));
         $run->attachExecutionLock('contacts:CSV:Hubspot', WorkflowExecutionLockScope::WorkflowSourceTarget);
 
@@ -219,9 +218,9 @@ final class ActiveRunsViewFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_leaves_the_lock_key_null_when_the_run_holds_no_lock(): void
+    public function itLeavesTheLockKeyNullWhenTheRunHoldsNoLock(): void
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = $this->createRun(startedAt: $now->modify('-2 minutes'));
 
         $row = $this->factory()->row(run: $run, stepRuns: [], workerNames: [], hasLiveWorker: true, staleSeconds: 1800, now: $now);
@@ -252,7 +251,7 @@ final class ActiveRunsViewFactoryTest extends TestCase
         );
     }
 
-    private function createRun(string $workflowName = 'contacts', ?DateTimeImmutable $startedAt = null): WorkflowRun
+    private function createRun(string $workflowName = 'contacts', ?\DateTimeImmutable $startedAt = null): WorkflowRun
     {
         $run = new WorkflowRun(
             runId: 'run-'.uniqid('', true),
@@ -261,7 +260,7 @@ final class ActiveRunsViewFactoryTest extends TestCase
             targetSystem: 'Hubspot',
             trigger: 'manual',
         );
-        $run->markRunning($startedAt ?? new DateTimeImmutable());
+        $run->markRunning($startedAt ?? new \DateTimeImmutable());
 
         return $run;
     }

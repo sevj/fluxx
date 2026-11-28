@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fluxx\Controller;
 
 use Fluxx\Ui\StepRunDetails;
-use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,11 +27,8 @@ final class WorkflowStepRunDetailController extends AbstractController
 
         try {
             $stepRun = $this->stepRunDetails->forWorkflowRunAndStepCode($workflowCode, $runId, $stepCode, $iteration > 0 ? $iteration : null);
-        } catch (InvalidArgumentException $exception) {
-            throw $this->createNotFoundException(
-                sprintf('Step run "%s/%s/%s" was not found.', $workflowCode, $runId, $stepCode),
-                $exception,
-            );
+        } catch (\InvalidArgumentException $exception) {
+            throw $this->createNotFoundException(\sprintf('Step run "%s/%s/%s" was not found.', $workflowCode, $runId, $stepCode), $exception);
         }
 
         return $this->render('@Fluxx/workflow/step_run_show.html.twig', [

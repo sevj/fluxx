@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class RunTimelineStepView
 {
     public function __construct(
@@ -15,8 +13,8 @@ final readonly class RunTimelineStepView
         private string $typeTone,
         private ?string $typeToneStyle,
         private int $position,
-        private ?DateTimeImmutable $startedAt,
-        private ?DateTimeImmutable $finishedAt,
+        private ?\DateTimeImmutable $startedAt,
+        private ?\DateTimeImmutable $finishedAt,
         private ?int $durationMs,
         private ?float $leftPercent,
         private ?float $widthPercent,
@@ -72,12 +70,12 @@ final readonly class RunTimelineStepView
         return $this->position;
     }
 
-    public function startedAt(): ?DateTimeImmutable
+    public function startedAt(): ?\DateTimeImmutable
     {
         return $this->startedAt;
     }
 
-    public function finishedAt(): ?DateTimeImmutable
+    public function finishedAt(): ?\DateTimeImmutable
     {
         return $this->finishedAt;
     }
@@ -104,6 +102,6 @@ final readonly class RunTimelineStepView
 
     public function isPending(): bool
     {
-        return $this->leftPercent === null;
+        return null === $this->leftPercent;
     }
 }

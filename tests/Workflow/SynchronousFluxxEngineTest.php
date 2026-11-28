@@ -19,12 +19,12 @@ use Fluxx\Workflow\Context\WorkflowContextFactory;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface;
+use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Runtime\FluxxRuntime;
 use Fluxx\Workflow\Runtime\WorkflowCancellationSynchronizer;
 use Fluxx\Workflow\Runtime\WorkflowIdempotenceResolver;
 use Fluxx\Workflow\Runtime\WorkflowRetryScheduler;
 use Fluxx\Workflow\Runtime\WorkflowRunCompletionDecider;
-use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepInput;
 use Fluxx\Workflow\SynchronizationRegistry;
@@ -36,9 +36,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Component\Console\Output\BufferedOutput;
-use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -81,13 +79,13 @@ final class SynchronousFluxxEngineTest extends TestCase
         });
 
         $txActive = false;
-        $this->entityManager->method('beginTransaction')->willReturnCallback(function () use (&$txActive): void {
+        $this->entityManager->method('beginTransaction')->willReturnCallback(static function () use (&$txActive): void {
             $txActive = true;
         });
-        $this->entityManager->method('commit')->willReturnCallback(function () use (&$txActive): void {
+        $this->entityManager->method('commit')->willReturnCallback(static function () use (&$txActive): void {
             $txActive = false;
         });
-        $this->entityManager->method('rollback')->willReturnCallback(function () use (&$txActive): void {
+        $this->entityManager->method('rollback')->willReturnCallback(static function () use (&$txActive): void {
             $txActive = false;
         });
 
@@ -102,7 +100,7 @@ final class SynchronousFluxxEngineTest extends TestCase
     }
 
     #[Test]
-    public function it_runs_a_single_step_workflow_synchronously_and_returns_leaf_records(): void
+    public function itRunsASingleStepWorkflowSynchronouslyAndReturnsLeafRecords(): void
     {
         $records = [['id' => 1, 'siret' => '21750001600015']];
         $handler = new StubStepHandler(new WorkflowStepResult(records: $records, processedCount: 1, successCount: 1));
@@ -115,7 +113,7 @@ final class SynchronousFluxxEngineTest extends TestCase
     }
 
     #[Test]
-    public function it_runs_a_multi_step_workflow_and_returns_only_leaf_records(): void
+    public function itRunsAMultiStepWorkflowAndReturnsOnlyLeafRecords(): void
     {
         $fetchRecords = [['id' => 1]];
         $writeRecords = [['id' => 1, 'enriched' => true]];
@@ -140,7 +138,7 @@ final class SynchronousFluxxEngineTest extends TestCase
     }
 
     #[Test]
-    public function run_returns_only_run_id(): void
+    public function runReturnsOnlyRunId(): void
     {
         $handler = new StubStepHandler(new WorkflowStepResult(records: [['id' => 1]], processedCount: 1, successCount: 1));
         $engine = $this->buildEngine($this->registry($handler));
@@ -151,7 +149,7 @@ final class SynchronousFluxxEngineTest extends TestCase
     }
 
     #[Test]
-    public function it_returns_associative_record_from_leaf(): void
+    public function itReturnsAssociativeRecordFromLeaf(): void
     {
         $record = ['item' => ['siret' => '21750001600015'], 'hubspotId' => '2001'];
         $handler = new StubStepHandler(new WorkflowStepResult(records: $record, processedCount: 1, successCount: 1));
@@ -163,20 +161,20 @@ final class SynchronousFluxxEngineTest extends TestCase
     }
 
     #[Test]
-    public function it_marks_run_failed_releases_lock_and_rethrows_on_step_failure(): void
+    public function itMarksRunFailedReleasesLockAndRethrowsOnStepFailure(): void
     {
-        $handler = new FailingStepHandler(new RuntimeException('boom'));
+        $handler = new FailingStepHandler(new \RuntimeException('boom'));
         $engine = $this->buildEngine($this->registry($handler));
 
         $this->workflowExecutionLockManager->expects(self::once())->method('acquire');
         $this->workflowExecutionLockManager->expects(self::once())
             ->method('releaseForRun')
             ->with(
-                self::callback(static fn (WorkflowRun $run): bool => $run->status() === WorkflowRunStatus::Failed),
+                self::callback(static fn (WorkflowRun $run): bool => WorkflowRunStatus::Failed === $run->status()),
                 'failed',
             );
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('boom');
 
         try {
@@ -190,7 +188,7 @@ final class SynchronousFluxxEngineTest extends TestCase
     }
 
     #[Test]
-    public function it_writes_per_step_progress_to_the_supplied_output(): void
+    public function itWritesPerStepProgressToTheSuppliedOutput(): void
     {
         $records = [['id' => 1, 'siret' => '21750001600015']];
         $handler = new StubStepHandler(new WorkflowStepResult(records: $records, processedCount: 1, successCount: 1));
@@ -207,16 +205,16 @@ final class SynchronousFluxxEngineTest extends TestCase
     }
 
     #[Test]
-    public function it_writes_failed_label_on_step_error_when_output_is_supplied(): void
+    public function itWritesFailedLabelOnStepErrorWhenOutputIsSupplied(): void
     {
-        $handler = new FailingStepHandler(new RuntimeException('boom'));
+        $handler = new FailingStepHandler(new \RuntimeException('boom'));
         $engine = $this->buildEngine($this->registry($handler));
 
         $output = new BufferedOutput();
 
         try {
             $engine->runWithResult('fixture', output: $output);
-        } catch (RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertSame('boom', $exception->getMessage());
         }
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Ui\WorkflowRunFilters;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -12,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowRunFiltersTest extends TestCase
 {
     #[Test]
-    public function it_detects_active_filters_and_can_force_error_presence(): void
+    public function itDetectsActiveFiltersAndCanForceErrorPresence(): void
     {
         $filters = new WorkflowRunFilters(
             searchQuery: 'contacts',
@@ -21,8 +20,8 @@ final class WorkflowRunFiltersTest extends TestCase
             sourceSystem: 'CSV',
             targetSystem: 'Hubspot',
             errorPresence: 'without',
-            dateFrom: new DateTimeImmutable('2026-06-01 00:00:00'),
-            dateTo: new DateTimeImmutable('2026-06-30 23:59:59'),
+            dateFrom: new \DateTimeImmutable('2026-06-01 00:00:00'),
+            dateTo: new \DateTimeImmutable('2026-06-30 23:59:59'),
         );
 
         self::assertTrue($filters->hasActiveFilters());

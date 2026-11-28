@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Operations;
 
-use DateTimeImmutable;
-
 final readonly class WorkflowRunListItem
 {
     public function __construct(
@@ -15,7 +13,7 @@ final readonly class WorkflowRunListItem
         private string $status,
         private string $sourceSystem,
         private string $targetSystem,
-        private DateTimeImmutable $createdAt,
+        private \DateTimeImmutable $createdAt,
         private ?string $errorMessage,
     ) {
     }
@@ -50,7 +48,7 @@ final readonly class WorkflowRunListItem
         return $this->targetSystem;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }

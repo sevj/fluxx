@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Fluxx\Settings;
 
 use Fluxx\Repository\FluxxSettingLookupInterface;
-use InvalidArgumentException;
-
-use function is_int;
 
 final readonly class RuntimeSettingsManager
 {
@@ -50,7 +47,7 @@ final readonly class RuntimeSettingsManager
         ];
 
         if ($value['health_critical_threshold_seconds'] <= $value['health_warning_threshold_seconds']) {
-            throw new InvalidArgumentException('The critical threshold must be greater than the warning threshold.');
+            throw new \InvalidArgumentException('The critical threshold must be greater than the warning threshold.');
         }
 
         $this->settingRepository->saveValue(self::KEY, $value);
@@ -65,7 +62,7 @@ final readonly class RuntimeSettingsManager
     {
         $raw = $value[$key] ?? null;
 
-        if (!is_int($raw) || $raw < $min) {
+        if (!\is_int($raw) || $raw < $min) {
             return $default;
         }
 
@@ -79,18 +76,18 @@ final readonly class RuntimeSettingsManager
     {
         $raw = $data[$key] ?? null;
 
-        if ($raw === null || $raw === '') {
+        if (null === $raw || '' === $raw) {
             return $default;
         }
 
         $int = (int) $raw;
 
         if ($int < $min) {
-            throw new InvalidArgumentException(sprintf('Value for "%s" must be at least %d.', $key, $min));
+            throw new \InvalidArgumentException(\sprintf('Value for "%s" must be at least %d.', $key, $min));
         }
 
         if ($int > $max) {
-            throw new InvalidArgumentException(sprintf('Value for "%s" must not exceed %d.', $key, $max));
+            throw new \InvalidArgumentException(\sprintf('Value for "%s" must not exceed %d.', $key, $max));
         }
 
         return $int;

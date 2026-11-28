@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\FluxxSettingRepository;
 
@@ -26,7 +25,7 @@ class FluxxSetting
     private array $value;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $updatedAt;
+    private \DateTimeImmutable $updatedAt;
 
     /**
      * @param array<string, mixed> $value
@@ -35,7 +34,7 @@ class FluxxSetting
     {
         $this->key = $key;
         $this->value = $value;
-        $this->updatedAt = new DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable();
     }
 
     public function id(): ?int
@@ -62,10 +61,10 @@ class FluxxSetting
     public function replaceValue(array $value): void
     {
         $this->value = $value;
-        $this->updatedAt = new DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable();
     }
 
-    public function updatedAt(): DateTimeImmutable
+    public function updatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
     }

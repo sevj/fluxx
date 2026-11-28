@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class WorkflowDetailView
 {
     /**
      * @param list<WorkflowStepDefinitionView> $steps
-     * @param list<WorkflowStepRowView> $stepRows
-     * @param list<WorkflowGraphEdgeView> $graphEdges
+     * @param list<WorkflowStepRowView>        $stepRows
+     * @param list<WorkflowGraphEdgeView>      $graphEdges
      */
     public function __construct(
         private string $code,
@@ -22,8 +20,8 @@ final readonly class WorkflowDetailView
         private int $graphRowCount,
         private int $executionCount,
         private int $errorCount,
-        private ?DateTimeImmutable $lastExecutionAt,
-        private ?DateTimeImmutable $lastErrorAt,
+        private ?\DateTimeImmutable $lastExecutionAt,
+        private ?\DateTimeImmutable $lastErrorAt,
         private array $steps,
         private array $stepRows,
         private array $graphEdges,
@@ -79,7 +77,7 @@ final readonly class WorkflowDetailView
 
     public function graphViewBox(): string
     {
-        return sprintf('0 0 %d %d', $this->graphColumnCount * 220, $this->graphRowCount * 120);
+        return \sprintf('0 0 %d %d', $this->graphColumnCount * 220, $this->graphRowCount * 120);
     }
 
     public function executionCount(): int
@@ -92,12 +90,12 @@ final readonly class WorkflowDetailView
         return $this->errorCount;
     }
 
-    public function lastExecutionAt(): ?DateTimeImmutable
+    public function lastExecutionAt(): ?\DateTimeImmutable
     {
         return $this->lastExecutionAt;
     }
 
-    public function lastErrorAt(): ?DateTimeImmutable
+    public function lastErrorAt(): ?\DateTimeImmutable
     {
         return $this->lastErrorAt;
     }

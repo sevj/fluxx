@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class RunRelaunchView
 {
     public function __construct(
         private string $runId,
         private string $status,
-        private DateTimeImmutable $createdAt,
+        private \DateTimeImmutable $createdAt,
     ) {
     }
 
@@ -25,7 +23,7 @@ final readonly class RunRelaunchView
         return $this->status;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }

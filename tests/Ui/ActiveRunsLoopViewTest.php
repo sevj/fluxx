@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowLoopRun;
 use Fluxx\Entity\WorkflowRun;
@@ -34,7 +33,7 @@ final class ActiveRunsLoopViewTest extends TestCase
     private const NOW = '2026-11-28 14:31:42';
 
     #[Test]
-    public function a_pipelined_loop_shows_its_position_and_the_batches_each_inner_step_works_on(): void
+    public function aPipelinedLoopShowsItsPositionAndTheBatchesEachInnerStepWorksOn(): void
     {
         $row = self::contactsRow();
         $step = $row->currentSteps()[0];
@@ -56,7 +55,7 @@ final class ActiveRunsLoopViewTest extends TestCase
     }
 
     #[Test]
-    public function a_waiting_polling_step_shows_its_attempts_and_next_attempt(): void
+    public function aWaitingPollingStepShowsItsAttemptsAndNextAttempt(): void
     {
         $step = self::invoicesRow()->currentSteps()[0];
 
@@ -67,7 +66,7 @@ final class ActiveRunsLoopViewTest extends TestCase
     }
 
     #[Test]
-    public function the_board_shows_loops_and_waits_in_plain_words(): void
+    public function theBoardShowsLoopsAndWaitsInPlainWords(): void
     {
         $html = self::render('fr');
 
@@ -84,9 +83,9 @@ final class ActiveRunsLoopViewTest extends TestCase
      */
     public static function preview(string $locale = 'fr'): string
     {
-        $css = (string) file_get_contents(__DIR__ . '/../../src/Resources/public/styles/workflow-index.css');
+        $css = (string) file_get_contents(__DIR__.'/../../src/Resources/public/styles/workflow-index.css');
 
-        return sprintf(
+        return \sprintf(
             '<!doctype html><html lang="%s" data-theme="dark"><head><meta charset="utf-8"><style>%s body{padding:24px}</style></head><body><main class="page">%s</main></body></html>',
             $locale,
             $css,
@@ -97,10 +96,10 @@ final class ActiveRunsLoopViewTest extends TestCase
     private static function render(string $locale): string
     {
         $loader = new FilesystemLoader();
-        $loader->addPath(__DIR__ . '/../../templates', 'Fluxx');
+        $loader->addPath(__DIR__.'/../../templates', 'Fluxx');
         $translator = new Translator($locale);
         $translator->addLoader('yaml', new YamlFileLoader());
-        $translator->addResource('yaml', __DIR__ . '/../../translations/fluxx.' . $locale . '.yaml', $locale, 'fluxx');
+        $translator->addResource('yaml', __DIR__.'/../../translations/fluxx.'.$locale.'.yaml', $locale, 'fluxx');
         $twig = new Environment($loader, ['autoescape' => 'html']);
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
@@ -109,7 +108,7 @@ final class ActiveRunsLoopViewTest extends TestCase
         $rows = [self::contactsRow(), self::invoicesRow()];
 
         return $twig->render('@Fluxx/runs/_active_runs_content.html.twig', ['activeBoard' => new ActiveRunBoardPage(
-            refreshedAt: new DateTimeImmutable(self::NOW),
+            refreshedAt: new \DateTimeImmutable(self::NOW),
             rows: $rows,
             activities: [],
             activeRunCount: 2,
@@ -120,7 +119,7 @@ final class ActiveRunsLoopViewTest extends TestCase
 
     private static function contactsRow(): ActiveRunRowView
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = new WorkflowRun('7af0d8c3', 'contacts', 'API', 'Hubspot', 'schedule');
         $run->markRunning($now->modify('-6 minutes'));
         $stepRuns = [self::done($run, 'open', WorkflowStepType::Read, 1)];
@@ -158,14 +157,14 @@ final class ActiveRunsLoopViewTest extends TestCase
 
     private static function invoicesRow(): ActiveRunRowView
     {
-        $now = new DateTimeImmutable(self::NOW);
+        $now = new \DateTimeImmutable(self::NOW);
         $run = new WorkflowRun('19be44a0', 'contacts', 'ERP', 'Accounting', 'manual');
         $run->markWaiting($now->modify('-3 minutes'));
         $wait = new WorkflowStepRun($run, 'poll', 'export_ready', 1);
         $wait->markRunning($now->modify('-3 minutes'));
 
         for ($attempt = 1; $attempt <= 6; ++$attempt) {
-            $wait->markWaiting(new DateTimeImmutable('2026-11-28 14:32:00'), 'Export à 64 %');
+            $wait->markWaiting(new \DateTimeImmutable('2026-11-28 14:32:00'), 'Export à 64 %');
         }
 
         return self::factory()->row(run: $run, stepRuns: [$wait], workerNames: [], hasLiveWorker: false, staleSeconds: 1800, now: $now);
@@ -174,7 +173,7 @@ final class ActiveRunsLoopViewTest extends TestCase
     private static function done(WorkflowRun $run, string $code, WorkflowStepType $type, int $position, ?int $iteration = null): WorkflowStepRun
     {
         $stepRun = new WorkflowStepRun($run, $type->value, $code, $position, iteration: $iteration);
-        $stepRun->markRunning(new DateTimeImmutable(self::NOW . ' - 4 minutes'));
+        $stepRun->markRunning(new \DateTimeImmutable(self::NOW.' - 4 minutes'));
         $stepRun->markCompleted(processedCount: 2000, successCount: 2000, errorCount: 0, durationMs: 2300);
 
         return $stepRun;

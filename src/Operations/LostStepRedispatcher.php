@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Operations;
 
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\WorkflowRun;
@@ -45,10 +44,10 @@ final readonly class LostStepRedispatcher
     public function redispatch(?int $staleSeconds = null, int $maxRuns = self::DEFAULT_MAX_RUNS): array
     {
         $staleSeconds ??= max($this->runtimeSettingsManager->get()->staleLockTimeoutSeconds, 1);
-        $staleThreshold = (new DateTimeImmutable())->modify(sprintf('-%d seconds', $staleSeconds));
+        $staleThreshold = (new \DateTimeImmutable())->modify(\sprintf('-%d seconds', $staleSeconds));
         $candidates = $this->workflowRunRepository->findStartedActiveRuns(max($maxRuns, 1));
 
-        if ($candidates === []) {
+        if ([] === $candidates) {
             return [];
         }
 
@@ -64,7 +63,7 @@ final readonly class LostStepRedispatcher
         $redispatched = [];
 
         foreach ($candidates as $run) {
-            $runIsProcessed = in_array($run->runId(), $processingRunIds, true);
+            $runIsProcessed = \in_array($run->runId(), $processingRunIds, true);
 
             foreach ($stepRunsByRunId[$run->runId()] ?? [] as $stepRun) {
                 if (!self::isLost($stepRun, $staleThreshold)) {
@@ -73,7 +72,7 @@ final readonly class LostStepRedispatcher
 
                 // Claimed batches and overdue waits are sent again only in a run no worker handles. A batch step left
                 // running is judged on its own: other batches of the run may still go on while its worker is dead.
-                $lost = $stepRun->status() === WorkflowStepRunStatus::Running
+                $lost = WorkflowStepRunStatus::Running === $stepRun->status()
                     ? !self::isHeldByLiveWorker($stepRun, $workerStates, $staleThreshold)
                     : !$runIsProcessed;
 
@@ -82,8 +81,8 @@ final readonly class LostStepRedispatcher
                 }
 
                 // A step still marked running is skipped by the runtime: it becomes a retry first.
-                if ($stepRun->status() === WorkflowStepRunStatus::Running) {
-                    $stepRun->markInterrupted(new DateTimeImmutable(), 'The worker running this step stopped before saving its outcome: it is run again.');
+                if (WorkflowStepRunStatus::Running === $stepRun->status()) {
+                    $stepRun->markInterrupted(new \DateTimeImmutable(), 'The worker running this step stopped before saving its outcome: it is run again.');
                     $this->entityManager?->flush();
                 }
 
@@ -112,7 +111,7 @@ final readonly class LostStepRedispatcher
      *
      * @param list<\Fluxx\Entity\RuntimeWorkerState> $workerStates
      */
-    private static function isHeldByLiveWorker(WorkflowStepRun $stepRun, array $workerStates, DateTimeImmutable $staleThreshold): bool
+    private static function isHeldByLiveWorker(WorkflowStepRun $stepRun, array $workerStates, \DateTimeImmutable $staleThreshold): bool
     {
         $runId = $stepRun->workflowRun()->runId();
         $startedAt = $stepRun->startedAt()?->getTimestamp() ?? 0;
@@ -125,7 +124,7 @@ final readonly class LostStepRedispatcher
             $processingStartedAt = $workerState->startedProcessingAt();
 
             // Another batch of the same step started later on that worker: it is not this one.
-            if ($processingStartedAt === null || abs($processingStartedAt->getTimestamp() - $startedAt) > 5) {
+            if (null === $processingStartedAt || abs($processingStartedAt->getTimestamp() - $startedAt) > 5) {
                 continue;
             }
 
@@ -137,20 +136,20 @@ final readonly class LostStepRedispatcher
         return false;
     }
 
-    private static function isLost(WorkflowStepRun $stepRun, DateTimeImmutable $staleThreshold): bool
+    private static function isLost(WorkflowStepRun $stepRun, \DateTimeImmutable $staleThreshold): bool
     {
         // A batch step still marked running in a run no live worker handles: its worker died mid-step (SIGKILL, OOM).
-        if ($stepRun->status() === WorkflowStepRunStatus::Running && $stepRun->iteration() !== null) {
-            return $stepRun->startedAt() !== null && $stepRun->startedAt() < $staleThreshold;
+        if (WorkflowStepRunStatus::Running === $stepRun->status() && null !== $stepRun->iteration()) {
+            return null !== $stepRun->startedAt() && $stepRun->startedAt() < $staleThreshold;
         }
 
         // Claimed by its loop, so its message was due right after the claim.
-        if ($stepRun->status() === WorkflowStepRunStatus::Pending && $stepRun->iteration() !== null && $stepRun->startedAt() === null) {
+        if (WorkflowStepRunStatus::Pending === $stepRun->status() && null !== $stepRun->iteration() && null === $stepRun->startedAt()) {
             return $stepRun->createdAt() < $staleThreshold;
         }
 
-        if ($stepRun->status() === WorkflowStepRunStatus::Waiting) {
-            return $stepRun->nextRetryAt() !== null && $stepRun->nextRetryAt() < $staleThreshold;
+        if (WorkflowStepRunStatus::Waiting === $stepRun->status()) {
+            return null !== $stepRun->nextRetryAt() && $stepRun->nextRetryAt() < $staleThreshold;
         }
 
         return false;

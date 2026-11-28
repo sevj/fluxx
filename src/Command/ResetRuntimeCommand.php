@@ -47,8 +47,8 @@ final class ResetRuntimeCommand extends Command
 
         foreach ($dsns as $name => $dsn) {
             $transport = $this->parseRedisTransportDsn($dsn);
-            if ($transport === null) {
-                $io->error(sprintf('Unsupported DSN for the Fluxx transport "%s".', $name));
+            if (null === $transport) {
+                $io->error(\sprintf('Unsupported DSN for the Fluxx transport "%s".', $name));
 
                 return Command::FAILURE;
             }
@@ -88,7 +88,7 @@ final class ResetRuntimeCommand extends Command
                 array_unshift($tables, 'fluxx_runtime_worker_state');
             }
 
-            $this->connection->executeStatement(sprintf(
+            $this->connection->executeStatement(\sprintf(
                 'TRUNCATE %s RESTART IDENTITY CASCADE',
                 implode(', ', $tables),
             ));
@@ -98,7 +98,7 @@ final class ResetRuntimeCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success(sprintf(
+        $io->success(\sprintf(
             'Fluxx runtime reset completed (%s). Deleted Redis keys: %d. Groups destroyed: %d.',
             implode(', ', array_keys($redisTransports)),
             $deletedKeys,
@@ -118,12 +118,12 @@ final class ResetRuntimeCommand extends Command
         }
 
         $parts = parse_url($dsn);
-        if ($parts === false || !isset($parts['host'])) {
+        if (false === $parts || !isset($parts['host'])) {
             return null;
         }
 
         $path = trim((string) ($parts['path'] ?? ''), '/');
-        $segments = $path === '' ? [] : explode('/', $path);
+        $segments = '' === $path ? [] : explode('/', $path);
 
         return [
             'host' => $parts['host'],
@@ -143,16 +143,16 @@ final class ResetRuntimeCommand extends Command
         $redis = new \Redis();
         $connected = $redis->connect($transport['host'], $transport['port']);
 
-        if ($connected !== true) {
+        if (true !== $connected) {
             throw new \RuntimeException('Could not connect to the Fluxx Redis transport.');
         }
 
-        if ($transport['auth'] !== null && $redis->auth($transport['auth']) !== true) {
+        if (null !== $transport['auth'] && true !== $redis->auth($transport['auth'])) {
             throw new \RuntimeException('Could not authenticate against the Fluxx Redis transport.');
         }
 
-        if ($transport['dbindex'] > 0 && $redis->select($transport['dbindex']) !== true) {
-            throw new \RuntimeException(sprintf('Could not select Redis database %d.', $transport['dbindex']));
+        if ($transport['dbindex'] > 0 && true !== $redis->select($transport['dbindex'])) {
+            throw new \RuntimeException(\sprintf('Could not select Redis database %d.', $transport['dbindex']));
         }
 
         return $redis;
@@ -161,7 +161,7 @@ final class ResetRuntimeCommand extends Command
     private function destroyGroup(\Redis $redis, string $stream, string $group): bool
     {
         try {
-            return $redis->xGroup('DESTROY', $stream, $group) === true;
+            return true === $redis->xGroup('DESTROY', $stream, $group);
         } catch (\RedisException) {
             return false;
         }
@@ -176,13 +176,13 @@ final class ResetRuntimeCommand extends Command
     {
         $user = isset($parts['user']) ? urldecode((string) $parts['user']) : null;
         $pass = isset($parts['pass']) ? urldecode((string) $parts['pass']) : null;
-        $user = $user === '' ? null : $user;
+        $user = '' === $user ? null : $user;
 
-        if ($user === null && $pass === null) {
+        if (null === $user && null === $pass) {
             return null;
         }
 
-        if ($user === null) {
+        if (null === $user) {
             return (string) $pass;
         }
 

@@ -10,9 +10,9 @@ use Doctrine\DBAL\Tools\DsnParser;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
-use Doctrine\ORM\Repository\RepositoryFactory;
 use Doctrine\ORM\Mapping\UnderscoreNamingStrategy;
 use Doctrine\ORM\ORMSetup;
+use Doctrine\ORM\Repository\RepositoryFactory;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\Enum\WorkflowStepType;
@@ -53,20 +53,20 @@ final class RelaunchChainDatabaseTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
-        $configuration->setRepositoryFactory(new class ($this->registry(...)) implements RepositoryFactory {
+        $configuration->setRepositoryFactory(new class($this->registry(...)) implements RepositoryFactory {
             /** @var array<string, EntityRepository<object>> */
             private array $repositories = [];
 
@@ -78,7 +78,7 @@ final class RelaunchChainDatabaseTest extends TestCase
             {
                 $class = $entityManager->getClassMetadata($entityName)->customRepositoryClassName ?? EntityRepository::class;
 
-                return $this->repositories[$entityName] ??= $class === EntityRepository::class
+                return $this->repositories[$entityName] ??= EntityRepository::class === $class
                     ? new EntityRepository($entityManager, $entityManager->getClassMetadata($entityName))
                     : new $class(($this->registry)());
             }
@@ -100,7 +100,7 @@ final class RelaunchChainDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_relaunch_of_a_relaunch_finds_the_outputs_its_parent_did_not_need(): void
+    public function aRelaunchOfARelaunchFindsTheOutputsItsParentDidNotNeed(): void
     {
         $store = new WorkflowPayloadStore($this->entityManager);
         $first = new WorkflowRun('run-1', 'fixture', 'a', 'b', 'manual');

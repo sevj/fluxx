@@ -6,7 +6,6 @@ namespace Fluxx\Workflow\Step;
 
 use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Result\WorkflowStepResult;
-use LogicException;
 
 /**
  * Handler of a loop node. The loop never runs it: its inner steps do the work.
@@ -38,6 +37,6 @@ final readonly class LoopStep implements ExecutableWorkflowStepInterface
 
     public function execute(WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult
     {
-        throw new LogicException(sprintf('Loop "%s" runs its inner steps, never itself.', $this->code));
+        throw new \LogicException(\sprintf('Loop "%s" runs its inner steps, never itself.', $this->code));
     }
 }

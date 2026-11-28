@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Fluxx\Repository;
 
-use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\RuntimeWorkerState;
-use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<RuntimeWorkerState>
@@ -37,7 +35,7 @@ final class RuntimeWorkerStateRepository extends ServiceEntityRepository impleme
         $workerStates = $this->createQueryBuilder('runtime_worker_state')
             ->andWhere('runtime_worker_state.transportName = :transportName')
             ->setParameter('transportName', $transportName)
-            ->orderBy('runtime_worker_state.workerName', SortDirection::Ascending)
+            ->orderBy('runtime_worker_state.workerName', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -50,7 +48,7 @@ final class RuntimeWorkerStateRepository extends ServiceEntityRepository impleme
         return $indexed;
     }
 
-    public function hasActiveWorkerForRun(string $runId, DateTimeImmutable $heartbeatThreshold): bool
+    public function hasActiveWorkerForRun(string $runId, \DateTimeImmutable $heartbeatThreshold): bool
     {
         return (int) $this->createQueryBuilder('runtime_worker_state')
             ->select('COUNT(runtime_worker_state.id)')
@@ -71,17 +69,19 @@ final class RuntimeWorkerStateRepository extends ServiceEntityRepository impleme
      * no heartbeat is emitted until the handler returns).
      *
      * @param list<string> $runIds
+     *
      * @return list<string>
      */
     /**
      * Workers recorded as processing a message of one of these runs, live or not.
      *
      * @param list<string> $runIds
+     *
      * @return list<RuntimeWorkerState>
      */
     public function findProcessingByRunIds(array $runIds): array
     {
-        if ($runIds === []) {
+        if ([] === $runIds) {
             return [];
         }
 
@@ -99,10 +99,10 @@ final class RuntimeWorkerStateRepository extends ServiceEntityRepository impleme
 
     public function findProcessingRunIds(
         array $runIds,
-        DateTimeImmutable $heartbeatThreshold,
-        DateTimeImmutable $processingStartedThreshold,
+        \DateTimeImmutable $heartbeatThreshold,
+        \DateTimeImmutable $processingStartedThreshold,
     ): array {
-        if ($runIds === []) {
+        if ([] === $runIds) {
             return [];
         }
 
@@ -119,7 +119,7 @@ final class RuntimeWorkerStateRepository extends ServiceEntityRepository impleme
 
         foreach ($workerStates as $workerState) {
             $hasFreshHeartbeat = $workerState->lastHeartbeatAt() >= $heartbeatThreshold;
-            $hasRecentProcessingStart = $workerState->startedProcessingAt() !== null
+            $hasRecentProcessingStart = null !== $workerState->startedProcessingAt()
                 && $workerState->startedProcessingAt() >= $processingStartedThreshold;
 
             if ($hasFreshHeartbeat || $hasRecentProcessingStart) {

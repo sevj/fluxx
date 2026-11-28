@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace Fluxx\Repository;
 
-use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
-use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
-use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<WorkflowStepRun>
@@ -33,8 +31,8 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         return $this->createQueryBuilder('workflow_step_run')
             ->andWhere('workflow_step_run.workflowRun = :workflowRun')
             ->setParameter('workflowRun', $workflowRun)
-            ->orderBy('workflow_step_run.position', SortDirection::Ascending)
-            ->addOrderBy('workflow_step_run.id', SortDirection::Ascending)
+            ->orderBy('workflow_step_run.position', \SortDirection::Ascending)
+            ->addOrderBy('workflow_step_run.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -46,7 +44,7 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         // FOR NO KEY UPDATE: the payloads stored in the same transaction hold a key share lock on the
         // run through their foreign key, which FOR UPDATE would wait for and deadlock between workers.
         // MySQL and SQLite have no such mode and only get the fresh read.
-        if ($workflowRun->id() !== null && $connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+        if (null !== $workflowRun->id() && $connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
             $connection->executeQuery(
                 'SELECT id FROM fluxx_workflow_run WHERE id = :id FOR NO KEY UPDATE',
                 ['id' => $workflowRun->id()],
@@ -56,8 +54,8 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         return $this->createQueryBuilder('workflow_step_run')
             ->andWhere('workflow_step_run.workflowRun = :workflowRun')
             ->setParameter('workflowRun', $workflowRun)
-            ->orderBy('workflow_step_run.position', SortDirection::Ascending)
-            ->addOrderBy('workflow_step_run.id', SortDirection::Ascending)
+            ->orderBy('workflow_step_run.position', \SortDirection::Ascending)
+            ->addOrderBy('workflow_step_run.id', \SortDirection::Ascending)
             ->getQuery()
             ->setHint(Query::HINT_REFRESH, true)
             ->getResult();
@@ -73,7 +71,7 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
             ->andWhere('workflow_step_run.stepType = :stepType')
             ->setParameter('workflowRun', $workflowRun)
             ->setParameter('stepType', $stepType)
-            ->orderBy('workflow_step_run.id', SortDirection::Descending)
+            ->orderBy('workflow_step_run.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -89,13 +87,13 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
             ->setParameter('workflowRun', $workflowRun)
             ->setParameter('stepName', $stepName);
 
-        if ($iteration !== null) {
+        if (null !== $iteration) {
             $queryBuilder->andWhere('workflow_step_run.iteration = :iteration')->setParameter('iteration', $iteration);
         }
 
         /** @var WorkflowStepRun|null $stepRun */
         $stepRun = $queryBuilder
-            ->orderBy('workflow_step_run.id', SortDirection::Descending)
+            ->orderBy('workflow_step_run.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -105,11 +103,12 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
 
     /**
      * @param list<string> $stepNames
+     *
      * @return array<string, WorkflowStepRun>
      */
     public function findCompletedByWorkflowRunAndStepNames(WorkflowRun $workflowRun, array $stepNames, ?int $iteration = null): array
     {
-        if ($stepNames === []) {
+        if ([] === $stepNames) {
             return [];
         }
 
@@ -121,13 +120,13 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
             ->setParameter('stepNames', $stepNames)
             ->setParameter('statuses', [WorkflowStepRunStatus::Completed, WorkflowStepRunStatus::CompletedWithWarnings]);
 
-        if ($iteration !== null) {
+        if (null !== $iteration) {
             $queryBuilder->andWhere('workflow_step_run.iteration = :iteration')->setParameter('iteration', $iteration);
         }
 
         /** @var list<WorkflowStepRun> $stepRuns */
         $stepRuns = $queryBuilder
-            ->orderBy('workflow_step_run.id', SortDirection::Descending)
+            ->orderBy('workflow_step_run.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
 
@@ -142,11 +141,12 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
 
     /**
      * @param list<WorkflowRun> $workflowRuns
+     *
      * @return array<string, list<WorkflowStepRun>>
      */
     public function findByWorkflowRunsGrouped(array $workflowRuns): array
     {
-        if ($workflowRuns === []) {
+        if ([] === $workflowRuns) {
             return [];
         }
 
@@ -154,8 +154,8 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         $stepRuns = $this->createQueryBuilder('workflow_step_run')
             ->andWhere('workflow_step_run.workflowRun IN (:workflowRuns)')
             ->setParameter('workflowRuns', $workflowRuns)
-            ->orderBy('workflow_step_run.position', SortDirection::Ascending)
-            ->addOrderBy('workflow_step_run.id', SortDirection::Ascending)
+            ->orderBy('workflow_step_run.position', \SortDirection::Ascending)
+            ->addOrderBy('workflow_step_run.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -173,11 +173,12 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
      * that are not finished. A long loop keeps thousands of finished batches that such a view never shows.
      *
      * @param list<WorkflowRun> $workflowRuns
+     *
      * @return array<string, list<WorkflowStepRun>> by run id
      */
     public function findOuterAndUnfinishedByWorkflowRunsGrouped(array $workflowRuns): array
     {
-        if ($workflowRuns === []) {
+        if ([] === $workflowRuns) {
             return [];
         }
 
@@ -193,8 +194,8 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
                 WorkflowStepRunStatus::Waiting,
                 WorkflowStepRunStatus::Running,
             ])
-            ->orderBy('workflow_step_run.position', SortDirection::Ascending)
-            ->addOrderBy('workflow_step_run.id', SortDirection::Ascending)
+            ->orderBy('workflow_step_run.position', \SortDirection::Ascending)
+            ->addOrderBy('workflow_step_run.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -211,11 +212,12 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
      * When something last happened in each run, over all its step runs, without loading them.
      *
      * @param list<WorkflowRun> $workflowRuns
-     * @return array<string, DateTimeImmutable> by run id
+     *
+     * @return array<string, \DateTimeImmutable> by run id
      */
     public function findLastStepActivityByWorkflowRuns(array $workflowRuns): array
     {
-        if ($workflowRuns === []) {
+        if ([] === $workflowRuns) {
             return [];
         }
 
@@ -239,8 +241,8 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         foreach ($rows as $row) {
             $runId = $runIdsById[(int) $row['workflow_run_id']] ?? null;
 
-            if ($runId !== null && $row['last_activity_at'] !== null) {
-                $lastActivity[$runId] = new DateTimeImmutable((string) $row['last_activity_at']);
+            if (null !== $runId && null !== $row['last_activity_at']) {
+                $lastActivity[$runId] = new \DateTimeImmutable((string) $row['last_activity_at']);
             }
         }
 
@@ -256,7 +258,7 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         $stepRuns = $this->createQueryBuilder('workflow_step_run')
             ->innerJoin('workflow_step_run.workflowRun', 'workflow_run')
             ->addSelect('workflow_run')
-            ->orderBy('workflow_step_run.id', SortDirection::Descending)
+            ->orderBy('workflow_step_run.id', \SortDirection::Descending)
             ->setMaxResults(max($limit, 1))
             ->getQuery()
             ->getResult();
@@ -279,13 +281,13 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
             ->setParameter('runId', $runId)
             ->setParameter('stepName', $stepName);
 
-        if ($iteration !== null) {
+        if (null !== $iteration) {
             $queryBuilder->andWhere('workflow_step_run.iteration = :iteration')->setParameter('iteration', $iteration);
         }
 
         /** @var WorkflowStepRun|null $stepRun */
         $stepRun = $queryBuilder
-            ->orderBy('workflow_step_run.id', SortDirection::Descending)
+            ->orderBy('workflow_step_run.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -310,7 +312,7 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
             ->setParameter('stepName', $stepName)
             ->setParameter('idempotenceKey', $idempotenceKey)
             ->setParameter('status', WorkflowStepRunStatus::Completed)
-            ->orderBy('workflow_step_run.id', SortDirection::Descending)
+            ->orderBy('workflow_step_run.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -320,11 +322,12 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
 
     /**
      * @param list<string> $workflowNames
+     *
      * @return list<WorkflowStepRun>
      */
     public function findFailedByWorkflowNames(array $workflowNames): array
     {
-        if ($workflowNames === []) {
+        if ([] === $workflowNames) {
             return [];
         }
 
@@ -341,10 +344,10 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
                 WorkflowRunStatus::Failed,
                 WorkflowRunStatus::PartiallyFailed,
             ])
-            ->orderBy('workflow_run.workflowName', SortDirection::Ascending)
-            ->addOrderBy('workflow_step_run.finishedAt', SortDirection::Descending)
-            ->addOrderBy('workflow_run.createdAt', SortDirection::Descending)
-            ->addOrderBy('workflow_step_run.id', SortDirection::Descending)
+            ->orderBy('workflow_run.workflowName', \SortDirection::Ascending)
+            ->addOrderBy('workflow_step_run.finishedAt', \SortDirection::Descending)
+            ->addOrderBy('workflow_run.createdAt', \SortDirection::Descending)
+            ->addOrderBy('workflow_step_run.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

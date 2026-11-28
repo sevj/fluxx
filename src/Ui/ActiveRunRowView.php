@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class ActiveRunRowView
 {
     public function __construct(
@@ -16,8 +14,8 @@ final readonly class ActiveRunRowView
         private string $targetSystem,
         private string $trigger,
         private string $status,
-        private DateTimeImmutable $createdAt,
-        private ?DateTimeImmutable $startedAt,
+        private \DateTimeImmutable $createdAt,
+        private ?\DateTimeImmutable $startedAt,
         private string $durationLabel,
         private int $totalSteps,
         private int $completedSteps,
@@ -65,12 +63,12 @@ final readonly class ActiveRunRowView
         return $this->status;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function startedAt(): ?DateTimeImmutable
+    public function startedAt(): ?\DateTimeImmutable
     {
         return $this->startedAt;
     }

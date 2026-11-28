@@ -16,8 +16,6 @@ use Fluxx\Repository\WorkflowStepRunRepository;
 use Fluxx\StepType\StepTypeRegistry;
 use Fluxx\Workflow\Report\RunReportBuilder;
 use Fluxx\Workflow\SynchronizationRegistry;
-use DateTimeImmutable;
-use InvalidArgumentException;
 
 final readonly class RunDetails
 {
@@ -44,8 +42,8 @@ final readonly class RunDetails
         $definition = $workflow->definition();
         $run = $this->workflowRunRepository->findOneByRunId($runId);
 
-        if ($run === null) {
-            throw new InvalidArgumentException(sprintf('Run "%s" was not found.', $runId));
+        if (null === $run) {
+            throw new \InvalidArgumentException(\sprintf('Run "%s" was not found.', $runId));
         }
 
         $errorPayload = $run->errorPayload();
@@ -54,7 +52,7 @@ final readonly class RunDetails
         $stepRuns = $this->workflowStepRunRepository->findByWorkflowRunOrdered($run);
         $timeline = $this->runTimeline->for($run, $stepRuns);
         $storedReport = $this->workflowRunReportRepository->findOneByRun($run);
-        $activeTab = self::resolveTab($storedReport !== null, $requestedTab, $run->status() === WorkflowRunStatus::CompletedWithWarnings);
+        $activeTab = self::resolveTab(null !== $storedReport, $requestedTab, WorkflowRunStatus::CompletedWithWarnings === $run->status());
 
         return new RunDetailView(
             workflowCode: $definition->code(),
@@ -103,8 +101,8 @@ final readonly class RunDetails
                 ),
                 $this->workflowRunRepository->findRelaunchesOf($run),
             ),
-            hasReport: $storedReport !== null,
-            report: $storedReport !== null && $activeTab === self::TAB_REPORT ? self::readReport($storedReport, $timeline) : null,
+            hasReport: null !== $storedReport,
+            report: null !== $storedReport && self::TAB_REPORT === $activeTab ? self::readReport($storedReport, $timeline) : null,
             reportRebuildable: RunReportBuilder::isReportableWith($run, $stepRuns),
             activeTab: $activeTab,
         );
@@ -142,7 +140,7 @@ final readonly class RunDetails
     {
         $value = $payload[$key] ?? null;
 
-        return is_string($value) && $value !== '' ? $value : null;
+        return \is_string($value) && '' !== $value ? $value : null;
     }
 
     /**
@@ -150,13 +148,13 @@ final readonly class RunDetails
      */
     private static function readArray(?array $payload, string $key): ?array
     {
-        if (!is_array($payload)) {
+        if (!\is_array($payload)) {
             return null;
         }
 
         $value = $payload[$key] ?? null;
 
-        if (!is_array($value) || $value === []) {
+        if (!\is_array($value) || [] === $value) {
             return null;
         }
 
@@ -166,23 +164,23 @@ final readonly class RunDetails
     /**
      * @param array<string, mixed>|null $payload
      */
-    private static function readDate(?array $payload, string $key): ?DateTimeImmutable
+    private static function readDate(?array $payload, string $key): ?\DateTimeImmutable
     {
         $value = $payload[$key] ?? null;
 
-        if (!is_string($value)) {
+        if (!\is_string($value)) {
             return null;
         }
 
         try {
-            return new DateTimeImmutable($value);
+            return new \DateTimeImmutable($value);
         } catch (\Exception) {
             return null;
         }
     }
 
     /**
-     * @param callable(\Fluxx\Entity\WorkflowStepRun): int $selector
+     * @param callable(WorkflowStepRun): int $selector
      */
     private function sumStepCount(WorkflowRun $run, callable $selector): int
     {
@@ -199,7 +197,8 @@ final readonly class RunDetails
     }
 
     /**
-     * @param list<\Fluxx\Entity\WorkflowStepRun> $stepRuns
+     * @param list<WorkflowStepRun> $stepRuns
+     *
      * @return list<WorkflowExecutionStepOverview>
      */
     private function buildStepViews(WorkflowRun $run, array $stepRuns): array
@@ -208,8 +207,8 @@ final readonly class RunDetails
         // their definition position at the end.
         $stepRuns = array_values($stepRuns);
         usort($stepRuns, static function (WorkflowStepRun $a, WorkflowStepRun $b): int {
-            return [$a->startedAt() === null, $a->startedAt(), $a->position()]
-                <=> [$b->startedAt() === null, $b->startedAt(), $b->position()];
+            return [null === $a->startedAt(), $a->startedAt(), $a->position()]
+                <=> [null === $b->startedAt(), $b->startedAt(), $b->position()];
         });
 
         $views = [];
@@ -218,19 +217,19 @@ final readonly class RunDetails
         $batchesByStep = [];
 
         foreach ($stepRuns as $stepRun) {
-            if ($stepRun->iteration() !== null && ($stepRun->metadata()['loop_end'] ?? null) === null) {
+            if (null !== $stepRun->iteration() && ($stepRun->metadata()['loop_end'] ?? null) === null) {
                 $batchesByStep[$stepRun->stepName()][$stepRun->iteration()] = $stepRun;
             }
         }
 
         foreach ($stepRuns as $stepRun) {
-            if ($stepRun->iteration() !== null) {
+            if (null !== $stepRun->iteration()) {
                 continue;
             }
 
             $views[] = $this->stepView($run, $stepRun);
 
-            $loop = $definition !== null && $stepRun->stepType() === WorkflowStepType::Loop->value
+            $loop = null !== $definition && $stepRun->stepType() === WorkflowStepType::Loop->value
                 ? (array_values(array_filter($definition->steps(), static fn ($step): bool => $step->code() === $stepRun->stepName()))[0] ?? null)
                 : null;
 
@@ -251,10 +250,10 @@ final readonly class RunDetails
     {
         $stepType = $this->stepTypeRegistry->get($batches[0]->stepType());
         $statuses = array_map(static fn (WorkflowStepRun $stepRun): WorkflowStepRunStatus => $stepRun->status(), $batches);
-        $failed = count(array_filter($statuses, static fn (WorkflowStepRunStatus $status): bool => in_array($status, [WorkflowStepRunStatus::Failed, WorkflowStepRunStatus::Cancelled], true)));
-        $active = count(array_filter($statuses, static fn (WorkflowStepRunStatus $status): bool => !$status->isCompleted() && !in_array($status, [WorkflowStepRunStatus::Failed, WorkflowStepRunStatus::Cancelled], true)));
-        $durations = array_values(array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?int => $stepRun->durationMs(), $batches), static fn (?int $duration): bool => $duration !== null));
-        $memoryPeaks = array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?int => $stepRun->memoryPeakBytes(), $batches), static fn (?int $peak): bool => $peak !== null);
+        $failed = \count(array_filter($statuses, static fn (WorkflowStepRunStatus $status): bool => \in_array($status, [WorkflowStepRunStatus::Failed, WorkflowStepRunStatus::Cancelled], true)));
+        $active = \count(array_filter($statuses, static fn (WorkflowStepRunStatus $status): bool => !$status->isCompleted() && !\in_array($status, [WorkflowStepRunStatus::Failed, WorkflowStepRunStatus::Cancelled], true)));
+        $durations = array_values(array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?int => $stepRun->durationMs(), $batches), static fn (?int $duration): bool => null !== $duration));
+        $memoryPeaks = array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?int => $stepRun->memoryPeakBytes(), $batches), static fn (?int $peak): bool => null !== $peak);
         $startedAt = array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?\DateTimeImmutable => $stepRun->startedAt(), $batches));
         $finishedAt = array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?\DateTimeImmutable => $stepRun->finishedAt(), $batches));
         $sum = static fn (callable $count): int => array_sum(array_map($count, $batches));
@@ -268,27 +267,27 @@ final readonly class RunDetails
             name: $this->resolveStepName($run, $stepCode),
             status: match (true) {
                 $failed > 0 => WorkflowStepRunStatus::Failed->value,
-                in_array(WorkflowStepRunStatus::Running, $statuses, true), in_array(WorkflowStepRunStatus::Pending, $statuses, true) => WorkflowStepRunStatus::Running->value,
-                in_array(WorkflowStepRunStatus::Retrying, $statuses, true) => WorkflowStepRunStatus::Retrying->value,
-                in_array(WorkflowStepRunStatus::Waiting, $statuses, true) => WorkflowStepRunStatus::Waiting->value,
-                in_array(WorkflowStepRunStatus::CompletedWithWarnings, $statuses, true) => WorkflowStepRunStatus::CompletedWithWarnings->value,
+                \in_array(WorkflowStepRunStatus::Running, $statuses, true), \in_array(WorkflowStepRunStatus::Pending, $statuses, true) => WorkflowStepRunStatus::Running->value,
+                \in_array(WorkflowStepRunStatus::Retrying, $statuses, true) => WorkflowStepRunStatus::Retrying->value,
+                \in_array(WorkflowStepRunStatus::Waiting, $statuses, true) => WorkflowStepRunStatus::Waiting->value,
+                \in_array(WorkflowStepRunStatus::CompletedWithWarnings, $statuses, true) => WorkflowStepRunStatus::CompletedWithWarnings->value,
                 default => WorkflowStepRunStatus::Completed->value,
             },
             processedCount: $sum(static fn (WorkflowStepRun $stepRun): int => $stepRun->processedCount()),
             successCount: $sum(static fn (WorkflowStepRun $stepRun): int => $stepRun->successCount()),
             errorCount: $sum(static fn (WorkflowStepRun $stepRun): int => $stepRun->errorCount()),
-            durationMs: $durations === [] ? null : (int) round(array_sum($durations) / count($durations)),
-            memoryPeakBytes: $memoryPeaks === [] ? null : max($memoryPeaks),
+            durationMs: [] === $durations ? null : (int) round(array_sum($durations) / \count($durations)),
+            memoryPeakBytes: [] === $memoryPeaks ? null : max($memoryPeaks),
             idempotenceKey: null,
             deduplicationStatus: $batches[0]->deduplicationStatus()->value,
             deduplicatedFromRunId: null,
-            startedAt: $startedAt === [] ? null : min($startedAt),
-            finishedAt: $active > 0 || $finishedAt === [] ? null : max($finishedAt),
+            startedAt: [] === $startedAt ? null : min($startedAt),
+            finishedAt: $active > 0 || [] === $finishedAt ? null : max($finishedAt),
             loopCode: $loopCode,
-            batchCount: count($batches),
+            batchCount: \count($batches),
             failedBatchCount: $failed,
             activeBatchCount: $active,
-            maxDurationMs: $durations === [] ? null : max($durations),
+            maxDurationMs: [] === $durations ? null : max($durations),
         );
     }
 
@@ -323,7 +322,7 @@ final readonly class RunDetails
             ? $this->registry->get($run->workflowName())->definition()
             : null;
 
-        if ($definition === null) {
+        if (null === $definition) {
             return $stepCode;
         }
 

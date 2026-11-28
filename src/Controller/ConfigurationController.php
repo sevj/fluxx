@@ -6,7 +6,6 @@ namespace Fluxx\Controller;
 
 use Fluxx\Settings\DailyRecapSettingsManager;
 use Fluxx\Settings\RuntimeSettingsManager;
-use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,16 +41,16 @@ final class ConfigurationController extends AbstractController
     {
         $section = (string) $request->request->get('_section', '');
 
-        if (!in_array($section, self::SECTIONS, true)) {
-            throw $this->createNotFoundException(sprintf('Unknown configuration section "%s".', $section));
+        if (!\in_array($section, self::SECTIONS, true)) {
+            throw $this->createNotFoundException(\sprintf('Unknown configuration section "%s".', $section));
         }
 
-        if (!$this->isCsrfTokenValid('fluxx.configuration.' . $section, (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('fluxx.configuration.'.$section, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
 
         try {
-            if ($section === 'runtime') {
+            if ('runtime' === $section) {
                 $this->runtimeSettingsManager->save([
                     'stale_lock_timeout_seconds' => $request->request->get('stale_lock_timeout_seconds', ''),
                     'worker_heartbeat_timeout_seconds' => $request->request->get('worker_heartbeat_timeout_seconds', ''),
@@ -71,7 +70,7 @@ final class ConfigurationController extends AbstractController
             }
 
             $this->addFlash('success', new TranslatableMessage('flash.configuration_saved', domain: 'fluxx'));
-        } catch (InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             $this->addFlash('error', $exception->getMessage());
         }
 
@@ -91,6 +90,6 @@ final class ConfigurationController extends AbstractController
     {
         $tab = (string) $request->query->get('tab', self::DEFAULT_TAB);
 
-        return in_array($tab, self::ALLOWED_TABS, true) ? $tab : self::DEFAULT_TAB;
+        return \in_array($tab, self::ALLOWED_TABS, true) ? $tab : self::DEFAULT_TAB;
     }
 }

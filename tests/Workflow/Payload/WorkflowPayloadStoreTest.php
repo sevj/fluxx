@@ -13,8 +13,8 @@ use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Workflow\Payload\WorkflowPayloadStore;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
 
 #[AllowMockObjectsWithoutExpectations]
 final class WorkflowPayloadStoreTest extends TestCase
@@ -46,13 +46,12 @@ final class WorkflowPayloadStoreTest extends TestCase
 
         $this->entityManager
             ->method('getRepository')
-            ->willReturnCallback(fn (string $class): EntityRepository =>
-                $class === WorkflowPayloadContent::class ? $this->contentRepository : $this->createMock(EntityRepository::class),
-        );
+            ->willReturnCallback(fn (string $class): EntityRepository => WorkflowPayloadContent::class === $class ? $this->contentRepository : $this->createMock(EntityRepository::class),
+            );
     }
 
     #[Test]
-    public function it_round_trips_records_through_compression_and_encoding(): void
+    public function itRoundTripsRecordsThroughCompressionAndEncoding(): void
     {
         $records = [
             ['id' => 1, 'name' => 'Ada Lovelace', 'email' => 'ada@example.com'],
@@ -63,7 +62,7 @@ final class WorkflowPayloadStoreTest extends TestCase
         $persistedPayload = null;
         $this->entityManager
             ->method('persist')
-            ->willReturnCallback(function (object $entity) use (&$persistedPayload): void {
+            ->willReturnCallback(static function (object $entity) use (&$persistedPayload): void {
                 if ($entity instanceof WorkflowPayload) {
                     $persistedPayload = $entity;
                 }
@@ -87,13 +86,13 @@ final class WorkflowPayloadStoreTest extends TestCase
         self::assertSame(2, $stored->recordCount());
         self::assertSame($metadata, $stored->metadata());
         // The content hash is scoped to the step run that produced it.
-        self::assertSame(hash('sha256', $this->sourceStepRun->id() . "\0" . hash('sha256', json_encode([
+        self::assertSame(hash('sha256', $this->sourceStepRun->id()."\0".hash('sha256', json_encode([
             'version' => 1,
             'workflow_code' => 'sync_contacts',
             'run_id' => 'run-1',
             'records' => $records,
             'metadata' => $metadata,
-        ], JSON_THROW_ON_ERROR))), $stored->contentHash());
+        ], \JSON_THROW_ON_ERROR))), $stored->contentHash());
         self::assertGreaterThan(0, $stored->rawSize());
         self::assertNotSame($stored->rawSize(), $stored->storedSize());
 
@@ -106,7 +105,7 @@ final class WorkflowPayloadStoreTest extends TestCase
     }
 
     #[Test]
-    public function it_deduplicates_content_across_downstreams_with_identical_records(): void
+    public function itDeduplicatesContentAcrossDownstreamsWithIdenticalRecords(): void
     {
         $records = [['id' => 1, 'name' => 'Ada Lovelace']];
         $metadata = ['source' => 'crm'];
@@ -142,7 +141,7 @@ final class WorkflowPayloadStoreTest extends TestCase
     }
 
     #[Test]
-    public function it_rejects_a_tampered_compressed_payload(): void
+    public function itRejectsATamperedCompressedPayload(): void
     {
         $original = $this->store->storeStepInput(
             workflowRun: $this->run,

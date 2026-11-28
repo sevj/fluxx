@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowRetryPolicyTest extends TestCase
 {
     #[Test]
-    public function it_computes_fixed_backoff_delay(): void
+    public function itComputesFixedBackoffDelay(): void
     {
         $policy = new WorkflowRetryPolicy(
             maxRetries: 3,
@@ -25,7 +25,7 @@ final class WorkflowRetryPolicyTest extends TestCase
     }
 
     #[Test]
-    public function it_computes_linear_backoff_delay(): void
+    public function itComputesLinearBackoffDelay(): void
     {
         $policy = new WorkflowRetryPolicy(
             maxRetries: 3,
@@ -38,7 +38,7 @@ final class WorkflowRetryPolicyTest extends TestCase
     }
 
     #[Test]
-    public function it_computes_exponential_backoff_delay(): void
+    public function itComputesExponentialBackoffDelay(): void
     {
         $policy = new WorkflowRetryPolicy(
             maxRetries: 3,

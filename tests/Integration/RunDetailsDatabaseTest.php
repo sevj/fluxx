@@ -18,10 +18,10 @@ use Fluxx\Entity\WorkflowRunReport;
 use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Repository\WorkflowRunReportRepository;
 use Fluxx\Repository\WorkflowRunRepository;
-use Fluxx\Tests\Fixture\RunReportContent;
 use Fluxx\Repository\WorkflowStepRunRepository;
 use Fluxx\StepType\StepTypeRegistry;
 use Fluxx\Tests\Fixture\FixtureWorkflow;
+use Fluxx\Tests\Fixture\RunReportContent;
 use Fluxx\Tests\Fixture\StubExecutableStep;
 use Fluxx\Ui\RunDetails;
 use Fluxx\Ui\RunDetailView;
@@ -50,18 +50,18 @@ final class RunDetailsDatabaseTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager($this->connection, $configuration);
 
@@ -80,7 +80,7 @@ final class RunDetailsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function it_links_a_run_to_the_runs_that_relaunched_it_and_nothing_else(): void
+    public function itLinksARunToTheRunsThatRelaunchedItAndNothingElse(): void
     {
         $original = $this->workflowRun('run-1');
         $this->entityManager->persist($original);
@@ -99,7 +99,7 @@ final class RunDetailsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function it_exposes_the_launch_parameters_and_whether_the_run_is_active(): void
+    public function itExposesTheLaunchParametersAndWhetherTheRunIsActive(): void
     {
         $run = $this->workflowRun('run-1', 'contacts', ['siret' => '123', 'error' => ['message' => 'boom']]);
         $run->markRunning();
@@ -113,7 +113,7 @@ final class RunDetailsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function it_loads_the_stored_report_of_the_run(): void
+    public function itLoadsTheStoredReportOfTheRun(): void
     {
         $run = $this->workflowRun('run-1');
         $this->entityManager->persist($run);
@@ -134,13 +134,13 @@ final class RunDetailsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function an_unreadable_report_is_flagged_without_breaking_the_page(): void
+    public function anUnreadableReportIsFlaggedWithoutBreakingThePage(): void
     {
         $run = $this->workflowRun('run-1');
         $this->entityManager->persist($run);
         $this->entityManager->persist(new WorkflowRunReport($run, 1, ['format_version' => 1, 'summary' => ['status' => 'completed', 'objects' => 'oops'], 'steps' => 'oops', 'anomalies' => [['lines' => 'oops']]]));
         $this->entityManager->flush();
-        $this->connection->executeStatement("UPDATE fluxx_workflow_run_report SET format_version = 2");
+        $this->connection->executeStatement('UPDATE fluxx_workflow_run_report SET format_version = 2');
         $this->entityManager->clear();
 
         $details = $this->details('run-1', 'report');
@@ -151,7 +151,7 @@ final class RunDetailsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_run_with_warnings_opens_on_its_report(): void
+    public function aRunWithWarningsOpensOnItsReport(): void
     {
         $warned = $this->workflowRun('run-1');
         $warned->markRunning();
@@ -178,7 +178,7 @@ final class RunDetailsDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function completed_and_pruned_runs_can_have_their_report_rebuilt(): void
+    public function completedAndPrunedRunsCanHaveTheirReportRebuilt(): void
     {
         $completed = $this->workflowRun('run-1');
         $completed->markRunning();

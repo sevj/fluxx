@@ -18,7 +18,7 @@ final class WorkflowRunCompletionDecider
 
     /**
      * @param array<string, WorkflowStepRun> $latestStepRunsByCode
-     * @param list<string> $targetStepCodes
+     * @param list<string>                   $targetStepCodes
      */
     public function decide(WorkflowDefinition $definition, array $latestStepRunsByCode, array $targetStepCodes): ?WorkflowRunStatus
     {
@@ -33,33 +33,33 @@ final class WorkflowRunCompletionDecider
         foreach ($targetStepCodes as $stepCode) {
             $stepState = $this->resolveStepState($definition, $latestStepRunsByCode, $stepCode);
 
-            if ($stepState === 'completed') {
+            if ('completed' === $stepState) {
                 ++$completedCount;
-                $hasWarningStep = $hasWarningStep || $latestStepRunsByCode[$stepCode]->status() === WorkflowStepRunStatus::CompletedWithWarnings;
+                $hasWarningStep = $hasWarningStep || WorkflowStepRunStatus::CompletedWithWarnings === $latestStepRunsByCode[$stepCode]->status();
                 continue;
             }
 
-            if ($stepState === 'failed') {
+            if ('failed' === $stepState) {
                 ++$failedCount;
                 continue;
             }
 
-            if ($stepState === 'running' || $stepState === 'retrying') {
+            if ('running' === $stepState || 'retrying' === $stepState) {
                 $hasRunningStep = true;
                 continue;
             }
 
-            if ($stepState === 'runnable') {
+            if ('runnable' === $stepState) {
                 $hasRunnablePendingStep = true;
                 continue;
             }
 
-            if ($stepState === 'waiting') {
+            if ('waiting' === $stepState) {
                 $hasWaitingPendingStep = true;
             }
         }
 
-        if ($completedCount === count($targetStepCodes)) {
+        if ($completedCount === \count($targetStepCodes)) {
             return $hasWarningStep ? WorkflowRunStatus::CompletedWithWarnings : WorkflowRunStatus::Completed;
         }
 
@@ -67,7 +67,7 @@ final class WorkflowRunCompletionDecider
             return null;
         }
 
-        if ($failedCount === 0) {
+        if (0 === $failedCount) {
             return null;
         }
 
@@ -93,23 +93,23 @@ final class WorkflowRunCompletionDecider
         $stepRun = $latestStepRunsByCode[$stepCode] ?? null;
         $status = $stepRun?->status();
 
-        if ($status?->isCompleted() === true) {
+        if (true === $status?->isCompleted()) {
             return $this->stepStates[$stepCode] = 'completed';
         }
 
-        if ($status === WorkflowStepRunStatus::Failed) {
+        if (WorkflowStepRunStatus::Failed === $status) {
             return $this->stepStates[$stepCode] = 'failed';
         }
 
-        if ($status === WorkflowStepRunStatus::Cancelled) {
+        if (WorkflowStepRunStatus::Cancelled === $status) {
             return $this->stepStates[$stepCode] = 'failed';
         }
 
-        if ($status === WorkflowStepRunStatus::Running || $status === WorkflowStepRunStatus::Waiting) {
+        if (WorkflowStepRunStatus::Running === $status || WorkflowStepRunStatus::Waiting === $status) {
             return $this->stepStates[$stepCode] = 'running';
         }
 
-        if ($status === WorkflowStepRunStatus::Retrying) {
+        if (WorkflowStepRunStatus::Retrying === $status) {
             return $this->stepStates[$stepCode] = 'retrying';
         }
 
@@ -118,12 +118,12 @@ final class WorkflowRunCompletionDecider
             $definition->step($stepCode)->dependsOn(),
         );
 
-        if ($dependencyStates === [] || $this->allDependenciesCompleted($dependencyStates)) {
+        if ([] === $dependencyStates || $this->allDependenciesCompleted($dependencyStates)) {
             return $this->stepStates[$stepCode] = 'runnable';
         }
 
         foreach ($dependencyStates as $dependencyState) {
-            if (in_array($dependencyState, ['running', 'retrying', 'waiting', 'runnable'], true)) {
+            if (\in_array($dependencyState, ['running', 'retrying', 'waiting', 'runnable'], true)) {
                 return $this->stepStates[$stepCode] = 'waiting';
             }
         }
@@ -137,7 +137,7 @@ final class WorkflowRunCompletionDecider
     private function allDependenciesCompleted(array $dependencyStates): bool
     {
         foreach ($dependencyStates as $dependencyState) {
-            if ($dependencyState !== 'completed') {
+            if ('completed' !== $dependencyState) {
                 return false;
             }
         }

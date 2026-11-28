@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Integration;
 
-use Closure;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Tools\DsnParser;
 use Doctrine\ORM\EntityManager;
@@ -38,7 +37,7 @@ final class PayloadContentRaceDatabaseTest extends TestCase
     {
         $this->url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($this->url === null) {
+        if (null === $this->url) {
             self::markTestSkipped('Two concurrent workers need FLUXX_TEST_DATABASE_URL.');
         }
 
@@ -57,7 +56,7 @@ final class PayloadContentRaceDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function two_workers_storing_the_same_content_for_two_batches_both_succeed(): void
+    public function twoWorkersStoringTheSameContentForTwoBatchesBothSucceed(): void
     {
         $setup = $this->entityManager();
         $run = new WorkflowRun('run-1', 'contacts', 'API', 'Hubspot', 'manual');
@@ -91,7 +90,7 @@ final class PayloadContentRaceDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function the_branches_of_one_step_still_share_one_content(): void
+    public function theBranchesOfOneStepStillShareOneContent(): void
     {
         $entityManager = $this->entityManager();
         $run = new WorkflowRun('run-1', 'contacts', 'API', 'Hubspot', 'manual');
@@ -122,8 +121,8 @@ final class PayloadContentRaceDatabaseTest extends TestCase
     private function entityManager(): EntityManager
     {
         $connection = DriverManager::getConnection((new DsnParser(['postgresql' => 'pdo_pgsql']))->parse((string) $this->url));
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
         $entityManager = null;
         $registry = function () use (&$entityManager): ManagerRegistry {
@@ -133,11 +132,11 @@ final class PayloadContentRaceDatabaseTest extends TestCase
 
             return $registry;
         };
-        $configuration->setRepositoryFactory(new class ($registry) implements RepositoryFactory {
+        $configuration->setRepositoryFactory(new class($registry) implements RepositoryFactory {
             /** @var array<string, EntityRepository<object>> */
             private array $repositories = [];
 
-            public function __construct(private readonly Closure $registry)
+            public function __construct(private readonly \Closure $registry)
             {
             }
 
@@ -145,7 +144,7 @@ final class PayloadContentRaceDatabaseTest extends TestCase
             {
                 $class = $entityManager->getClassMetadata($entityName)->customRepositoryClassName ?? EntityRepository::class;
 
-                return $this->repositories[$entityName] ??= $class === EntityRepository::class
+                return $this->repositories[$entityName] ??= EntityRepository::class === $class
                     ? new EntityRepository($entityManager, $entityManager->getClassMetadata($entityName))
                     : new $class(($this->registry)());
             }

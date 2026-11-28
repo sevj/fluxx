@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Workflow\Report;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
@@ -32,12 +31,12 @@ use Symfony\Component\DependencyInjection\ServiceLocator;
 final class RunReportBuilderTest extends TestCase
 {
     private InMemoryStepRunLookup $stepRunLookup;
-    private DateTimeImmutable $origin;
+    private \DateTimeImmutable $origin;
 
     protected function setUp(): void
     {
         $this->stepRunLookup = new InMemoryStepRunLookup();
-        $this->origin = new DateTimeImmutable('2026-11-17 08:00:00');
+        $this->origin = new \DateTimeImmutable('2026-11-17 08:00:00');
     }
 
     /**
@@ -46,7 +45,7 @@ final class RunReportBuilderTest extends TestCase
     public static function statuses(): iterable
     {
         foreach (WorkflowRunStatus::cases() as $status) {
-            if ($status === WorkflowRunStatus::PayloadsPruned) {
+            if (WorkflowRunStatus::PayloadsPruned === $status) {
                 continue;
             }
 
@@ -56,7 +55,7 @@ final class RunReportBuilderTest extends TestCase
 
     #[Test]
     #[DataProvider('statuses')]
-    public function report_built_for_completed_and_warning_runs_only(WorkflowRunStatus $status, bool $reportable): void
+    public function reportBuiltForCompletedAndWarningRunsOnly(WorkflowRunStatus $status, bool $reportable): void
     {
         $run = $this->workflowRun($status);
         $this->stepRun($run, 'read', 'read', 1, '00:00', '00:10');
@@ -71,10 +70,10 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function only_completed_runs_and_pruned_runs_whose_steps_ended_are_reportable(): void
+    public function onlyCompletedRunsAndPrunedRunsWhoseStepsEndedAreReportable(): void
     {
         foreach (WorkflowRunStatus::cases() as $status) {
-            if ($status !== WorkflowRunStatus::PayloadsPruned) {
+            if (WorkflowRunStatus::PayloadsPruned !== $status) {
                 self::assertSame($status->isCompleted(), $this->builder()->isReportable($this->workflowRun($status)), $status->value);
             }
         }
@@ -95,7 +94,7 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function a_pruned_run_without_failed_step_is_reported_with_its_warnings(): void
+    public function aPrunedRunWithoutFailedStepIsReportedWithItsWarnings(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::CompletedWithWarnings);
         $this->stepRun($run, 'read', 'read', 1, '00:00', '00:10');
@@ -105,7 +104,7 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function a_pruned_run_with_a_failed_step_is_not_reported(): void
+    public function aPrunedRunWithAFailedStepIsNotReported(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::Failed);
         $this->stepRun($run, 'read', 'read', 1, '00:00', '00:10')->markFailed('boom');
@@ -117,7 +116,7 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function objects_merge_step_reports_and_metadata_fallback(): void
+    public function objectsMergeStepReportsAndMetadataFallback(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::Completed);
         $this->stepRun($run, 'write', 'write_companies', 2, '00:10', '00:40')->replaceReport(
@@ -189,7 +188,7 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function links_are_reported_apart_from_objects_even_under_the_same_label(): void
+    public function linksAreReportedApartFromObjectsEvenUnderTheSameLabel(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::Completed);
         $this->stepRun($run, 'write', 'write_companies', 1, '00:00', '00:10')->replaceReport(StepReport::objects('Companies')->created(3)->toArray());
@@ -220,10 +219,10 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function rejected_objects_are_all_kept(): void
+    public function rejectedObjectsAreAllKept(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::Completed);
-        $rejected = array_map(static fn (int $i): array => ['key' => 'k-' . $i, 'message' => 'Invalid'], range(1, 80));
+        $rejected = array_map(static fn (int $i): array => ['key' => 'k-'.$i, 'message' => 'Invalid'], range(1, 80));
         $this->stepRun($run, 'write', 'first', 1, '00:00', '00:10')->replaceReport(StepReport::objects('Contacts')->rejected($rejected)->toArray());
         $this->stepRun($run, 'write', 'second', 2, '00:00', '00:10')->replaceReport(StepReport::objects('Contacts')->rejected($rejected)->toArray());
 
@@ -235,7 +234,7 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function an_unreadable_step_report_is_listed_and_the_report_still_built(): void
+    public function anUnreadableStepReportIsListedAndTheReportStillBuilt(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::Completed);
         $this->stepRun($run, 'write', 'write_contacts', 1, '00:00', '00:10', ['created' => 3])->replaceReport(['v' => 1, 'objects' => ['label' => 'Contacts', 'excluded' => 'broken']]);
@@ -251,7 +250,7 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function checks_are_listed_with_their_step(): void
+    public function checksAreListedWithTheirStep(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::CompletedWithWarnings);
         $this->stepRun($run, 'check', 'verify', 1, '00:00', '00:10')->replaceReport((new CheckReport())
@@ -269,7 +268,7 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function steps_carry_timing_counters_throughput_and_the_critical_path(): void
+    public function stepsCarryTimingCountersThroughputAndTheCriticalPath(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::Completed);
         $this->stepRun($run, 'read', 'read', 1, '00:00', '00:10', processed: 50, memory: 2048);
@@ -312,25 +311,25 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function anomaly_lines_are_all_kept_largest_count_first(): void
+    public function anomalyLinesAreAllKeptLargestCountFirst(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::Completed);
         $lines = ['label' => 'not a count'];
         foreach (range(1, 30) as $i) {
-            $lines['owner-' . $i] = $i;
+            $lines['owner-'.$i] = $i;
         }
         $this->stepRun($run, 'write', 'write', 1, '00:00', '00:10')->replaceReport(StepReport::objects('Contacts')->anomaly('Unresolved owners', $lines)->toArray());
 
         $anomaly = $this->builder()->build($run)['anomalies'][0];
 
         self::assertCount(31, $anomaly['lines']);
-        self::assertSame(['owner-30', 'owner-29', 'owner-28'], array_slice(array_keys($anomaly['lines']), 0, 3));
+        self::assertSame(['owner-30', 'owner-29', 'owner-28'], \array_slice(array_keys($anomaly['lines']), 0, 3));
         self::assertSame('label', array_key_last($anomaly['lines']));
         self::assertSame(31, $anomaly['line_total']);
     }
 
     #[Test]
-    public function a_relaunched_run_leaves_its_preserved_steps_out_of_the_critical_path(): void
+    public function aRelaunchedRunLeavesItsPreservedStepsOutOfTheCriticalPath(): void
     {
         $run = new WorkflowRun('run-2', 'sync', 'src', 'tgt', 'relaunch');
         $run->markRunning($this->at('10:00'));
@@ -352,7 +351,7 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function the_critical_path_starts_no_earlier_than_the_run(): void
+    public function theCriticalPathStartsNoEarlierThanTheRun(): void
     {
         $run = new WorkflowRun('run-2', 'sync', 'src', 'tgt', 'relaunch');
         $run->markRunning($this->at('00:30'));
@@ -366,7 +365,7 @@ final class RunReportBuilderTest extends TestCase
     }
 
     #[Test]
-    public function failing_section_is_marked_unavailable(): void
+    public function failingSectionIsMarkedUnavailable(): void
     {
         $run = $this->workflowRun(WorkflowRunStatus::Completed);
         $definition = $this->definition([$this->step('read')], new WorkflowReportConfiguration([
@@ -387,12 +386,12 @@ final class RunReportBuilderTest extends TestCase
             ['title' => 'Mailing', 'available' => true, 'message' => null, 'lines' => [['label' => 'Sent', 'detail' => '12', 'status' => 'ok']]],
             ['title' => 'FailingSection', 'available' => false, 'message' => 'HubSpot is down', 'lines' => []],
             ['title' => 'MalformedSection', 'available' => false, 'message' => 'Each line of report section "Broken" needs a label.', 'lines' => []],
-            ['title' => 'UnregisteredSection', 'available' => false, 'message' => sprintf('The section service "%s" is not registered.', UnregisteredSection::class), 'lines' => []],
+            ['title' => 'UnregisteredSection', 'available' => false, 'message' => \sprintf('The section service "%s" is not registered.', UnregisteredSection::class), 'lines' => []],
         ], $report['sections']);
     }
 
     #[Test]
-    public function a_section_class_must_implement_the_section_interface(): void
+    public function aSectionClassMustImplementTheSectionInterface(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -483,11 +482,11 @@ final class RunReportBuilderTest extends TestCase
         return $stepRun;
     }
 
-    private function at(string $offset): DateTimeImmutable
+    private function at(string $offset): \DateTimeImmutable
     {
         [$minutes, $seconds] = array_map('intval', explode(':', $offset));
 
-        return $this->origin->modify(sprintf('+%d seconds', $minutes * 60 + $seconds));
+        return $this->origin->modify(\sprintf('+%d seconds', $minutes * 60 + $seconds));
     }
 }
 

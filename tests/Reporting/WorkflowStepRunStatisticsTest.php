@@ -4,23 +4,20 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Reporting;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\WorkflowRun;
-use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 
 final class WorkflowStepRunStatisticsTest extends TestCase
 {
     #[Test]
-    public function it_fetches_only_latest_requested_step_runs_per_run(): void
+    public function itFetchesOnlyLatestRequestedStepRunsPerRun(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())
@@ -115,7 +112,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
     }
 
     #[Test]
-    public function it_summarizes_step_metrics_for_multiple_runs_without_hydration(): void
+    public function itSummarizesStepMetricsForMultipleRunsWithoutHydration(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())
@@ -158,7 +155,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
     }
 
     #[Test]
-    public function it_fetches_only_errored_step_rows_for_requested_runs(): void
+    public function itFetchesOnlyErroredStepRowsForRequestedRuns(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())
@@ -223,8 +220,8 @@ final class WorkflowStepRunStatisticsTest extends TestCase
                     'durationMs' => 420,
                     'memoryPeakBytes' => 2048,
                     'retries' => 2,
-                    'startedAt' => new DateTimeImmutable('2026-07-22 10:00:00'),
-                    'finishedAt' => new DateTimeImmutable('2026-07-22 10:01:00'),
+                    'startedAt' => new \DateTimeImmutable('2026-07-22 10:00:00'),
+                    'finishedAt' => new \DateTimeImmutable('2026-07-22 10:01:00'),
                     'error' => 'boom',
                     'errorDetails' => ['category: fatal', 'code: E42'],
                     'checkDeviations' => [],
@@ -256,7 +253,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
     }
 
     #[Test]
-    public function it_aggregates_latest_step_statistics_without_hydrating_step_runs(): void
+    public function itAggregatesLatestStepStatisticsWithoutHydratingStepRuns(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())
@@ -265,7 +262,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
                 self::stringContains('GROUP BY workflow_step_run.step_name'),
                 [
                     'workflowName' => 'workflow',
-                    'startAt' => new DateTimeImmutable('2026-07-01 00:00:00'),
+                    'startAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
                     'failedStatus' => 'failed',
                     'noDeduplicationStatus' => 'none',
                 ],
@@ -293,7 +290,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
                 self::stringContains('COUNT(DISTINCT workflow_step_run.workflow_run_id)'),
                 [
                     'workflowName' => 'workflow',
-                    'startAt' => new DateTimeImmutable('2026-07-01 00:00:00'),
+                    'startAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
                 ],
                 [
                     'startAt' => Types::DATETIME_IMMUTABLE,
@@ -321,7 +318,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
                 ],
             ],
             $statistics->aggregateLatestStepStatisticsSince(
-                new DateTimeImmutable('2026-07-01 00:00:00'),
+                new \DateTimeImmutable('2026-07-01 00:00:00'),
                 'workflow',
             ),
         );
@@ -337,7 +334,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
             trigger: 'runtime',
         );
 
-        $idProperty = new ReflectionProperty(WorkflowRun::class, 'id');
+        $idProperty = new \ReflectionProperty(WorkflowRun::class, 'id');
         $idProperty->setValue($workflowRun, $databaseId);
 
         return $workflowRun;

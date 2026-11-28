@@ -27,12 +27,12 @@ enum WorkflowRunStatus: string
      */
     public function hasStarted(): bool
     {
-        return !in_array($this, [self::Pending, self::Relaunched], true);
+        return !\in_array($this, [self::Pending, self::Relaunched], true);
     }
 
     public function isActive(): bool
     {
-        return in_array($this, [self::Pending, self::Relaunched, self::Retrying, self::Waiting, self::Running], true);
+        return \in_array($this, [self::Pending, self::Relaunched, self::Retrying, self::Waiting, self::Running], true);
     }
 
     /**
@@ -41,7 +41,7 @@ enum WorkflowRunStatus: string
      */
     public function isRelaunchable(): bool
     {
-        return in_array($this, [self::Completed, self::CompletedWithWarnings, self::Failed, self::PartiallyFailed, self::Cancelled], true);
+        return \in_array($this, [self::Completed, self::CompletedWithWarnings, self::Failed, self::PartiallyFailed, self::Cancelled], true);
     }
 
     /**
@@ -50,6 +50,6 @@ enum WorkflowRunStatus: string
      */
     public function isCompleted(): bool
     {
-        return $this === self::Completed || $this === self::CompletedWithWarnings;
+        return self::Completed === $this || self::CompletedWithWarnings === $this;
     }
 }

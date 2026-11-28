@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Error;
 
-use RuntimeException;
-use Throwable;
-
-class BusinessWorkflowException extends RuntimeException implements WorkflowErrorInterface
+class BusinessWorkflowException extends \RuntimeException implements WorkflowErrorInterface
 {
     /**
      * @param array<string, mixed> $context
@@ -16,7 +13,7 @@ class BusinessWorkflowException extends RuntimeException implements WorkflowErro
         string $message,
         private readonly ?string $workflowErrorCode = null,
         private readonly array $context = [],
-        ?Throwable $previous = null,
+        ?\Throwable $previous = null,
     ) {
         parent::__construct($message, 0, $previous);
     }

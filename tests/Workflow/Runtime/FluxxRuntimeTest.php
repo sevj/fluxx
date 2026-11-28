@@ -9,18 +9,18 @@ use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Exception\EntityManagerClosed;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowPayload;
 use Fluxx\Entity\WorkflowPayloadContent;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
-use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Repository\FluxxSettingLookupInterface;
 use Fluxx\Repository\WorkflowPayloadLookupInterface;
 use Fluxx\Repository\WorkflowRunLookupInterface;
-use Fluxx\Tests\Fixture\RunInterruptingStep;
 use Fluxx\Settings\RuntimeSettingsManager;
 use Fluxx\Tests\Fixture\InMemoryStepRunLookup;
+use Fluxx\Tests\Fixture\RunInterruptingStep;
 use Fluxx\Tests\Fixture\StubIdempotentStep;
 use Fluxx\Workflow\Check\CheckOutcome;
 use Fluxx\Workflow\Check\CheckReport;
@@ -32,15 +32,15 @@ use Fluxx\Workflow\Error\WorkflowErrorCategory;
 use Fluxx\Workflow\Error\WorkflowErrorInterface;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
+use Fluxx\Workflow\Message\BuildRunReportMessage;
 use Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface;
 use Fluxx\Workflow\Progress\StepProgress;
 use Fluxx\Workflow\Progress\StepProgressReporter;
 use Fluxx\Workflow\Progress\StepProgressStoreInterface;
 use Fluxx\Workflow\Report\ReportCarryingExceptionInterface;
-use Fluxx\Workflow\Report\Severity;
 use Fluxx\Workflow\Report\StepReport;
 use Fluxx\Workflow\Report\WorkflowReportConfiguration;
-use Fluxx\Workflow\Message\BuildRunReportMessage;
+use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Retry\WorkflowRetryBackoffStrategy;
 use Fluxx\Workflow\Retry\WorkflowRetryPolicy;
 use Fluxx\Workflow\Runtime\FluxxRuntime;
@@ -49,20 +49,17 @@ use Fluxx\Workflow\Runtime\WorkflowIdempotenceResolver;
 use Fluxx\Workflow\Runtime\WorkflowRetryScheduler;
 use Fluxx\Workflow\Runtime\WorkflowRunCompletionDecider;
 use Fluxx\Workflow\Runtime\WorkflowStepFailedException;
-use Fluxx\Workflow\Result\WorkflowStepResult;
-use Fluxx\Workflow\SynchronizationRegistry;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepInput;
+use Fluxx\Workflow\SynchronizationRegistry;
 use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowInterface;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ReflectionProperty;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
@@ -113,7 +110,7 @@ final class FluxxRuntimeTest extends TestCase
             }
         });
         $this->entityManager->method('flush')->willReturnCallback(function (?object $entity = null) use (&$txActive): void {
-            if ($this->flushOverride !== null) {
+            if (null !== $this->flushOverride) {
                 ($this->flushOverride)();
 
                 return;
@@ -130,7 +127,7 @@ final class FluxxRuntimeTest extends TestCase
             $this->transactionSequence[] = 'commit';
         });
         $this->entityManager->method('rollback')->willReturnCallback(function () use (&$txActive): void {
-            if ($this->rollbackOverride !== null) {
+            if (null !== $this->rollbackOverride) {
                 ($this->rollbackOverride)();
 
                 return;
@@ -197,7 +194,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_binds_progress_reporting_to_the_running_step_and_clears_it_afterwards(): void
+    public function itBindsProgressReportingToTheRunningStepAndClearsItAfterwards(): void
     {
         $saved = [];
         $cleared = [];
@@ -208,7 +205,7 @@ final class FluxxRuntimeTest extends TestCase
 
             public function save(string $runId, string $stepCode, StepProgress $progress): void
             {
-                $this->saved[] = $stepCode . ':' . $progress->done();
+                $this->saved[] = $stepCode.':'.$progress->done();
             }
 
             public function clear(string $runId, string $stepCode): void
@@ -242,7 +239,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_lets_a_step_read_the_output_of_a_declared_ancestor(): void
+    public function itLetsAStepReadTheOutputOfADeclaredAncestor(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Running);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -269,7 +266,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_fails_the_step_when_an_ancestor_output_cannot_be_found(): void
+    public function itFailsTheStepWhenAnAncestorOutputCannotBeFound(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Running);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -285,14 +282,14 @@ final class FluxxRuntimeTest extends TestCase
 
         $this->runtime = $this->buildRuntime(new SynchronizationRegistry([$this->lineageWorkflow(new WorkflowStepDefinition('third', 'Third', WorkflowStepType::Read, $handler, ['second'], reads: ['first']))]));
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('could not find the output of its ancestor "first"');
 
         $this->runtime->runStep('run-1', 'third');
     }
 
     #[Test]
-    public function it_does_not_load_any_input_for_a_join_step(): void
+    public function itDoesNotLoadAnyInputForAJoinStep(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Running);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -329,7 +326,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function downstream_runs_after_warning_step(): void
+    public function downstreamRunsAfterWarningStep(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Running);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -354,7 +351,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_returns_no_steps_when_run_is_already_terminal(): void
+    public function itReturnsNoStepsWhenRunIsAlreadyTerminal(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Completed);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -365,7 +362,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_does_not_resurrect_a_run_marked_terminal_during_step_execution(): void
+    public function itDoesNotResurrectARunMarkedTerminalDuringStepExecution(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Running);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -379,7 +376,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_executes_a_root_step_and_marks_it_completed(): void
+    public function itExecutesARootStepAndMarksItCompleted(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -393,7 +390,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function no_report_without_configuration(): void
+    public function noReportWithoutConfiguration(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -405,7 +402,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function a_completed_run_requests_its_report_once_its_status_is_committed(): void
+    public function aCompletedRunRequestsItsReportOnceItsStatusIsCommitted(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -413,7 +410,7 @@ final class FluxxRuntimeTest extends TestCase
         $sequenceAtDispatch = null;
         $this->messageBus->expects(self::once())
             ->method('dispatch')
-            ->with(self::callback(static fn (object $message): bool => $message instanceof BuildRunReportMessage && $message->runId() === 'run-1'))
+            ->with(self::callback(static fn (object $message): bool => $message instanceof BuildRunReportMessage && 'run-1' === $message->runId()))
             ->willReturnCallback(function (object $message) use (&$sequenceAtDispatch): Envelope {
                 $sequenceAtDispatch = $this->transactionSequence;
 
@@ -427,7 +424,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function a_failed_report_request_leaves_the_completed_run_and_step_untouched(): void
+    public function aFailedReportRequestLeavesTheCompletedRunAndStepUntouched(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -447,7 +444,7 @@ final class FluxxRuntimeTest extends TestCase
         $this->messageBus->expects(self::once())
             ->method('dispatch')
             ->with(self::isInstanceOf(BuildRunReportMessage::class))
-            ->willThrowException(new RuntimeException('Redis is down'));
+            ->willThrowException(new \RuntimeException('Redis is down'));
         $this->workflowExecutionLockManager->expects(self::once())->method('releaseForRun')->with($workflowRun, 'completed');
 
         $next = $this->runtime->runStep('run-1', 'fetch');
@@ -463,7 +460,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function a_run_completed_with_warnings_requests_its_report(): void
+    public function aRunCompletedWithWarningsRequestsItsReport(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -480,7 +477,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function a_failed_run_requests_no_report(): void
+    public function aFailedRunRequestsNoReport(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -496,7 +493,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function report_is_stored_on_step_run(): void
+    public function reportIsStoredOnStepRun(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -509,7 +506,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function a_step_without_report_stores_none(): void
+    public function aStepWithoutReportStoresNone(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -520,7 +517,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function idempotence_hit_keeps_report(): void
+    public function idempotenceHitKeepsReport(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -539,7 +536,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function deviations_never_fail_the_step(): void
+    public function deviationsNeverFailTheStep(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -560,7 +557,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function warning_deviation_completes_with_warnings(): void
+    public function warningDeviationCompletesWithWarnings(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -580,7 +577,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function all_ok_completes(): void
+    public function allOkCompletes(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -600,7 +597,7 @@ final class FluxxRuntimeTest extends TestCase
 
     #[Test]
     #[DataProvider('resultsWithoutChecks')]
-    public function a_check_step_without_checks_fails_without_retry(WorkflowStepResult $result): void
+    public function aCheckStepWithoutChecksFailsWithoutRetry(WorkflowStepResult $result): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -630,11 +627,11 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function handler_exception_is_technical_and_retried(): void
+    public function handlerExceptionIsTechnicalAndRetried(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
-        $this->registryWithCheck(new StubCheckStep(new RuntimeException('HubSpot unreachable')), new WorkflowRetryPolicy(maxRetries: 3, delaySeconds: 60));
+        $this->registryWithCheck(new StubCheckStep(new \RuntimeException('HubSpot unreachable')), new WorkflowRetryPolicy(maxRetries: 3, delaySeconds: 60));
 
         $this->messageBus->expects(self::once())->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
 
@@ -647,7 +644,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_deduplicates_a_step_via_idempotence_hit(): void
+    public function itDeduplicatesAStepViaIdempotenceHit(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -671,7 +668,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_schedules_a_retry_for_a_technical_error_and_dispatches_a_delayed_message(): void
+    public function itSchedulesARetryForATechnicalErrorAndDispatchesADelayedMessage(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -686,7 +683,7 @@ final class FluxxRuntimeTest extends TestCase
         $this->messageBus
             ->expects(self::once())
             ->method('dispatch')
-            ->willReturnCallback(function (object $message) use (&$dispatchedDelay): Envelope {
+            ->willReturnCallback(static function (object $message) use (&$dispatchedDelay): Envelope {
                 if ($message instanceof Envelope) {
                     foreach ($message->all() as $stamps) {
                         foreach ($stamps as $stamp) {
@@ -708,7 +705,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_marks_a_business_error_as_failed_without_retry(): void
+    public function itMarksABusinessErrorAsFailedWithoutRetry(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -730,7 +727,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function a_failed_step_keeps_the_report_carried_by_its_exception(): void
+    public function aFailedStepKeepsTheReportCarriedByItsException(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -749,7 +746,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function a_failure_without_report_clears_the_report_of_a_previous_attempt(): void
+    public function aFailureWithoutReportClearsTheReportOfAPreviousAttempt(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -757,7 +754,7 @@ final class FluxxRuntimeTest extends TestCase
         $attempt = 0;
         $handler = $this->createMock(ExecutableWorkflowStepInterface::class);
         $handler->method('execute')->willReturnCallback(static function () use (&$attempt, $report): never {
-            throw ++$attempt === 1 ? new ReportCarryingFailure($report, WorkflowErrorCategory::Technical) : new BusinessStepFailure('plain');
+            throw 1 === ++$attempt ? new ReportCarryingFailure($report, WorkflowErrorCategory::Technical) : new BusinessStepFailure('plain');
         });
         $this->registryWithHandler($handler, retryPolicy: new WorkflowRetryPolicy(maxRetries: 3, delaySeconds: 60));
         $this->messageBus->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
@@ -777,27 +774,27 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function the_connection_fallback_stores_the_report_of_a_failed_step(): void
+    public function theConnectionFallbackStoresTheReportOfAFailedStep(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
-        (new ReflectionProperty(WorkflowRun::class, 'id'))->setValue($workflowRun, 42);
+        (new \ReflectionProperty(WorkflowRun::class, 'id'))->setValue($workflowRun, 42);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
         $report = StepReport::objects('Contacts')->read(3)->toArray();
 
-        $this->flushOverride = function (): void {
+        $this->flushOverride = static function (): void {
             static $flushCount = 0;
 
             if (++$flushCount >= 2) {
                 throw new EntityManagerClosed('The EntityManager is closed.');
             }
         };
-        $this->rollbackOverride = function (): void {
+        $this->rollbackOverride = static function (): void {
             throw new EntityManagerClosed('The EntityManager is closed.');
         };
 
         $statements = [];
         $connection = $this->entityManager->getConnection();
-        $connection->method('executeStatement')->willReturnCallback(function (string $sql, array $parameters) use (&$statements): int {
+        $connection->method('executeStatement')->willReturnCallback(static function (string $sql, array $parameters) use (&$statements): int {
             $statements[] = [$sql, $parameters];
 
             return 1;
@@ -806,8 +803,8 @@ final class FluxxRuntimeTest extends TestCase
         $connection->method('rollBack')->willReturnCallback(static function (): void {});
 
         $handler = $this->createMock(ExecutableWorkflowStepInterface::class);
-        $handler->method('execute')->willReturnCallback(function () use ($workflowRun, $report): never {
-            (new ReflectionProperty(WorkflowStepRun::class, 'id'))->setValue($workflowRun->stepRuns()->first(), 7);
+        $handler->method('execute')->willReturnCallback(static function () use ($workflowRun, $report): never {
+            (new \ReflectionProperty(WorkflowStepRun::class, 'id'))->setValue($workflowRun->stepRuns()->first(), 7);
 
             throw new ReportCarryingFailure($report);
         });
@@ -824,7 +821,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_does_not_execute_a_failed_step_again_while_a_sibling_branch_is_running(): void
+    public function itDoesNotExecuteAFailedStepAgainWhileASiblingBranchIsRunning(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Running);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -850,7 +847,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_still_executes_a_step_reset_by_a_relaunch(): void
+    public function itStillExecutesAStepResetByARelaunch(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Relaunched);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -869,7 +866,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_synchronizes_a_run_cancelled_in_another_process_and_stops(): void
+    public function itSynchronizesARunCancelledInAnotherProcessAndStops(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Running);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -886,7 +883,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_wraps_successful_execution_in_a_single_transaction(): void
+    public function itWrapsSuccessfulExecutionInASingleTransaction(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -897,7 +894,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_stores_a_single_payload_row_when_records_fit_the_chunk_size(): void
+    public function itStoresASinglePayloadRowWhenRecordsFitTheChunkSize(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -925,7 +922,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_splits_a_large_output_into_multiple_payload_rows_using_the_bundle_default(): void
+    public function itSplitsALargeOutputIntoMultiplePayloadRowsUsingTheBundleDefault(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -933,7 +930,7 @@ final class FluxxRuntimeTest extends TestCase
         $this->maxPayloadRecords = 3;
 
         $records = [];
-        for ($i = 1; $i <= 7; $i++) {
+        for ($i = 1; $i <= 7; ++$i) {
             $records[] = ['id' => $i];
         }
 
@@ -959,7 +956,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_honours_a_per_step_chunk_size_override(): void
+    public function itHonoursAPerStepChunkSizeOverride(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -967,7 +964,7 @@ final class FluxxRuntimeTest extends TestCase
         $this->maxPayloadRecords = 1000;
 
         $records = [];
-        for ($i = 1; $i <= 5; $i++) {
+        for ($i = 1; $i <= 5; ++$i) {
             $records[] = ['id' => $i];
         }
 
@@ -992,7 +989,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_disables_chunking_when_bundle_default_is_zero(): void
+    public function itDisablesChunkingWhenBundleDefaultIsZero(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -1000,7 +997,7 @@ final class FluxxRuntimeTest extends TestCase
         $this->maxPayloadRecords = 0;
 
         $records = [];
-        for ($i = 1; $i <= 5; $i++) {
+        for ($i = 1; $i <= 5; ++$i) {
             $records[] = ['id' => $i];
         }
 
@@ -1025,7 +1022,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_disables_chunking_when_per_step_override_is_zero(): void
+    public function itDisablesChunkingWhenPerStepOverrideIsZero(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -1033,7 +1030,7 @@ final class FluxxRuntimeTest extends TestCase
         $this->maxPayloadRecords = 2;
 
         $records = [];
-        for ($i = 1; $i <= 5; $i++) {
+        for ($i = 1; $i <= 5; ++$i) {
             $records[] = ['id' => $i];
         }
 
@@ -1058,7 +1055,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_rolls_back_the_handler_before_recording_a_technical_error(): void
+    public function itRollsBackTheHandlerBeforeRecordingATechnicalError(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -1081,7 +1078,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_runs_the_handler_in_the_transaction_of_the_step_outcome(): void
+    public function itRunsTheHandlerInTheTransactionOfTheStepOutcome(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -1102,7 +1099,7 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_runs_a_non_transactional_handler_outside_any_transaction(): void
+    public function itRunsANonTransactionalHandlerOutsideAnyTransaction(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
@@ -1123,14 +1120,14 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_closes_a_lost_connection_before_saving_the_outcome_of_a_non_transactional_step(): void
+    public function itClosesALostConnectionBeforeSavingTheOutcomeOfANonTransactionalStep(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
 
         $connection = $this->entityManager->getConnection();
         $connection->method('executeQuery')->willThrowException(
-            new class('server closed the connection') extends RuntimeException implements DbalException {},
+            new class('server closed the connection') extends \RuntimeException implements DbalException {},
         );
         $connection->expects(self::once())->method('close');
         $this->registryWithHandler(new StubResultStep(new WorkflowStepResult()), transactional: false);
@@ -1141,26 +1138,26 @@ final class FluxxRuntimeTest extends TestCase
     }
 
     #[Test]
-    public function it_records_the_step_and_run_failures_against_the_connection_when_the_entity_manager_is_closed(): void
+    public function itRecordsTheStepAndRunFailuresAgainstTheConnectionWhenTheEntityManagerIsClosed(): void
     {
         $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Pending);
-        (new ReflectionProperty(WorkflowRun::class, 'id'))->setValue($workflowRun, 42);
+        (new \ReflectionProperty(WorkflowRun::class, 'id'))->setValue($workflowRun, 42);
         $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
 
-        $this->flushOverride = function (): void {
+        $this->flushOverride = static function (): void {
             static $flushCount = 0;
 
             if (++$flushCount >= 2) {
                 throw new EntityManagerClosed('The EntityManager is closed.');
             }
         };
-        $this->rollbackOverride = function (): void {
+        $this->rollbackOverride = static function (): void {
             throw new EntityManagerClosed('The EntityManager is closed.');
         };
 
         $statements = [];
         $connection = $this->entityManager->getConnection();
-        $connection->method('executeStatement')->willReturnCallback(function (string $sql, array $parameters) use (&$statements): int {
+        $connection->method('executeStatement')->willReturnCallback(static function (string $sql, array $parameters) use (&$statements): int {
             $statements[] = [$sql, $parameters];
 
             return 1;
@@ -1171,7 +1168,7 @@ final class FluxxRuntimeTest extends TestCase
         $releaseCalls = [];
         $this->workflowExecutionLockManager
             ->method('releaseForRun')
-            ->willReturnCallback(function (WorkflowRun $run, string $reason) use (&$releaseCalls): void {
+            ->willReturnCallback(static function (WorkflowRun $run, string $reason) use (&$releaseCalls): void {
                 $releaseCalls[] = [$run->status(), $reason];
             });
 
@@ -1403,7 +1400,7 @@ final class StubResultStep implements ExecutableWorkflowStepInterface
         return 'write';
     }
 
-    public function execute(\Fluxx\Workflow\Context\WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult
+    public function execute(WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult
     {
         return $this->result;
     }
@@ -1465,7 +1462,7 @@ final class FailingStepHandler implements ExecutableWorkflowStepInterface
     }
 }
 
-final class TechnicalStepFailure extends RuntimeException implements WorkflowErrorInterface
+final class TechnicalStepFailure extends \RuntimeException implements WorkflowErrorInterface
 {
     public function workflowErrorCategory(): WorkflowErrorCategory
     {
@@ -1483,7 +1480,7 @@ final class TechnicalStepFailure extends RuntimeException implements WorkflowErr
     }
 }
 
-final class ReportCarryingFailure extends RuntimeException implements ReportCarryingExceptionInterface, WorkflowErrorInterface
+final class ReportCarryingFailure extends \RuntimeException implements ReportCarryingExceptionInterface, WorkflowErrorInterface
 {
     /**
      * @param array<string, mixed> $report
@@ -1514,7 +1511,7 @@ final class ReportCarryingFailure extends RuntimeException implements ReportCarr
     }
 }
 
-final class BusinessStepFailure extends RuntimeException implements WorkflowErrorInterface
+final class BusinessStepFailure extends \RuntimeException implements WorkflowErrorInterface
 {
     public function workflowErrorCategory(): WorkflowErrorCategory
     {

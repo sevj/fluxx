@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fluxx\Controller;
 
 use Fluxx\Ui\WorkflowDetails;
-use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,8 +23,8 @@ final class WorkflowDetailController extends AbstractController
     {
         try {
             $workflow = $this->workflowDetails->overviewForCode($code);
-        } catch (InvalidArgumentException $exception) {
-            throw $this->createNotFoundException(sprintf('Workflow "%s" was not found.', $code), $exception);
+        } catch (\InvalidArgumentException $exception) {
+            throw $this->createNotFoundException(\sprintf('Workflow "%s" was not found.', $code), $exception);
         }
 
         return $this->render('@Fluxx/workflow/show.html.twig', [

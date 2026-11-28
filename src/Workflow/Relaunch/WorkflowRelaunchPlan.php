@@ -7,11 +7,11 @@ namespace Fluxx\Workflow\Relaunch;
 final readonly class WorkflowRelaunchPlan
 {
     /**
-     * @param list<string> $entryStepCodes
-     * @param list<string> $targetStepCodes
-     * @param list<string> $preservedStepCodes
-     * @param array<string, int> $loopRestarts loops among the targets that resume from an iteration after the first:
-     *                                         the iterations before it are preserved
+     * @param list<string>       $entryStepCodes
+     * @param list<string>       $targetStepCodes
+     * @param list<string>       $preservedStepCodes
+     * @param array<string, int> $loopRestarts       loops among the targets that resume from an iteration after the first:
+     *                                               the iterations before it are preserved
      */
     public function __construct(
         private WorkflowRelaunchMode $mode,

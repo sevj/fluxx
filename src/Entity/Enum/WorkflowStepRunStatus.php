@@ -22,6 +22,6 @@ enum WorkflowStepRunStatus: string
      */
     public function isCompleted(): bool
     {
-        return $this === self::Completed || $this === self::CompletedWithWarnings;
+        return self::Completed === $this || self::CompletedWithWarnings === $this;
     }
 }

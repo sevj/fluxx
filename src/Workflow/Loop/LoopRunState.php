@@ -10,9 +10,9 @@ namespace Fluxx\Workflow\Loop;
 final readonly class LoopRunState
 {
     /**
-     * @param int $openedCount iterations opened so far, the highest iteration number
-     * @param array<string, mixed>|null $nextCursor cursor returned by the driver of the latest iteration, not consumed yet
-     * @param int|null $lastIteration the iteration whose driver returned LoopControl::done()
+     * @param int                       $openedCount   iterations opened so far, the highest iteration number
+     * @param array<string, mixed>|null $nextCursor    cursor returned by the driver of the latest iteration, not consumed yet
+     * @param int|null                  $lastIteration the iteration whose driver returned LoopControl::done()
      */
     public function __construct(
         public int $openedCount = 0,

@@ -7,11 +7,11 @@ namespace Fluxx\Ui;
 final readonly class WorkflowStatisticsView
 {
     /**
-     * @param list<WorkflowStatisticsRangeView> $ranges
-     * @param list<WorkflowStatisticsPointView> $points
+     * @param list<WorkflowStatisticsRangeView>  $ranges
+     * @param list<WorkflowStatisticsPointView>  $points
      * @param list<WorkflowStatisticsMetricView> $metrics
-     * @param list<WorkflowStepStatisticsView> $stepMetrics
-     * @param list<int> $yAxisTicks
+     * @param list<WorkflowStepStatisticsView>   $stepMetrics
+     * @param list<int>                          $yAxisTicks
      */
     public function __construct(
         private string $selectedRange,
@@ -94,6 +94,6 @@ final readonly class WorkflowStatisticsView
 
     public function isEmpty(): bool
     {
-        return $this->executionTotal === 0;
+        return 0 === $this->executionTotal;
     }
 }

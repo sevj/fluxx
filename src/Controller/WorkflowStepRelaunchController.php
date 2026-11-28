@@ -29,7 +29,7 @@ final class WorkflowStepRelaunchController extends AbstractController
     {
         $token = (string) $request->request->get('_token');
 
-        if (!$this->isCsrfTokenValid('fluxx.relaunch.step.' . $runId . '.' . $stepCode, $token)) {
+        if (!$this->isCsrfTokenValid('fluxx.relaunch.step.'.$runId.'.'.$stepCode, $token)) {
             throw $this->createAccessDeniedException('Invalid relaunch token.');
         }
 
@@ -44,11 +44,11 @@ final class WorkflowStepRelaunchController extends AbstractController
                 mode: WorkflowRelaunchMode::Step,
                 restartStepCode: $stepCode,
                 trigger: 'ui',
-                reason: is_string($reason) && $reason !== '' ? $reason : null,
+                reason: \is_string($reason) && '' !== $reason ? $reason : null,
                 operatorUser: $this->getUser()?->getUserIdentifier(),
                 fromIteration: $fromIteration,
             );
-            $this->addFlash('success', $fromIteration === null
+            $this->addFlash('success', null === $fromIteration
                 ? new TranslatableMessage('flash.step_relaunched', ['%runId%' => $newRunId], 'fluxx')
                 : new TranslatableMessage('flash.loop_relaunched', ['%runId%' => $newRunId, '%iteration%' => $fromIteration], 'fluxx'));
         } catch (WorkflowExecutionLockConflict $exception) {
@@ -65,7 +65,7 @@ final class WorkflowStepRelaunchController extends AbstractController
 
         $redirect = InternalRedirectTarget::extract($request);
 
-        if ($redirect !== null) {
+        if (null !== $redirect) {
             return $this->redirect($redirect);
         }
 

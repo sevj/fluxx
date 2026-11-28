@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fluxx\Workflow\Loop;
 
 use Fluxx\Workflow\WorkflowStepDefinition;
-use InvalidArgumentException;
 
 /**
  * The inner steps of a loop and how many iterations it may run, and run at once.
@@ -23,16 +22,16 @@ final readonly class WorkflowLoopConfiguration
         private int $maxInFlight = 1,
         private bool $pruneCompletedIterations = false,
     ) {
-        if ($this->steps === []) {
-            throw new InvalidArgumentException('A loop needs at least one inner step.');
+        if ([] === $this->steps) {
+            throw new \InvalidArgumentException('A loop needs at least one inner step.');
         }
 
         if ($this->maxIterations < 1) {
-            throw new InvalidArgumentException('A loop max iterations must be positive.');
+            throw new \InvalidArgumentException('A loop max iterations must be positive.');
         }
 
         if ($this->maxInFlight < 1 || $this->maxInFlight > $this->maxIterations) {
-            throw new InvalidArgumentException('A loop max in flight must be between 1 and its max iterations.');
+            throw new \InvalidArgumentException('A loop max in flight must be between 1 and its max iterations.');
         }
     }
 

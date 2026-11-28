@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
+use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Repository\WorkflowRunRepository;
-use SortDirection;
 
 #[ORM\Entity(repositoryClass: WorkflowRunRepository::class)]
 #[ORM\Table(name: 'fluxx_workflow_run')]
@@ -23,7 +21,7 @@ class WorkflowRun
      * @var Collection<int, WorkflowStepRun>
      */
     #[ORM\OneToMany(mappedBy: 'workflowRun', targetEntity: WorkflowStepRun::class, cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => SortDirection::Ascending, 'id' => SortDirection::Ascending])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $stepRuns;
 
     #[ORM\Id]
@@ -57,13 +55,13 @@ class WorkflowRun
     private array $metadata;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $createdAt;
+    private \DateTimeImmutable $createdAt;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $startedAt = null;
+    private ?\DateTimeImmutable $startedAt = null;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $finishedAt = null;
+    private ?\DateTimeImmutable $finishedAt = null;
 
     #[ORM\Column(length: 190, nullable: true)]
     private ?string $lockKey = null;
@@ -103,7 +101,7 @@ class WorkflowRun
         $this->batchId = $batchId;
         $this->metadata = $metadata;
         $this->status = WorkflowRunStatus::Pending;
-        $this->createdAt = new DateTimeImmutable();
+        $this->createdAt = new \DateTimeImmutable();
         $this->stepRuns = new ArrayCollection();
     }
 
@@ -155,17 +153,17 @@ class WorkflowRun
         return $this->metadata;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function startedAt(): ?DateTimeImmutable
+    public function startedAt(): ?\DateTimeImmutable
     {
         return $this->startedAt;
     }
 
-    public function finishedAt(): ?DateTimeImmutable
+    public function finishedAt(): ?\DateTimeImmutable
     {
         return $this->finishedAt;
     }
@@ -202,7 +200,7 @@ class WorkflowRun
     {
         $errorPayload = $this->metadata['error'] ?? null;
 
-        return is_array($errorPayload) ? $errorPayload : null;
+        return \is_array($errorPayload) ? $errorPayload : null;
     }
 
     /**
@@ -216,7 +214,7 @@ class WorkflowRun
         $parameters = array_diff_key($this->metadata, array_flip(['error', 'relaunch', 'cancellation']));
         $nested = $parameters['parameters'] ?? null;
 
-        if (!is_array($nested)) {
+        if (!\is_array($nested)) {
             return $parameters;
         }
 
@@ -232,7 +230,7 @@ class WorkflowRun
     {
         $relaunch = $this->metadata['relaunch'] ?? null;
 
-        return is_array($relaunch) ? $relaunch : null;
+        return \is_array($relaunch) ? $relaunch : null;
     }
 
     /**
@@ -242,7 +240,7 @@ class WorkflowRun
     {
         $cancellation = $this->metadata['cancellation'] ?? null;
 
-        return is_array($cancellation) ? $cancellation : null;
+        return \is_array($cancellation) ? $cancellation : null;
     }
 
     /**
@@ -280,7 +278,7 @@ class WorkflowRun
     /**
      * @param iterable<WorkflowStepRun> $stepRuns
      */
-    public function lastActivityAt(iterable $stepRuns): DateTimeImmutable
+    public function lastActivityAt(iterable $stepRuns): \DateTimeImmutable
     {
         $lastActivityAt = $this->startedAt ?? $this->createdAt;
 
@@ -295,19 +293,19 @@ class WorkflowRun
         return $lastActivityAt;
     }
 
-    public function markRunning(?DateTimeImmutable $startedAt = null): void
+    public function markRunning(?\DateTimeImmutable $startedAt = null): void
     {
         $this->status = WorkflowRunStatus::Running;
-        $this->startedAt ??= $startedAt ?? new DateTimeImmutable();
+        $this->startedAt ??= $startedAt ?? new \DateTimeImmutable();
         $this->finishedAt = null;
         $this->errorMessage = null;
         $this->clearErrorPayload();
     }
 
-    public function markRetrying(?DateTimeImmutable $startedAt = null): void
+    public function markRetrying(?\DateTimeImmutable $startedAt = null): void
     {
         $this->status = WorkflowRunStatus::Retrying;
-        $this->startedAt ??= $startedAt ?? new DateTimeImmutable();
+        $this->startedAt ??= $startedAt ?? new \DateTimeImmutable();
         $this->finishedAt = null;
         $this->errorMessage = null;
         $this->clearErrorPayload();
@@ -316,16 +314,16 @@ class WorkflowRun
     /**
      * A polling step waits for an external system, and no other step runs or retries.
      */
-    public function markWaiting(?DateTimeImmutable $startedAt = null): void
+    public function markWaiting(?\DateTimeImmutable $startedAt = null): void
     {
         $this->status = WorkflowRunStatus::Waiting;
-        $this->startedAt ??= $startedAt ?? new DateTimeImmutable();
+        $this->startedAt ??= $startedAt ?? new \DateTimeImmutable();
         $this->finishedAt = null;
         $this->errorMessage = null;
         $this->clearErrorPayload();
     }
 
-    public function markRelaunched(?DateTimeImmutable $startedAt = null): void
+    public function markRelaunched(?\DateTimeImmutable $startedAt = null): void
     {
         $this->status = WorkflowRunStatus::Relaunched;
         $this->startedAt = $startedAt;
@@ -334,16 +332,16 @@ class WorkflowRun
         $this->clearErrorPayload();
     }
 
-    public function markCompleted(?DateTimeImmutable $finishedAt = null): void
+    public function markCompleted(?\DateTimeImmutable $finishedAt = null): void
     {
         $this->status = WorkflowRunStatus::Completed;
-        $this->startedAt ??= new DateTimeImmutable();
-        $this->finishedAt = $finishedAt ?? new DateTimeImmutable();
+        $this->startedAt ??= new \DateTimeImmutable();
+        $this->finishedAt = $finishedAt ?? new \DateTimeImmutable();
         $this->errorMessage = null;
         $this->clearErrorPayload();
     }
 
-    public function markCompletedWithWarnings(?DateTimeImmutable $finishedAt = null): void
+    public function markCompletedWithWarnings(?\DateTimeImmutable $finishedAt = null): void
     {
         $this->markCompleted($finishedAt);
         $this->status = WorkflowRunStatus::CompletedWithWarnings;
@@ -361,10 +359,10 @@ class WorkflowRun
         $this->warningCount += $by;
     }
 
-    public function markCancelled(?DateTimeImmutable $finishedAt = null): void
+    public function markCancelled(?\DateTimeImmutable $finishedAt = null): void
     {
         $this->status = WorkflowRunStatus::Cancelled;
-        $this->finishedAt = $finishedAt ?? new DateTimeImmutable();
+        $this->finishedAt = $finishedAt ?? new \DateTimeImmutable();
         $this->errorMessage = null;
         $this->clearErrorPayload();
     }
@@ -372,10 +370,10 @@ class WorkflowRun
     /**
      * @param array<string, mixed>|null $errorPayload
      */
-    public function markFailed(?string $errorMessage = null, ?DateTimeImmutable $finishedAt = null, ?array $errorPayload = null): void
+    public function markFailed(?string $errorMessage = null, ?\DateTimeImmutable $finishedAt = null, ?array $errorPayload = null): void
     {
         $this->status = WorkflowRunStatus::Failed;
-        $this->finishedAt = $finishedAt ?? new DateTimeImmutable();
+        $this->finishedAt = $finishedAt ?? new \DateTimeImmutable();
         $this->errorMessage = $errorMessage;
         $this->storeErrorPayload($errorPayload);
     }
@@ -383,10 +381,10 @@ class WorkflowRun
     /**
      * @param array<string, mixed>|null $errorPayload
      */
-    public function markPartiallyFailed(?string $errorMessage = null, ?DateTimeImmutable $finishedAt = null, ?array $errorPayload = null): void
+    public function markPartiallyFailed(?string $errorMessage = null, ?\DateTimeImmutable $finishedAt = null, ?array $errorPayload = null): void
     {
         $this->status = WorkflowRunStatus::PartiallyFailed;
-        $this->finishedAt = $finishedAt ?? new DateTimeImmutable();
+        $this->finishedAt = $finishedAt ?? new \DateTimeImmutable();
         $this->errorMessage = $errorMessage;
         $this->storeErrorPayload($errorPayload);
     }
@@ -396,7 +394,7 @@ class WorkflowRun
      */
     private function storeErrorPayload(?array $errorPayload): void
     {
-        if ($errorPayload === null) {
+        if (null === $errorPayload) {
             return;
         }
 

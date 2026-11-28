@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Poll;
 
-use InvalidArgumentException;
-
 /**
  * How often a polling step asks again, and how long it may wait in all.
  *
@@ -18,11 +16,11 @@ final readonly class WorkflowPollConfiguration
         private int $timeoutSeconds,
     ) {
         if ($this->everySeconds < 1) {
-            throw new InvalidArgumentException('A polling interval must be positive.');
+            throw new \InvalidArgumentException('A polling interval must be positive.');
         }
 
         if ($this->timeoutSeconds < $this->everySeconds) {
-            throw new InvalidArgumentException('A polling timeout must be at least its interval.');
+            throw new \InvalidArgumentException('A polling timeout must be at least its interval.');
         }
     }
 

@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowErrorMetadataTest extends TestCase
 {
     #[Test]
-    public function workflow_run_stores_and_clears_error_payloads(): void
+    public function workflowRunStoresAndClearsErrorPayloads(): void
     {
         $run = new WorkflowRun(
             runId: 'run-1',
@@ -32,7 +32,7 @@ final class WorkflowErrorMetadataTest extends TestCase
     }
 
     #[Test]
-    public function workflow_run_exposes_relaunch_state_and_metadata(): void
+    public function workflowRunExposesRelaunchStateAndMetadata(): void
     {
         $run = new WorkflowRun(
             runId: 'run-2',
@@ -55,7 +55,7 @@ final class WorkflowErrorMetadataTest extends TestCase
     }
 
     #[Test]
-    public function workflow_step_run_stores_and_clears_error_payloads(): void
+    public function workflowStepRunStoresAndClearsErrorPayloads(): void
     {
         $stepRun = new WorkflowStepRun(
             workflowRun: new WorkflowRun(
@@ -78,7 +78,7 @@ final class WorkflowErrorMetadataTest extends TestCase
     }
 
     #[Test]
-    public function workflow_step_run_can_be_marked_as_relaunched(): void
+    public function workflowStepRunCanBeMarkedAsRelaunched(): void
     {
         $stepRun = new WorkflowStepRun(
             workflowRun: new WorkflowRun(

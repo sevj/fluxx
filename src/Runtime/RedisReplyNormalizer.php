@@ -19,14 +19,14 @@ final readonly class RedisReplyNormalizer
      */
     public static function mapList(mixed $reply): array
     {
-        if (!is_array($reply)) {
+        if (!\is_array($reply)) {
             return [];
         }
 
         $normalized = [];
 
         foreach ($reply as $item) {
-            if (!is_array($item)) {
+            if (!\is_array($item)) {
                 continue;
             }
 
@@ -38,16 +38,17 @@ final readonly class RedisReplyNormalizer
 
     /**
      * @param array<int|string, mixed> $item
+     *
      * @return array<string, mixed>
      */
     public static function map(array $item): array
     {
         if (array_is_list($item)) {
             $normalized = [];
-            $count = count($item);
+            $count = \count($item);
 
             for ($index = 0; $index + 1 < $count; $index += 2) {
-                if (!is_string($item[$index])) {
+                if (!\is_string($item[$index])) {
                     continue;
                 }
 

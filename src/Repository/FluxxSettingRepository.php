@@ -35,7 +35,7 @@ final class FluxxSettingRepository extends ServiceEntityRepository implements Fl
     {
         $setting = $this->findOneBy(['key' => $key]);
 
-        if ($setting === null) {
+        if (null === $setting) {
             $setting = new FluxxSetting($key, $value);
             $this->getEntityManager()->persist($setting);
         } else {

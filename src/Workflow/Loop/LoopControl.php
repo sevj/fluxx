@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Loop;
 
-use InvalidArgumentException;
-
 /**
  * Returned by the driver of a loop: whether another iteration follows, and from which cursor.
  */
@@ -29,7 +27,7 @@ final readonly class LoopControl
     public static function idle(int $seconds): self
     {
         if ($seconds < 1) {
-            throw new InvalidArgumentException('A loop idle delay must be positive.');
+            throw new \InvalidArgumentException('A loop idle delay must be positive.');
         }
 
         return new self(null, null, $seconds);
@@ -37,7 +35,7 @@ final readonly class LoopControl
 
     public function isIdle(): bool
     {
-        return $this->idleSeconds !== null;
+        return null !== $this->idleSeconds;
     }
 
     public function idleSeconds(): ?int
@@ -52,8 +50,8 @@ final readonly class LoopControl
      */
     public static function next(array $cursor, ?int $total = null): self
     {
-        if ($total !== null && $total < 1) {
-            throw new InvalidArgumentException('A loop total must be positive.');
+        if (null !== $total && $total < 1) {
+            throw new \InvalidArgumentException('A loop total must be positive.');
         }
 
         return new self($cursor, $total);
@@ -69,7 +67,7 @@ final readonly class LoopControl
 
     public function hasNext(): bool
     {
-        return $this->cursor !== null;
+        return null !== $this->cursor;
     }
 
     /**

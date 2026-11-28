@@ -12,8 +12,8 @@ use Fluxx\Workflow\Report\StepReport;
 final readonly class WorkflowStepResult
 {
     /**
-     * @param list<array<string, mixed>> $records
-     * @param array<string, mixed> $metadata
+     * @param list<array<string, mixed>>        $records
+     * @param array<string, mixed>              $metadata
      * @param array<string, WorkflowStepOutput> $branchOutputs
      */
     public function __construct(
@@ -29,7 +29,7 @@ final readonly class WorkflowStepResult
         private ?PollOutcome $poll = null,
     ) {
         // Both are stored in the same column of the step run.
-        if ($report !== null && $checkReport !== null) {
+        if (null !== $report && null !== $checkReport) {
             throw new \InvalidArgumentException('A step result carries either a step report or a check report, not both.');
         }
     }
@@ -78,7 +78,7 @@ final readonly class WorkflowStepResult
 
     public function processedCount(): int
     {
-        return $this->processedCount ?? count($this->records);
+        return $this->processedCount ?? \count($this->records);
     }
 
     public function successCount(): int

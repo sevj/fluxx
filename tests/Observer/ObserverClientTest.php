@@ -14,7 +14,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 final class ObserverClientTest extends TestCase
 {
     #[Test]
-    public function it_is_disabled_without_url_or_token(): void
+    public function itIsDisabledWithoutUrlOrToken(): void
     {
         self::assertFalse((new ObserverClient(new MockHttpClient(), '', 'token', 5))->isConfigured());
         self::assertFalse((new ObserverClient(new MockHttpClient(), 'https://observer.example.com', ' ', 5))->isConfigured());
@@ -22,7 +22,7 @@ final class ObserverClientTest extends TestCase
     }
 
     #[Test]
-    public function it_posts_the_health_snapshot_with_the_ingest_token(): void
+    public function itPostsTheHealthSnapshotWithTheIngestToken(): void
     {
         $response = new MockResponse('{"status":"ok"}');
         $client = new ObserverClient(new MockHttpClient($response), 'https://observer.example.com/', 'secret', 5);
@@ -36,7 +36,7 @@ final class ObserverClientTest extends TestCase
     }
 
     #[Test]
-    public function it_returns_the_reports_the_observer_refused(): void
+    public function itReturnsTheReportsTheObserverRefused(): void
     {
         $response = new MockResponse(
             '{"accepted":1,"rejected":1,"errors":[{"index":1,"error":"Unknown status \"weird\"."}]}',
@@ -53,7 +53,7 @@ final class ObserverClientTest extends TestCase
     }
 
     #[Test]
-    public function it_fails_when_the_token_is_refused(): void
+    public function itFailsWhenTheTokenIsRefused(): void
     {
         $client = new ObserverClient(new MockHttpClient(new MockResponse('{"error":"unknown_source"}', ['http_code' => 401])), 'https://observer.example.com', 'secret', 5);
 
@@ -64,7 +64,7 @@ final class ObserverClientTest extends TestCase
     }
 
     #[Test]
-    public function it_fails_when_a_health_snapshot_is_refused(): void
+    public function itFailsWhenAHealthSnapshotIsRefused(): void
     {
         $client = new ObserverClient(new MockHttpClient(new MockResponse('{}', ['http_code' => 422])), 'https://observer.example.com', 'secret', 5);
 
@@ -74,7 +74,7 @@ final class ObserverClientTest extends TestCase
     }
 
     #[Test]
-    public function it_fails_when_the_observer_cannot_be_reached(): void
+    public function itFailsWhenTheObserverCannotBeReached(): void
     {
         $client = new ObserverClient(new MockHttpClient(new MockResponse(info: ['error' => 'Connection refused'])), 'https://observer.example.com', 'secret', 5);
 

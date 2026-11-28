@@ -17,7 +17,7 @@ final class InternalRedirectTargetTest extends TestCase
         $request = Request::create('/fluxx/workflow/sync/run/run-1/relaunch', 'POST');
         $request->request->set('_token', 'csrf-token');
 
-        if ($redirect !== null) {
+        if (null !== $redirect) {
             $request->request->set('_redirect', $redirect);
         }
 
@@ -51,7 +51,7 @@ final class InternalRedirectTargetTest extends TestCase
 
     #[Test]
     #[DataProvider('acceptedTargets')]
-    public function it_accepts_internal_paths(string $redirect): void
+    public function itAcceptsInternalPaths(string $redirect): void
     {
         $request = $this->requestWithRedirect($redirect);
 
@@ -60,7 +60,7 @@ final class InternalRedirectTargetTest extends TestCase
 
     #[Test]
     #[DataProvider('rejectedTargets')]
-    public function it_rejects_external_or_unsafe_targets(string $redirect): void
+    public function itRejectsExternalOrUnsafeTargets(string $redirect): void
     {
         $request = $this->requestWithRedirect($redirect);
 
@@ -68,7 +68,7 @@ final class InternalRedirectTargetTest extends TestCase
     }
 
     #[Test]
-    public function it_returns_null_when_the_field_is_missing(): void
+    public function itReturnsNullWhenTheFieldIsMissing(): void
     {
         $request = $this->requestWithRedirect(null);
 
@@ -76,7 +76,7 @@ final class InternalRedirectTargetTest extends TestCase
     }
 
     #[Test]
-    public function it_returns_null_for_a_blank_target(): void
+    public function itReturnsNullForABlankTarget(): void
     {
         $request = $this->requestWithRedirect('   ');
 

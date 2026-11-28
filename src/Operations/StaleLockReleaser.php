@@ -39,7 +39,7 @@ final readonly class StaleLockReleaser
     {
         $lock = $this->workflowExecutionLockRepository->findActiveByOwnerRunId($runId);
 
-        if ($lock === null) {
+        if (null === $lock) {
             return false;
         }
 
@@ -57,13 +57,13 @@ final readonly class StaleLockReleaser
      */
     public function releaseStale(int $staleHeartbeatSeconds = 120): array
     {
-        $heartbeatThreshold = new \DateTimeImmutable(sprintf('-%d seconds', $staleHeartbeatSeconds));
+        $heartbeatThreshold = new \DateTimeImmutable(\sprintf('-%d seconds', $staleHeartbeatSeconds));
         $released = [];
 
         foreach ($this->workflowExecutionLockRepository->findActiveOrdered() as $lock) {
             $reason = $this->resolveReleasableReason($lock, $heartbeatThreshold);
 
-            if ($reason === null) {
+            if (null === $reason) {
                 continue;
             }
 
@@ -75,7 +75,7 @@ final readonly class StaleLockReleaser
             ];
         }
 
-        if ($released !== []) {
+        if ([] !== $released) {
             $this->entityManager->flush();
         }
 
@@ -86,11 +86,11 @@ final readonly class StaleLockReleaser
     {
         $ownerRun = $this->workflowRunRepository->findOneByRunId($lock->ownerRunId());
 
-        if ($ownerRun === null) {
+        if (null === $ownerRun) {
             return 'owner_run_missing';
         }
 
-        if (in_array($ownerRun->status(), [
+        if (\in_array($ownerRun->status(), [
             WorkflowRunStatus::Completed,
             WorkflowRunStatus::CompletedWithWarnings,
             WorkflowRunStatus::Cancelled,

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Entity\Enum\WorkflowLoopRunStatus;
 use Fluxx\Repository\WorkflowLoopRunRepository;
@@ -60,10 +59,10 @@ class WorkflowLoopRun
     private ?int $failedIteration = null;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $startedAt;
+    private \DateTimeImmutable $startedAt;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $finishedAt = null;
+    private ?\DateTimeImmutable $finishedAt = null;
 
     public function __construct(WorkflowRun $workflowRun, string $loopCode, int $maxIterations, int $maxInFlight)
     {
@@ -72,7 +71,7 @@ class WorkflowLoopRun
         $this->maxIterations = $maxIterations;
         $this->maxInFlight = $maxInFlight;
         $this->status = WorkflowLoopRunStatus::Running;
-        $this->startedAt = new DateTimeImmutable();
+        $this->startedAt = new \DateTimeImmutable();
     }
 
     /**
@@ -162,12 +161,12 @@ class WorkflowLoopRun
         return $this->failedIteration;
     }
 
-    public function startedAt(): DateTimeImmutable
+    public function startedAt(): \DateTimeImmutable
     {
         return $this->startedAt;
     }
 
-    public function finishedAt(): ?DateTimeImmutable
+    public function finishedAt(): ?\DateTimeImmutable
     {
         return $this->finishedAt;
     }
@@ -208,9 +207,9 @@ class WorkflowLoopRun
         $this->failedIteration = $failedIteration;
     }
 
-    public function finish(WorkflowLoopRunStatus $status, ?DateTimeImmutable $finishedAt = null): void
+    public function finish(WorkflowLoopRunStatus $status, ?\DateTimeImmutable $finishedAt = null): void
     {
         $this->status = $status;
-        $this->finishedAt = $finishedAt ?? new DateTimeImmutable();
+        $this->finishedAt = $finishedAt ?? new \DateTimeImmutable();
     }
 }

@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkflowRunParametersTest extends TestCase
 {
     #[Test]
-    public function it_leaves_out_what_fluxx_records_in_the_metadata(): void
+    public function itLeavesOutWhatFluxxRecordsInTheMetadata(): void
     {
         self::assertSame(['siret' => '123'], $this->workflowRun([
             'siret' => '123',
@@ -22,7 +22,7 @@ final class WorkflowRunParametersTest extends TestCase
     }
 
     #[Test]
-    public function it_shows_cli_parameters_next_to_the_other_ones(): void
+    public function itShowsCliParametersNextToTheOtherOnes(): void
     {
         self::assertSame(['siret' => '123', 'force_data' => true], $this->workflowRun([
             'siret' => '123',
@@ -31,7 +31,7 @@ final class WorkflowRunParametersTest extends TestCase
     }
 
     #[Test]
-    public function a_run_can_have_no_parameters(): void
+    public function aRunCanHaveNoParameters(): void
     {
         self::assertSame([], $this->workflowRun([])->launchParameters());
     }

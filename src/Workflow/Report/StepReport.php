@@ -17,7 +17,7 @@ final readonly class StepReport
 
     /**
      * @param non-empty-list<ObjectStats> $entries
-     * @param list<Anomaly> $anomalies
+     * @param list<Anomaly>               $anomalies
      */
     private function __construct(
         private array $entries,
@@ -153,7 +153,7 @@ final readonly class StepReport
 
         $objects = $data['objects'] ?? null;
 
-        if (!is_array($objects) || $objects === []) {
+        if (!\is_array($objects) || [] === $objects) {
             throw new \InvalidArgumentException('Step report without objects.');
         }
 
@@ -163,13 +163,13 @@ final readonly class StepReport
 
         $anomalies = $data['anomalies'] ?? [];
 
-        if (!is_array($anomalies)) {
+        if (!\is_array($anomalies)) {
             throw new \InvalidArgumentException('Step report anomalies must be a list.');
         }
 
         return new self(
-            array_map(static fn (mixed $entry): ObjectStats => ObjectStats::fromArray(is_array($entry) ? $entry : throw new \InvalidArgumentException('Invalid step report entry.')), $objects),
-            array_map(static fn (mixed $anomaly): Anomaly => Anomaly::fromArray(is_array($anomaly) ? $anomaly : throw new \InvalidArgumentException('Invalid anomaly.')), array_values($anomalies)),
+            array_map(static fn (mixed $entry): ObjectStats => ObjectStats::fromArray(\is_array($entry) ? $entry : throw new \InvalidArgumentException('Invalid step report entry.')), $objects),
+            array_map(static fn (mixed $anomaly): Anomaly => Anomaly::fromArray(\is_array($anomaly) ? $anomaly : throw new \InvalidArgumentException('Invalid anomaly.')), array_values($anomalies)),
         );
     }
 
@@ -180,7 +180,7 @@ final readonly class StepReport
      */
     public static function fromStored(?array $data): ?self
     {
-        if ($data === null || ($data['kind'] ?? self::KIND) !== self::KIND) {
+        if (null === $data || ($data['kind'] ?? self::KIND) !== self::KIND) {
             return null;
         }
 
@@ -193,7 +193,7 @@ final readonly class StepReport
     }
 
     /**
-     * @param array<string, int>|null $excluded
+     * @param array<string, int>|null                        $excluded
      * @param list<array{key: string, message: string}>|null $rejected
      */
     private function withCurrent(?int $read = null, ?int $created = null, ?int $updated = null, ?array $excluded = null, ?array $rejected = null, ?int $removed = null): self

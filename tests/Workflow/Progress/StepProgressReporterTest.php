@@ -18,7 +18,7 @@ final class StepProgressReporterTest extends TestCase
     private array $calls = [];
 
     #[Test]
-    public function it_ignores_reports_made_outside_of_a_step(): void
+    public function itIgnoresReportsMadeOutsideOfAStep(): void
     {
         $this->reporter()->report(1, 2);
 
@@ -26,7 +26,7 @@ final class StepProgressReporterTest extends TestCase
     }
 
     #[Test]
-    public function it_throttles_writes_within_the_same_phase(): void
+    public function itThrottlesWritesWithinTheSamePhase(): void
     {
         $reporter = $this->reporter();
         $reporter->start('run', 'step');
@@ -41,7 +41,7 @@ final class StepProgressReporterTest extends TestCase
     }
 
     #[Test]
-    public function it_writes_immediately_when_the_phase_changes(): void
+    public function itWritesImmediatelyWhenThePhaseChanges(): void
     {
         $reporter = $this->reporter();
         $reporter->start('run', 'step');
@@ -53,7 +53,7 @@ final class StepProgressReporterTest extends TestCase
     }
 
     #[Test]
-    public function it_clears_progress_and_stops_reporting_when_the_step_finishes(): void
+    public function itClearsProgressAndStopsReportingWhenTheStepFinishes(): void
     {
         $reporter = $this->reporter();
         $reporter->start('run', 'step');
@@ -66,7 +66,7 @@ final class StepProgressReporterTest extends TestCase
     }
 
     #[Test]
-    public function it_computes_a_bounded_percentage(): void
+    public function itComputesABoundedPercentage(): void
     {
         self::assertSame(33, (new StepProgress(1, 3))->percent());
         self::assertSame(100, (new StepProgress(5, 3))->percent());

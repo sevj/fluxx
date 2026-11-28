@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
+use Fluxx\Entity\WorkflowRun;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\StepType\StepTypeRegistry;
 use Fluxx\Workflow\SynchronizationRegistry;
-use Fluxx\Entity\WorkflowRun;
 use Fluxx\Workflow\WorkflowDefinition;
-use InvalidArgumentException;
 
 final readonly class WorkflowDetails
 {
@@ -32,8 +30,7 @@ final readonly class WorkflowDetails
         int $perPage = self::DEFAULT_PER_PAGE,
         string $statisticsRange = WorkflowStatisticsViewFactory::DEFAULT_RANGE,
         ?WorkflowRunFilters $executionFilters = null,
-    ): WorkflowDetailView
-    {
+    ): WorkflowDetailView {
         $definition = $this->registry->get($workflowCode)->definition();
         $executionFilters ??= new WorkflowRunFilters(workflowCode: $definition->code());
         $steps = $this->buildStepDefinitionViews($definition);
@@ -56,8 +53,7 @@ final readonly class WorkflowDetails
         int $perPage = self::DEFAULT_PER_PAGE,
         string $statisticsRange = WorkflowStatisticsViewFactory::DEFAULT_RANGE,
         ?WorkflowRunFilters $executionFilters = null,
-    ): WorkflowDetailView
-    {
+    ): WorkflowDetailView {
         $definition = $this->registry->get($workflowCode)->definition();
         $executionFilters ??= new WorkflowRunFilters(workflowCode: $definition->code());
 
@@ -65,7 +61,7 @@ final readonly class WorkflowDetails
             'steps' => $this->buildStepsTabView($definition, $page, $perPage, $statisticsRange),
             'executions' => $this->buildExecutionsTabView($definition, $page, $perPage, $statisticsRange, $executionFilters),
             'statistics' => $this->buildStatisticsTabView($definition, $page, $perPage, $statisticsRange),
-            default => throw new InvalidArgumentException(sprintf('Workflow tab "%s" was not found.', $tab)),
+            default => throw new \InvalidArgumentException(\sprintf('Workflow tab "%s" was not found.', $tab)),
         };
     }
 
@@ -140,7 +136,7 @@ final readonly class WorkflowDetails
     }
 
     /**
-     * @param list<WorkflowStepDefinitionView> $steps
+     * @param list<WorkflowStepDefinitionView>                                                                            $steps
      * @param array{rows: list<WorkflowStepRowView>, edges: list<WorkflowGraphEdgeView>, columnCount: int, rowCount: int} $graph
      */
     private function createWorkflowDetailView(
@@ -185,8 +181,8 @@ final readonly class WorkflowDetails
      * @return array{
      *     executionCount: int,
      *     errorCount: int,
-     *     lastExecutionAt: ?DateTimeImmutable,
-     *     lastErrorAt: ?DateTimeImmutable
+     *     lastExecutionAt: ?\DateTimeImmutable,
+     *     lastErrorAt: ?\DateTimeImmutable
      * }
      */
     private function loadOverviewMetrics(WorkflowDefinition $definition): array
@@ -228,6 +224,7 @@ final readonly class WorkflowDetails
 
     /**
      * @param list<\Fluxx\Workflow\WorkflowStepDefinition>|null $steps steps of one graph; the workflow graph by default
+     *
      * @return list<WorkflowStepDefinitionView>
      */
     private function buildStepDefinitionViews(WorkflowDefinition $definition, ?array $steps = null): array
@@ -266,7 +263,7 @@ final readonly class WorkflowDetails
 
     private function buildLoopView(WorkflowDefinition $definition, \Fluxx\Workflow\WorkflowStepDefinition $loop): WorkflowLoopView
     {
-        $configuration = $loop->loopConfiguration() ?? throw new \LogicException(sprintf('Step "%s" is not a loop.', $loop->code()));
+        $configuration = $loop->loopConfiguration() ?? throw new \LogicException(\sprintf('Step "%s" is not a loop.', $loop->code()));
         $graph = $this->buildGraphRows($this->buildStepDefinitionViews($definition, $configuration->steps()));
 
         return new WorkflowLoopView(
@@ -293,7 +290,7 @@ final readonly class WorkflowDetails
 
         $step = $definition->step($stepCode);
 
-        if ($step->dependsOn() === []) {
+        if ([] === $step->dependsOn()) {
             return $levels[$stepCode] = 0;
         }
 
@@ -308,6 +305,7 @@ final readonly class WorkflowDetails
 
     /**
      * @param list<WorkflowStepDefinitionView> $steps
+     *
      * @return array{rows: list<WorkflowStepRowView>, edges: list<WorkflowGraphEdgeView>, columnCount: int, rowCount: int}
      */
     private function buildGraphRows(array $steps): array
@@ -325,7 +323,7 @@ final readonly class WorkflowDetails
 
         $branchPaths = $this->computeBranchPaths($steps, $stepMap);
         $lanePaths = $this->computeTerminalLanePaths($branchPaths);
-        $rowCount = max(count($lanePaths), 1);
+        $rowCount = max(\count($lanePaths), 1);
         $laneCoverage = $this->computeStepLaneCoverage($steps, $stepMap, $lanePaths, $branchPaths);
         $laneCoverage = $this->resolveFanInLaneCollisions($steps, $laneCoverage);
         $maxLane = $this->computeMaxLane($laneCoverage);
@@ -372,8 +370,9 @@ final readonly class WorkflowDetails
     }
 
     /**
-     * @param list<WorkflowStepDefinitionView> $steps
+     * @param list<WorkflowStepDefinitionView>     $steps
      * @param array<string, WorkflowGraphNodeView> $nodeMap
+     *
      * @return list<WorkflowGraphEdgeView>
      */
     private function buildGraphEdges(array $steps, array $nodeMap): array
@@ -411,6 +410,7 @@ final readonly class WorkflowDetails
      * position so edges arriving from above connect above lower ones.
      *
      * @param list<array{0: WorkflowGraphNodeView, 1: WorkflowGraphNodeView}> $pending
+     *
      * @return array<int, float>
      */
     private function distributeFanInTargetYs(array $pending): array
@@ -419,7 +419,7 @@ final readonly class WorkflowDetails
         $targetYs = [];
 
         foreach ($pending as $index => [, $to]) {
-            if (count($to->step()->dependsOn()) < 2) {
+            if (\count($to->step()->dependsOn()) < 2) {
                 continue;
             }
 
@@ -429,11 +429,11 @@ final readonly class WorkflowDetails
         foreach ($groups as $indexes) {
             usort(
                 $indexes,
-                fn (int $left, int $right): int => WorkflowGraphEdgeView::laneCenter($pending[$left][0])
+                static fn (int $left, int $right): int => WorkflowGraphEdgeView::laneCenter($pending[$left][0])
                     <=> WorkflowGraphEdgeView::laneCenter($pending[$right][0]),
             );
 
-            $count = count($indexes);
+            $count = \count($indexes);
             $centerY = WorkflowGraphEdgeView::laneCenter($pending[$indexes[0]][1]);
             $cardTop = $centerY - WorkflowGraphEdgeView::CARD_HEIGHT / 2 + WorkflowGraphEdgeView::CARD_END_INSET;
             $cardBottom = $centerY + WorkflowGraphEdgeView::CARD_HEIGHT / 2 - WorkflowGraphEdgeView::CARD_END_INSET;
@@ -447,8 +447,9 @@ final readonly class WorkflowDetails
     }
 
     /**
-     * @param list<WorkflowStepDefinitionView> $steps
+     * @param list<WorkflowStepDefinitionView>          $steps
      * @param array<string, WorkflowStepDefinitionView> $stepMap
+     *
      * @return array<string, list<int>>
      */
     private function computeBranchPaths(array $steps, array $stepMap): array
@@ -464,7 +465,8 @@ final readonly class WorkflowDetails
 
     /**
      * @param array<string, WorkflowStepDefinitionView> $stepMap
-     * @param array<string, list<int>> $branchPaths
+     * @param array<string, list<int>>                  $branchPaths
+     *
      * @return list<int>
      */
     private function resolveBranchPath(
@@ -476,11 +478,11 @@ final readonly class WorkflowDetails
             return $branchPaths[$step->code()];
         }
 
-        if ($step->dependsOn() === []) {
+        if ([] === $step->dependsOn()) {
             return $branchPaths[$step->code()] = [];
         }
 
-        if (count($step->dependsOn()) > 1) {
+        if (\count($step->dependsOn()) > 1) {
             $dependencyPaths = array_map(
                 fn (string $dependencyCode): array => $this->resolveBranchPath($stepMap[$dependencyCode], $stepMap, $branchPaths),
                 $step->dependsOn(),
@@ -497,7 +499,7 @@ final readonly class WorkflowDetails
             static fn (WorkflowStepDefinitionView $candidate): bool => $candidate->dependsOn() === [$dependencyCode],
         ));
 
-        if (count($siblings) <= 1) {
+        if (\count($siblings) <= 1) {
             return $branchPaths[$step->code()] = $parentPath;
         }
 
@@ -509,12 +511,13 @@ final readonly class WorkflowDetails
 
         return $branchPaths[$step->code()] = [
             ...$parentPath,
-            is_int($branchIndex) ? $branchIndex : 0,
+            \is_int($branchIndex) ? $branchIndex : 0,
         ];
     }
 
     /**
      * @param array<string, list<int>> $branchPaths
+     *
      * @return list<list<int>>
      */
     private function computeTerminalLanePaths(array $branchPaths): array
@@ -522,7 +525,7 @@ final readonly class WorkflowDetails
         $paths = [];
 
         foreach ($branchPaths as $path) {
-            if ($path === []) {
+            if ([] === $path) {
                 continue;
             }
 
@@ -531,7 +534,7 @@ final readonly class WorkflowDetails
 
         $paths = array_values($paths);
 
-        if ($paths === []) {
+        if ([] === $paths) {
             return [];
         }
 
@@ -571,7 +574,7 @@ final readonly class WorkflowDetails
      */
     private function comparePaths(array $left, array $right): int
     {
-        $length = min(count($left), count($right));
+        $length = min(\count($left), \count($right));
 
         for ($index = 0; $index < $length; ++$index) {
             if ($left[$index] !== $right[$index]) {
@@ -579,14 +582,15 @@ final readonly class WorkflowDetails
             }
         }
 
-        return count($left) <=> count($right);
+        return \count($left) <=> \count($right);
     }
 
     /**
-     * @param list<WorkflowStepDefinitionView> $steps
+     * @param list<WorkflowStepDefinitionView>          $steps
      * @param array<string, WorkflowStepDefinitionView> $stepMap
-     * @param list<list<int>> $lanePaths
-     * @param array<string, list<int>> $branchPaths
+     * @param list<list<int>>                           $lanePaths
+     * @param array<string, list<int>>                  $branchPaths
+     *
      * @return array<string, list<int>>
      */
     private function computeStepLaneCoverage(array $steps, array $stepMap, array $lanePaths, array $branchPaths): array
@@ -602,9 +606,10 @@ final readonly class WorkflowDetails
 
     /**
      * @param array<string, WorkflowStepDefinitionView> $stepMap
-     * @param list<list<int>> $lanePaths
-     * @param array<string, list<int>> $branchPaths
-     * @param array<string, list<int>> $coverage
+     * @param list<list<int>>                           $lanePaths
+     * @param array<string, list<int>>                  $branchPaths
+     * @param array<string, list<int>>                  $coverage
+     *
      * @return list<int>
      */
     private function resolveStepLaneCoverage(
@@ -620,13 +625,13 @@ final readonly class WorkflowDetails
 
         $step = $stepMap[$code];
 
-        if ($step->dependsOn() === []) {
-            $all = $lanePaths === [] ? [1] : range(1, count($lanePaths));
+        if ([] === $step->dependsOn()) {
+            $all = [] === $lanePaths ? [1] : range(1, \count($lanePaths));
 
             return $coverage[$code] = $all;
         }
 
-        if (count($step->dependsOn()) === 1) {
+        if (1 === \count($step->dependsOn())) {
             $parentCode = $step->dependsOn()[0];
             $parentCoverage = $this->resolveStepLaneCoverage($parentCode, $stepMap, $lanePaths, $branchPaths, $coverage);
 
@@ -635,7 +640,7 @@ final readonly class WorkflowDetails
                 static fn (WorkflowStepDefinitionView $candidate): bool => $candidate->dependsOn() === [$parentCode],
             ));
 
-            if (count($siblings) <= 1) {
+            if (\count($siblings) <= 1) {
                 return $coverage[$code] = $parentCoverage;
             }
 
@@ -648,7 +653,7 @@ final readonly class WorkflowDetails
                 }
             }
 
-            if ($covered === []) {
+            if ([] === $covered) {
                 $covered[] = 1;
             }
 
@@ -669,7 +674,7 @@ final readonly class WorkflowDetails
             $parentCoverage = $this->resolveStepLaneCoverage($dependencyCode, $stepMap, $lanePaths, $branchPaths, $coverage);
             $size = max($parentCoverage) - min($parentCoverage) + 1;
 
-            if ($primary === null || $size < $primarySize) {
+            if (null === $primary || $size < $primarySize) {
                 $primary = $parentCoverage;
                 $primarySize = $size;
             }
@@ -686,7 +691,8 @@ final readonly class WorkflowDetails
      * taken. Demotion to a fresh lane is the last resort.
      *
      * @param list<WorkflowStepDefinitionView> $steps
-     * @param array<string, list<int>> $laneCoverage
+     * @param array<string, list<int>>         $laneCoverage
+     *
      * @return array<string, list<int>>
      */
     private function resolveFanInLaneCollisions(array $steps, array $laneCoverage): array
@@ -700,7 +706,7 @@ final readonly class WorkflowDetails
         ksort($byColumn);
 
         foreach ($byColumn as $columnSteps) {
-            if (count($columnSteps) < 2) {
+            if (\count($columnSteps) < 2) {
                 continue;
             }
 
@@ -710,14 +716,14 @@ final readonly class WorkflowDetails
             foreach ($columnSteps as $step) {
                 $lanes = $laneCoverage[$step->code()] ?? [1];
 
-                if (count($lanes) > 1) {
+                if (\count($lanes) > 1) {
                     $spanners[] = $step;
                 } else {
                     $singles[] = $step;
                 }
             }
 
-            if ($spanners === [] && $singles === []) {
+            if ([] === $spanners && [] === $singles) {
                 continue;
             }
 
@@ -727,7 +733,7 @@ final readonly class WorkflowDetails
                     $lanesA = $laneCoverage[$a->code()] ?? [1];
                     $lanesB = $laneCoverage[$b->code()] ?? [1];
 
-                    return [count($lanesB), min($lanesA), $a->code()] <=> [count($lanesA), min($lanesB), $b->code()];
+                    return [\count($lanesB), min($lanesA), $a->code()] <=> [\count($lanesA), min($lanesB), $b->code()];
                 },
             );
 
@@ -757,7 +763,7 @@ final readonly class WorkflowDetails
 
                 $shifted = $this->findFreeWindow($windowStart, $size, $spannerWindows, $singleClaims);
 
-                if ($shifted !== null) {
+                if (null !== $shifted) {
                     $spannerWindows[] = $shifted;
                     $laneCoverage[$step->code()] = range($shifted[0], $shifted[1]);
 
@@ -791,7 +797,7 @@ final readonly class WorkflowDetails
 
     /**
      * @param array<int, array{0: int, 1: int}> $spannerWindows
-     * @param array<int, string> $singleClaims
+     * @param array<int, string>                $singleClaims
      */
     private function windowConflicts(int $start, int $end, array $spannerWindows, array $singleClaims): bool
     {
@@ -816,7 +822,8 @@ final readonly class WorkflowDetails
      * neighbours when it has to move.
      *
      * @param array<int, array{0: int, 1: int}> $spannerWindows
-     * @param array<int, string> $singleClaims
+     * @param array<int, string>                $singleClaims
+     *
      * @return array{0: int, 1: int}|null
      */
     private function findFreeWindow(int $preferredStart, int $size, array $spannerWindows, array $singleClaims): ?array
@@ -837,9 +844,9 @@ final readonly class WorkflowDetails
     }
 
     /**
-     * @param list<int> $preferences
+     * @param list<int>                         $preferences
      * @param array<int, array{0: int, 1: int}> $spannerWindows
-     * @param array<int, string> $singleClaims
+     * @param array<int, string>                $singleClaims
      */
     private function nearestFreeLane(array $preferences, array $spannerWindows, array $singleClaims): ?int
     {
@@ -873,7 +880,7 @@ final readonly class WorkflowDetails
 
     /**
      * @param array<int, array{0: int, 1: int}> $spannerWindows
-     * @param array<int, string> $singleClaims
+     * @param array<int, string>                $singleClaims
      */
     private function highestClaim(array $spannerWindows, array $singleClaims): int
     {
@@ -898,6 +905,7 @@ final readonly class WorkflowDetails
      * multi-lane spans) collapses the gaps without touching the topology.
      *
      * @param array<string, list<int>> $laneCoverage
+     *
      * @return array{0: array<string, list<int>>, 1: int}
      */
     private function compactLaneCoverage(array $laneCoverage): array
@@ -910,7 +918,7 @@ final readonly class WorkflowDetails
             }
         }
 
-        if ($used === []) {
+        if ([] === $used) {
             return [$laneCoverage, 1];
         }
 
@@ -925,7 +933,7 @@ final readonly class WorkflowDetails
             $compacted[$code] = $remapped;
         }
 
-        return [$compacted, count($used)];
+        return [$compacted, \count($used)];
     }
 
     /**
@@ -939,7 +947,7 @@ final readonly class WorkflowDetails
         $maxLane = 1;
 
         foreach ($laneCoverage as $lanes) {
-            if ($lanes !== []) {
+            if ([] !== $lanes) {
                 $maxLane = max($maxLane, max($lanes));
             }
         }
@@ -959,9 +967,10 @@ final readonly class WorkflowDetails
      *
      * Steps modified by collision resolution keep their single-lane assignment.
      *
-     * @param list<WorkflowStepDefinitionView> $steps
+     * @param list<WorkflowStepDefinitionView>          $steps
      * @param array<string, WorkflowStepDefinitionView> $stepMap
-     * @param array<string, list<int>> $laneCoverage
+     * @param array<string, list<int>>                  $laneCoverage
+     *
      * @return array{0: array<string, list<int>>, 1: int}
      */
     private function resolveLaneSpans(array $steps, array $stepMap, array $laneCoverage, int $maxLane): array
@@ -976,15 +985,15 @@ final readonly class WorkflowDetails
 
         foreach ($byLevel as $levelSteps) {
             foreach ($levelSteps as $step) {
-                if ($step->dependsOn() === []) {
+                if ([] === $step->dependsOn()) {
                     $laneCoverage[$step->code()] = range(1, $maxLane);
-                } elseif (count($step->dependsOn()) > 1) {
-                    if (count($levelSteps) === 1) {
+                } elseif (\count($step->dependsOn()) > 1) {
+                    if (1 === \count($levelSteps)) {
                         $union = [];
 
                         foreach ($step->dependsOn() as $dependencyCode) {
                             foreach ($laneCoverage[$dependencyCode] ?? [1] as $lane) {
-                                if (!in_array($lane, $union, true)) {
+                                if (!\in_array($lane, $union, true)) {
                                     $union[] = $lane;
                                 }
                             }
@@ -997,13 +1006,13 @@ final readonly class WorkflowDetails
                     $parentCode = $step->dependsOn()[0];
                     $parentLanes = $laneCoverage[$parentCode] ?? [1];
 
-                    if (count($parentLanes) > 1) {
+                    if (\count($parentLanes) > 1) {
                         $siblings = array_values(array_filter(
                             array_values($stepMap),
                             static fn (WorkflowStepDefinitionView $candidate): bool => $candidate->dependsOn() === [$parentCode],
                         ));
 
-                        if (count($siblings) <= 1) {
+                        if (\count($siblings) <= 1) {
                             $laneCoverage[$step->code()] = $parentLanes;
                         }
                     }
@@ -1023,12 +1032,12 @@ final readonly class WorkflowDetails
     ): WorkflowGraphNodeView {
         $coveredRows = $laneCoverage[$step->code()] ?? [1];
 
-        if ($coveredRows === []) {
+        if ([] === $coveredRows) {
             $coveredRows = [1];
         }
 
         $rowStart = min($coveredRows);
-        $rowSpan = count($coveredRows) > 1 ? (max($coveredRows) - min($coveredRows) + 1) : 1;
+        $rowSpan = \count($coveredRows) > 1 ? (max($coveredRows) - min($coveredRows) + 1) : 1;
 
         return new WorkflowGraphNodeView(
             step: $step,
@@ -1043,37 +1052,38 @@ final readonly class WorkflowDetails
      */
     private function resolveRowLayout(array $row): string
     {
-        if (count($row) === 1) {
-            return count($row[0]->dependsOn()) > 1 ? 'merge' : 'single';
+        if (1 === \count($row)) {
+            return \count($row[0]->dependsOn()) > 1 ? 'merge' : 'single';
         }
 
         $parentCodes = [];
 
         foreach ($row as $step) {
-            if (count($step->dependsOn()) !== 1) {
+            if (1 !== \count($step->dependsOn())) {
                 return 'parallel';
             }
 
             $parentCodes[] = $step->dependsOn()[0];
         }
 
-        return count(array_unique($parentCodes)) === 1 ? 'split' : 'parallel';
+        return 1 === \count(array_unique($parentCodes)) ? 'split' : 'parallel';
     }
 
     /**
      * @param list<list<int>> $paths
+     *
      * @return list<int>
      */
     private function commonBranchPrefix(array $paths): array
     {
-        if ($paths === []) {
+        if ([] === $paths) {
             return [];
         }
 
         $prefix = $paths[0];
 
         foreach ($paths as $path) {
-            $maxIndex = min(count($prefix), count($path));
+            $maxIndex = min(\count($prefix), \count($path));
             $shared = [];
 
             for ($index = 0; $index < $maxIndex; ++$index) {
@@ -1096,7 +1106,7 @@ final readonly class WorkflowDetails
      */
     private function isPathPrefix(array $prefix, array $path): bool
     {
-        if (count($prefix) > count($path)) {
+        if (\count($prefix) > \count($path)) {
             return false;
         }
 
@@ -1114,8 +1124,7 @@ final readonly class WorkflowDetails
         int $page,
         int $perPage,
         WorkflowRunFilters $executionFilters,
-    ): WorkflowExecutionPage
-    {
+    ): WorkflowExecutionPage {
         $page = max($page, 1);
         $perPage = max($perPage, 1);
         $totalItems = $this->workflowRunRepository->countByFilters($executionFilters);
@@ -1143,14 +1152,14 @@ final readonly class WorkflowDetails
                     synchronous: $run->isSynchronous(),
                     lockKey: $run->lockKey(),
                     lockScope: $run->lockScope()?->value,
-                    relaunchMode: is_string($run->relaunchMetadata()['mode'] ?? null) ? $run->relaunchMetadata()['mode'] : null,
-                    originalRunId: is_string($run->relaunchMetadata()['original_run_id'] ?? null) ? $run->relaunchMetadata()['original_run_id'] : null,
-                    restartStepCode: is_string($run->relaunchMetadata()['restart_step_code'] ?? null) ? $run->relaunchMetadata()['restart_step_code'] : null,
+                    relaunchMode: \is_string($run->relaunchMetadata()['mode'] ?? null) ? $run->relaunchMetadata()['mode'] : null,
+                    originalRunId: \is_string($run->relaunchMetadata()['original_run_id'] ?? null) ? $run->relaunchMetadata()['original_run_id'] : null,
+                    restartStepCode: \is_string($run->relaunchMetadata()['restart_step_code'] ?? null) ? $run->relaunchMetadata()['restart_step_code'] : null,
                     createdAt: $run->createdAt(),
                     startedAt: $run->startedAt(),
                     finishedAt: $run->finishedAt(),
                     errorMessage: $run->errorMessage(),
-                    errorCategory: is_string($run->errorPayload()['category'] ?? null) ? $run->errorPayload()['category'] : null,
+                    errorCategory: \is_string($run->errorPayload()['category'] ?? null) ? $run->errorPayload()['category'] : null,
                     steps: $steps,
                     stepMap: $this->buildExecutionStepMap($steps),
                 );
@@ -1182,6 +1191,7 @@ final readonly class WorkflowDetails
      *     errorMessage: ?string,
      *     errorPayload: ?array<string, mixed>
      * }> $stepRunMap
+     *
      * @return list<WorkflowExecutionStepOverview>
      */
     private function buildExecutionSteps(WorkflowDefinition $definition, string $runId, array $stepRunMap): array
@@ -1191,7 +1201,7 @@ final readonly class WorkflowDetails
                 $step->type(),
                 $step->code(),
                 $step->name(),
-                $stepRunMap[$runId . '::' . $step->code()] ?? null,
+                $stepRunMap[$runId.'::'.$step->code()] ?? null,
             ),
             $definition->steps(),
         );
@@ -1242,6 +1252,7 @@ final readonly class WorkflowDetails
 
     /**
      * @param list<WorkflowExecutionStepOverview> $steps
+     *
      * @return array<string, WorkflowExecutionStepOverview>
      */
     private function buildExecutionStepMap(array $steps): array

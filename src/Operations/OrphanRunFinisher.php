@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Operations;
 
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\WorkflowRun;
@@ -52,18 +51,19 @@ final readonly class OrphanRunFinisher
 
     /**
      * @param list<string> $sparedRunIds runs left alone this time, such as those whose lost steps were just sent again
+     *
      * @return list<array{runId: string, workflowCode: string, failedSteps: int, staleSeconds: int}>
      */
     public function finishOrphanRuns(?int $staleSeconds = null, int $maxRuns = self::DEFAULT_MAX_RUNS, array $sparedRunIds = []): array
     {
         $staleSeconds ??= max($this->runtimeSettingsManager->get()->staleLockTimeoutSeconds, 1);
-        $now = new DateTimeImmutable();
-        $staleThreshold = $now->modify(sprintf('-%d seconds', $staleSeconds));
+        $now = new \DateTimeImmutable();
+        $staleThreshold = $now->modify(\sprintf('-%d seconds', $staleSeconds));
 
         // Started runs only: a queued one is not an orphan, and must not use up the limit.
         $candidates = $this->workflowRunRepository->findStartedActiveRuns(max($maxRuns, 1));
 
-        if ($candidates === []) {
+        if ([] === $candidates) {
             return [];
         }
 
@@ -78,7 +78,7 @@ final readonly class OrphanRunFinisher
 
         foreach ($candidates as $run) {
             // A run whose lost steps were just sent again gets its chance to go on.
-            if (in_array($run->runId(), $processingRunIds, true) || in_array($run->runId(), $sparedRunIds, true)) {
+            if (\in_array($run->runId(), $processingRunIds, true) || \in_array($run->runId(), $sparedRunIds, true)) {
                 continue;
             }
 
@@ -88,7 +88,7 @@ final readonly class OrphanRunFinisher
 
             $lastActivityAt = $run->lastActivityAt($stepRuns);
 
-            if (($lastStepActivityAt !== null && $lastStepActivityAt > $lastActivityAt ? $lastStepActivityAt : $lastActivityAt) >= $staleThreshold) {
+            if ((null !== $lastStepActivityAt && $lastStepActivityAt > $lastActivityAt ? $lastStepActivityAt : $lastActivityAt) >= $staleThreshold) {
                 continue;
             }
 
@@ -98,7 +98,7 @@ final readonly class OrphanRunFinisher
 
             $failedSteps = $this->failPendingStepRuns($stepRuns, $now, $staleSeconds);
             $run->markFailed(
-                sprintf(
+                \sprintf(
                     'Execution interrupted automatically: no worker activity for %d second(s).',
                     $staleSeconds,
                 ),
@@ -117,7 +117,7 @@ final readonly class OrphanRunFinisher
             $processed[] = $run;
         }
 
-        if ($processed !== []) {
+        if ([] !== $processed) {
             $this->entityManager->flush();
         }
 
@@ -127,10 +127,10 @@ final readonly class OrphanRunFinisher
     /**
      * @param list<WorkflowStepRun> $stepRuns
      */
-    private function hasScheduledRetry(array $stepRuns, DateTimeImmutable $now): bool
+    private function hasScheduledRetry(array $stepRuns, \DateTimeImmutable $now): bool
     {
         foreach ($stepRuns as $stepRun) {
-            if (in_array($stepRun->status(), [WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Waiting], true) && $stepRun->nextRetryAt() !== null && $stepRun->nextRetryAt() > $now) {
+            if (\in_array($stepRun->status(), [WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Waiting], true) && null !== $stepRun->nextRetryAt() && $stepRun->nextRetryAt() > $now) {
                 return true;
             }
         }
@@ -141,16 +141,16 @@ final readonly class OrphanRunFinisher
     /**
      * @param list<WorkflowStepRun> $stepRuns
      */
-    private function failPendingStepRuns(array $stepRuns, DateTimeImmutable $finishedAt, int $staleSeconds): int
+    private function failPendingStepRuns(array $stepRuns, \DateTimeImmutable $finishedAt, int $staleSeconds): int
     {
         $failedSteps = 0;
 
         foreach ($stepRuns as $stepRun) {
-            if ($stepRun->finishedAt() !== null) {
+            if (null !== $stepRun->finishedAt()) {
                 continue;
             }
 
-            if (!in_array($stepRun->status(), [
+            if (!\in_array($stepRun->status(), [
                 WorkflowStepRunStatus::Running,
                 WorkflowStepRunStatus::Relaunched,
                 WorkflowStepRunStatus::Retrying,
@@ -161,7 +161,7 @@ final readonly class OrphanRunFinisher
             }
 
             $stepRun->markFailed(
-                sprintf(
+                \sprintf(
                     'Execution interrupted automatically: no worker activity for %d second(s).',
                     $staleSeconds,
                 ),

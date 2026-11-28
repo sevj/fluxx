@@ -9,11 +9,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
+use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Runtime\FluxxRuntime;
 use Fluxx\Workflow\Runtime\WorkflowStepFailedException;
-use Fluxx\Workflow\Result\WorkflowStepResult;
 use Symfony\Component\Console\Output\OutputInterface;
-use Throwable;
 
 final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, SynchronousFluxxEngineInterface
 {
@@ -90,7 +89,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
 
         $records = [];
         $lastLeafWasCaptured = false;
-        $totalSteps = count($definition->steps());
+        $totalSteps = \count($definition->steps());
         $stepCounter = 0;
 
         try {
@@ -99,8 +98,8 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
                 $definition->rootSteps(),
             );
 
-            while ($queue !== []) {
-                $stepCounter++;
+            while ([] !== $queue) {
+                ++$stepCounter;
                 $queued = array_shift($queue);
                 $stepCode = $queued['code'];
                 $stepDefinition = $definition->step($stepCode);
@@ -111,7 +110,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
                 }
 
                 if ($output instanceof OutputInterface) {
-                    $output->write(sprintf(
+                    $output->write(\sprintf(
                         '  Step %d/%d: %s (%s)…',
                         $stepCounter,
                         $totalSteps,
@@ -124,13 +123,13 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
 
                 try {
                     $nextSteps = $this->runtime->runStep($runId, $stepCode, $queued['iteration']);
-                } catch (Throwable $throwable) {
+                } catch (\Throwable $throwable) {
                     if ($throwable instanceof WorkflowStepFailedException) {
                         $throwable = $throwable->failure();
                     }
 
                     if ($output instanceof OutputInterface) {
-                        $output->writeln(sprintf(
+                        $output->writeln(\sprintf(
                             ' FAILED: %s',
                             $throwable->getMessage(),
                         ));
@@ -144,16 +143,16 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
                     $result = $this->runtime->lastResult();
                     if ($result instanceof WorkflowStepResult) {
                         $errorsLabel = $result->errorCount() > 0
-                            ? sprintf(', %d errors', $result->errorCount())
+                            ? \sprintf(', %d errors', $result->errorCount())
                             : '';
-                        $output->writeln(sprintf(
+                        $output->writeln(\sprintf(
                             ' %d processed%s, %.2fs',
                             $result->processedCount(),
                             $errorsLabel,
                             $elapsedSeconds,
                         ));
                     } else {
-                        $output->writeln(sprintf(' done, %.2fs', $elapsedSeconds));
+                        $output->writeln(\sprintf(' done, %.2fs', $elapsedSeconds));
                     }
                 }
 
@@ -176,7 +175,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
                     $queue[] = ['code' => $nextStep['code'], 'iteration' => $nextStep['iteration'] ?? null, 'delay_ms' => $nextStep['delay_ms'] ?? 0];
                 }
             }
-        } catch (Throwable $throwable) {
+        } catch (\Throwable $throwable) {
             $errorPayload = $this->workflowErrorPayloadFactory->fromThrowable($throwable);
             $workflowRun->markFailed($throwable->getMessage(), errorPayload: $errorPayload);
             $this->entityManager->flush();
@@ -184,7 +183,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
             throw $throwable;
         }
 
-        if (!$lastLeafWasCaptured && $records === []) {
+        if (!$lastLeafWasCaptured && [] === $records) {
             $result = $this->runtime->lastResult();
             if ($result instanceof WorkflowStepResult) {
                 $records = $result->records();

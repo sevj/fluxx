@@ -20,8 +20,8 @@ final class FluxxVersion
         $prettyVersion = InstalledVersions::getPrettyVersion('sevj/fluxx') ?? 'dev';
         $reference = InstalledVersions::getReference('sevj/fluxx');
 
-        if (is_string($reference) && $reference !== '') {
-            return sprintf('%s (%s)', $prettyVersion, substr($reference, 0, 7));
+        if (\is_string($reference) && '' !== $reference) {
+            return \sprintf('%s (%s)', $prettyVersion, substr($reference, 0, 7));
         }
 
         return $prettyVersion;

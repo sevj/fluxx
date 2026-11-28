@@ -10,22 +10,21 @@ use Fluxx\Workflow\Error\WorkflowErrorInterface;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class WorkflowErrorPayloadFactoryTest extends TestCase
 {
     #[Test]
-    public function it_classifies_unknown_throwables_as_technical(): void
+    public function itClassifiesUnknownThrowablesAsTechnical(): void
     {
-        $payload = $this->factory()->fromThrowable(new RuntimeException('boom'));
+        $payload = $this->factory()->fromThrowable(new \RuntimeException('boom'));
 
         self::assertSame('technical', $payload['category']);
         self::assertSame('boom', $payload['message']);
-        self::assertSame(RuntimeException::class, $payload['class']);
+        self::assertSame(\RuntimeException::class, $payload['class']);
     }
 
     #[Test]
-    public function it_preserves_business_error_metadata(): void
+    public function itPreservesBusinessErrorMetadata(): void
     {
         $payload = $this->factory()->fromThrowable(new BusinessWorkflowException(
             message: 'invalid record',
@@ -39,7 +38,7 @@ final class WorkflowErrorPayloadFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_classifies_invalid_argument_as_business_by_default(): void
+    public function itClassifiesInvalidArgumentAsBusinessByDefault(): void
     {
         $payload = $this->factory()->fromThrowable(new \InvalidArgumentException('record is invalid'));
 
@@ -47,10 +46,9 @@ final class WorkflowErrorPayloadFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_classifies_a_subclass_of_a_configured_business_exception_as_business(): void
+    public function itClassifiesASubclassOfAConfiguredBusinessExceptionAsBusiness(): void
     {
-        $payload = $this->factory()->fromThrowable(new class extends \LogicException
-        {
+        $payload = $this->factory()->fromThrowable(new class extends \LogicException {
             // classless subclass of a configured business exception.
         });
 
@@ -59,7 +57,7 @@ final class WorkflowErrorPayloadFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_treats_a_business_exception_as_technical_when_auto_classification_is_disabled(): void
+    public function itTreatsABusinessExceptionAsTechnicalWhenAutoClassificationIsDisabled(): void
     {
         $payload = $this->factory(enabled: false)->fromThrowable(new \InvalidArgumentException('record is invalid'));
 
@@ -67,7 +65,7 @@ final class WorkflowErrorPayloadFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_keeps_an_explicit_technical_workflow_error_even_when_the_class_is_configured_business(): void
+    public function itKeepsAnExplicitTechnicalWorkflowErrorEvenWhenTheClassIsConfiguredBusiness(): void
     {
         $payload = $this->factory()->fromThrowable(new FixedCategoryError(
             new \InvalidArgumentException('record is invalid'),
@@ -78,17 +76,17 @@ final class WorkflowErrorPayloadFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_supports_custom_business_exception_classes(): void
+    public function itSupportsCustomBusinessExceptionClasses(): void
     {
-        $payload = $this->factory(classes: [\RuntimeException::class])->fromThrowable(new RuntimeException('boom'));
+        $payload = $this->factory(classes: [\RuntimeException::class])->fromThrowable(new \RuntimeException('boom'));
 
         self::assertSame('business', $payload['category']);
     }
 
     #[Test]
-    public function it_ignores_a_configured_class_that_does_not_exist(): void
+    public function itIgnoresAConfiguredClassThatDoesNotExist(): void
     {
-        $payload = $this->factory(classes: ['Fully\Inexistent\FantasyException'])->fromThrowable(new RuntimeException('boom'));
+        $payload = $this->factory(classes: ['Fully\Inexistent\FantasyException'])->fromThrowable(new \RuntimeException('boom'));
 
         self::assertSame('technical', $payload['category']);
     }

@@ -30,9 +30,9 @@ final readonly class BuildRunReportHandler
     {
         $run = $this->workflowRunRepository->findOneByRunId($message->runId());
 
-        if ($run === null
+        if (null === $run
             || !$this->registry->has($run->workflowName())
-            || $this->registry->get($run->workflowName())->definition()->report() === null) {
+            || null === $this->registry->get($run->workflowName())->definition()->report()) {
             return;
         }
 

@@ -44,7 +44,7 @@ final class ListWorkflowRunsCommand extends Command
         $page = $this->positiveInt($input->getOption('page'));
         $limit = $this->positiveInt($input->getOption('limit'));
 
-        if ($page === null || $limit === null) {
+        if (null === $page || null === $limit) {
             $io->error('The --page and --limit options must be positive integers.');
 
             return Command::INVALID;
@@ -63,7 +63,7 @@ final class ListWorkflowRunsCommand extends Command
 
         $listing = $this->workflowRunLister->list($filters, $page, $limit);
 
-        if ($listing->items() === []) {
+        if ([] === $listing->items()) {
             $io->warning('No workflow run matched the current filters.');
 
             return Command::SUCCESS;
@@ -86,11 +86,11 @@ final class ListWorkflowRunsCommand extends Command
             ),
         );
 
-        $io->text(sprintf(
+        $io->text(\sprintf(
             'Showing page %d/%d, %d item(s) on this page, %d total.',
             $listing->currentPage(),
             $listing->totalPages(),
-            count($listing->items()),
+            \count($listing->items()),
             $listing->totalItems(),
         ));
 
@@ -99,7 +99,7 @@ final class ListWorkflowRunsCommand extends Command
 
     private function positiveInt(mixed $value): ?int
     {
-        if (!is_scalar($value) || !is_numeric((string) $value)) {
+        if (!\is_scalar($value) || !is_numeric((string) $value)) {
             return null;
         }
 

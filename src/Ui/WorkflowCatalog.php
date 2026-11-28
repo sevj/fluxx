@@ -49,11 +49,11 @@ final readonly class WorkflowCatalog
         $page = max($page, 1);
         $perPage = max($perPage, 1);
         $definitions = $this->filteredDefinitions($searchQuery);
-        $totalItems = count($definitions);
+        $totalItems = \count($definitions);
         $totalPages = max((int) ceil($totalItems / $perPage), 1);
         $page = min($page, $totalPages);
         $offset = ($page - 1) * $perPage;
-        $pageDefinitions = array_slice($definitions, $offset, $perPage);
+        $pageDefinitions = \array_slice($definitions, $offset, $perPage);
         $statsByWorkflowCode = $this->workflowRunRepository->summarizeByWorkflowNames(array_map(
             static fn (\Fluxx\Workflow\WorkflowDefinition $definition): string => $definition->code(),
             $pageDefinitions,
@@ -91,7 +91,7 @@ final readonly class WorkflowCatalog
         foreach ($this->registry->all() as $workflow) {
             $definition = $workflow->definition();
 
-            if ($searchQuery !== '' && !$this->matchesSearch(
+            if ('' !== $searchQuery && !$this->matchesSearch(
                 $definition->name(),
                 $definition->code(),
                 $definition->sourceSystem(),
@@ -112,18 +112,18 @@ final readonly class WorkflowCatalog
                 $leftCategory = $left->category();
                 $rightCategory = $right->category();
 
-                if ($leftCategory === null && $rightCategory !== null) {
+                if (null === $leftCategory && null !== $rightCategory) {
                     return 1;
                 }
 
-                if ($leftCategory !== null && $rightCategory === null) {
+                if (null !== $leftCategory && null === $rightCategory) {
                     return -1;
                 }
 
-                if ($leftCategory !== null && $rightCategory !== null) {
+                if (null !== $leftCategory && null !== $rightCategory) {
                     $categoryCmp = mb_strtolower($leftCategory) <=> mb_strtolower($rightCategory);
 
-                    if ($categoryCmp !== 0) {
+                    if (0 !== $categoryCmp) {
                         return $categoryCmp;
                     }
                 }
@@ -178,7 +178,7 @@ final readonly class WorkflowCatalog
         $needle = mb_strtolower($searchQuery);
 
         foreach ([$name, $code, $sourceSystem, $targetSystem, $description, $category] as $haystack) {
-            if ($haystack !== null && str_contains(mb_strtolower($haystack), $needle)) {
+            if (null !== $haystack && str_contains(mb_strtolower($haystack), $needle)) {
                 return true;
             }
         }

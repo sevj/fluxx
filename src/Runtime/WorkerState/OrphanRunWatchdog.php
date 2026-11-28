@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Runtime\WorkerState;
 
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Operations\OrphanRunFinisher;
 use Fluxx\Runtime\FluxxTransports;
@@ -28,7 +27,7 @@ final class OrphanRunWatchdog implements EventSubscriberInterface
 {
     private const CHECK_INTERVAL_SECONDS = 60;
 
-    private ?DateTimeImmutable $lastCheckAt = null;
+    private ?\DateTimeImmutable $lastCheckAt = null;
 
     public function __construct(
         private OrphanRunFinisher $orphanRunFinisher,
@@ -54,9 +53,9 @@ final class OrphanRunWatchdog implements EventSubscriberInterface
             return;
         }
 
-        $now = new DateTimeImmutable();
+        $now = new \DateTimeImmutable();
 
-        if ($this->lastCheckAt !== null && $now->getTimestamp() - $this->lastCheckAt->getTimestamp() < self::CHECK_INTERVAL_SECONDS) {
+        if (null !== $this->lastCheckAt && $now->getTimestamp() - $this->lastCheckAt->getTimestamp() < self::CHECK_INTERVAL_SECONDS) {
             return;
         }
 

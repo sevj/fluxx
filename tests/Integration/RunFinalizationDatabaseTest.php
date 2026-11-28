@@ -35,7 +35,6 @@ use Fluxx\Workflow\Lock\WorkflowExecutionLockManager;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\Lock\WorkflowRunAbandonmentDetector;
 use Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface;
-use Fluxx\Workflow\Report\Severity;
 use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Runtime\FluxxRuntime;
 use Fluxx\Workflow\Runtime\WorkflowCancellationSynchronizer;
@@ -68,14 +67,14 @@ final class RunFinalizationDatabaseTest extends TestCase
     {
         $this->url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($this->url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $this->url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = $this->openConnection();
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager($this->connection, $configuration);
 
@@ -94,7 +93,7 @@ final class RunFinalizationDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function the_locked_read_sees_a_failure_another_worker_committed_after_the_step_runs_were_loaded(): void
+    public function theLockedReadSeesAFailureAnotherWorkerCommittedAfterTheStepRunsWereLoaded(): void
     {
         [$run, $failingBranch] = $this->runWithTwoRunningBranches();
         $repository = new WorkflowStepRunRepository($this->registry());
@@ -114,7 +113,7 @@ final class RunFinalizationDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function two_workers_cannot_finalize_the_same_run_at_the_same_time(): void
+    public function twoWorkersCannotFinalizeTheSameRunAtTheSameTime(): void
     {
         if (!$this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
             self::markTestSkipped('Row locking is checked on PostgreSQL.');
@@ -143,7 +142,7 @@ final class RunFinalizationDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function the_run_lock_does_not_wait_for_a_worker_that_stored_payloads_of_the_same_run(): void
+    public function theRunLockDoesNotWaitForAWorkerThatStoredPayloadsOfTheSameRun(): void
     {
         if (!$this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
             self::markTestSkipped('Row locking is checked on PostgreSQL.');
@@ -173,7 +172,7 @@ final class RunFinalizationDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function warnings_found_by_a_parallel_check_step_are_added_to_the_ones_already_committed(): void
+    public function warningsFoundByAParallelCheckStepAreAddedToTheOnesAlreadyCommitted(): void
     {
         $run = $this->storeRun();
         $this->connection->executeStatement('UPDATE fluxx_workflow_run SET warning_count = 2 WHERE id = :id', ['id' => $run->id()]);
@@ -185,7 +184,7 @@ final class RunFinalizationDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_check_report_holding_invalid_utf8_is_stored_and_the_run_finalized(): void
+    public function aCheckReportHoldingInvalidUtf8IsStoredAndTheRunFinalized(): void
     {
         $run = $this->storeRun();
 
@@ -197,7 +196,7 @@ final class RunFinalizationDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_cancel_marks_the_run_and_its_waiting_steps_cancelled(): void
+    public function aCancelMarksTheRunAndItsWaitingStepsCancelled(): void
     {
         $run = $this->storeRun();
         $run->markRunning();
@@ -212,7 +211,7 @@ final class RunFinalizationDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_cancel_leaves_alone_a_run_another_worker_completed_after_it_was_loaded(): void
+    public function aCancelLeavesAloneARunAnotherWorkerCompletedAfterItWasLoaded(): void
     {
         $run = $this->storeRun();
         $run->markRunning();
@@ -246,6 +245,7 @@ final class RunFinalizationDatabaseTest extends TestCase
 
     /**
      * @param list<WorkflowStepRun> $stepRuns
+     *
      * @return array<string, WorkflowStepRunStatus>
      */
     private function statusesByStep(array $stepRuns): array
@@ -334,7 +334,7 @@ final class RunFinalizationDatabaseTest extends TestCase
     private function openConnection(): Connection
     {
         return DriverManager::getConnection(
-            $this->url !== null
+            null !== $this->url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($this->url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );

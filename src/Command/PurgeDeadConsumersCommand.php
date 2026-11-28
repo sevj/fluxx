@@ -38,7 +38,7 @@ final class PurgeDeadConsumersCommand extends Command
             return Command::FAILURE;
         }
 
-        if ($result['purged'] === []) {
+        if ([] === $result['purged']) {
             $io->text('No dead consumer was found.');
 
             return Command::SUCCESS;
@@ -52,7 +52,7 @@ final class PurgeDeadConsumersCommand extends Command
             ),
         );
 
-        $io->success(sprintf('Purged %d dead consumer(s); skipped %d live consumer(s).', count($result['purged']), $result['skipped']));
+        $io->success(\sprintf('Purged %d dead consumer(s); skipped %d live consumer(s).', \count($result['purged']), $result['skipped']));
 
         return Command::SUCCESS;
     }

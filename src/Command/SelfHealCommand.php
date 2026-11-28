@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Fluxx\Command;
 
 use Fluxx\Operations\DeadConsumerPurger;
-use Fluxx\Operations\PendingMessageReclaimer;
-use Fluxx\Operations\StaleLockReleaser;
 use Fluxx\Operations\LostStepRedispatcher;
 use Fluxx\Operations\OrphanRunFinisher;
+use Fluxx\Operations\PendingMessageReclaimer;
+use Fluxx\Operations\StaleLockReleaser;
 use Fluxx\Operations\StaleWorkerPruner;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -55,7 +55,7 @@ final class SelfHealCommand extends Command
                 stoppedRetentionSeconds: (int) $input->getOption('stopped-retention'),
                 staleHeartbeatSeconds: (int) $input->getOption('stale-heartbeat'),
             );
-            $io->text(sprintf('%d stopped deleted, %d stale ghosts marked stopped.', $prune['deletedStopped'], $prune['markedStaleAsStopped']));
+            $io->text(\sprintf('%d stopped deleted, %d stale ghosts marked stopped.', $prune['deletedStopped'], $prune['markedStaleAsStopped']));
         } catch (\Throwable $exception) {
             $io->error($exception->getMessage());
             ++$failures;
@@ -64,7 +64,7 @@ final class SelfHealCommand extends Command
         $io->section('Purging dead Redis consumers');
         try {
             $purge = $this->consumerPurger->purge(minIdleSeconds: $minIdle);
-            $io->text(sprintf('%d dead consumers purged, %d live consumers skipped.', count($purge['purged']), $purge['skipped']));
+            $io->text(\sprintf('%d dead consumers purged, %d live consumers skipped.', \count($purge['purged']), $purge['skipped']));
         } catch (\Throwable $exception) {
             $io->error($exception->getMessage());
             ++$failures;
@@ -74,7 +74,7 @@ final class SelfHealCommand extends Command
             $io->section('Reclaiming pending messages');
             try {
                 $reclaim = $this->messageReclaimer->reclaim(minIdleSeconds: $minIdle, count: (int) $input->getOption('count'));
-                $io->text(sprintf('%d pending message(s) reclaimed onto "%s".', $reclaim['claimed'], $reclaim['targetConsumer']));
+                $io->text(\sprintf('%d pending message(s) reclaimed onto "%s".', $reclaim['claimed'], $reclaim['targetConsumer']));
             } catch (\Throwable $exception) {
                 $io->warning($exception->getMessage());
             }
@@ -84,7 +84,7 @@ final class SelfHealCommand extends Command
             $io->section('Releasing stale locks');
             try {
                 $locks = $this->lockReleaser->releaseStale(staleHeartbeatSeconds: (int) $input->getOption('stale-heartbeat'));
-                $io->text(sprintf('%d stale lock(s) released.', count($locks)));
+                $io->text(\sprintf('%d stale lock(s) released.', \count($locks)));
             } catch (\Throwable $exception) {
                 $io->error($exception->getMessage());
                 ++$failures;
@@ -99,7 +99,7 @@ final class SelfHealCommand extends Command
             try {
                 $redispatched = $this->lostStepRedispatcher->redispatch($orphanThreshold > 0 ? $orphanThreshold : null);
                 $redispatchedRunIds = array_values(array_unique(array_column($redispatched, 'runId')));
-                $io->text(sprintf('%d step(s) sent again in %d run(s).', count($redispatched), count($redispatchedRunIds)));
+                $io->text(\sprintf('%d step(s) sent again in %d run(s).', \count($redispatched), \count($redispatchedRunIds)));
             } catch (\Throwable $exception) {
                 $io->error($exception->getMessage());
                 ++$failures;
@@ -108,13 +108,13 @@ final class SelfHealCommand extends Command
             $io->section('Finishing orphaned runs');
             try {
                 $finished = $this->orphanRunFinisher->finishOrphanRuns($orphanThreshold > 0 ? $orphanThreshold : null, sparedRunIds: $redispatchedRunIds);
-                $io->text(sprintf('%d orphaned run(s) finalized as failed.', count($finished)));
+                $io->text(\sprintf('%d orphaned run(s) finalized as failed.', \count($finished)));
             } catch (\Throwable $exception) {
                 $io->error($exception->getMessage());
                 ++$failures;
             }
         }
 
-        return $failures === 0 ? Command::SUCCESS : Command::FAILURE;
+        return 0 === $failures ? Command::SUCCESS : Command::FAILURE;
     }
 }

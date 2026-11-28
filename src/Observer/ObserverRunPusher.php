@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Observer;
 
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Repository\FluxxSettingRepository;
@@ -37,15 +36,15 @@ final readonly class ObserverRunPusher
     }
 
     /**
-     * @param DateTimeImmutable|null $since resend the runs changed since this instant instead of
-     *                                      since the previous push
+     * @param \DateTimeImmutable|null $since resend the runs changed since this instant instead of
+     *                                       since the previous push
      *
      * @throws ObserverPushException when the reports cannot be delivered; the next push then
      *                               starts again from the same point
      */
-    public function push(?DateTimeImmutable $since = null): ObserverRunPushReport
+    public function push(?\DateTimeImmutable $since = null): ObserverRunPushReport
     {
-        $startedAt = new DateTimeImmutable();
+        $startedAt = new \DateTimeImmutable();
         $since ??= $this->lastPushAt()?->modify(self::CURSOR_OVERLAP) ?? $startedAt->modify(self::FIRST_PUSH_LOOKBACK);
         $pushedRunCount = 0;
         $rejectedRuns = [];
@@ -54,7 +53,7 @@ final readonly class ObserverRunPusher
         do {
             $runs = $this->runRepository->findObservableSince($since, $afterId, self::BATCH_SIZE);
 
-            if ($runs === []) {
+            if ([] === $runs) {
                 break;
             }
 
@@ -75,22 +74,22 @@ final readonly class ObserverRunPusher
 
             $afterId = (int) end($runs)->id();
             $this->entityManager->clear();
-        } while (count($runs) === self::BATCH_SIZE);
+        } while (self::BATCH_SIZE === \count($runs));
 
         // Refused reports are not sent again: the observer would refuse them again.
-        $this->settingRepository->saveValue(self::CURSOR_SETTING_KEY, ['last_push_at' => $startedAt->format(DATE_ATOM)]);
+        $this->settingRepository->saveValue(self::CURSOR_SETTING_KEY, ['last_push_at' => $startedAt->format(\DATE_ATOM)]);
 
         return new ObserverRunPushReport($since, $pushedRunCount, $rejectedRuns);
     }
 
-    private function lastPushAt(): ?DateTimeImmutable
+    private function lastPushAt(): ?\DateTimeImmutable
     {
         $value = $this->settingRepository->findValue(self::CURSOR_SETTING_KEY)['last_push_at'] ?? null;
 
-        if (!is_string($value)) {
+        if (!\is_string($value)) {
             return null;
         }
 
-        return DateTimeImmutable::createFromFormat(DATE_ATOM, $value) ?: null;
+        return \DateTimeImmutable::createFromFormat(\DATE_ATOM, $value) ?: null;
     }
 }

@@ -41,7 +41,7 @@ final readonly class StepTypeDefinition
             return null;
         }
 
-        return sprintf(
+        return \sprintf(
             '--step-tone-text: %1$s; --step-tone-bg: color-mix(in srgb, %1$s 16%%, transparent);',
             $this->tone,
         );
@@ -49,6 +49,6 @@ final readonly class StepTypeDefinition
 
     private function isHexColor(string $value): bool
     {
-        return preg_match('/^#(?:[0-9a-fA-F]{3}){1,2}$/', $value) === 1;
+        return 1 === preg_match('/^#(?:[0-9a-fA-F]{3}){1,2}$/', $value);
     }
 }

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class WorkflowOverview
 {
     public function __construct(
@@ -13,10 +11,10 @@ final readonly class WorkflowOverview
         private string $name,
         private string $sourceSystem,
         private string $targetSystem,
-        private ?DateTimeImmutable $lastExecutionAt,
+        private ?\DateTimeImmutable $lastExecutionAt,
         private int $executionCount,
         private int $errorCount,
-        private ?DateTimeImmutable $lastErrorAt,
+        private ?\DateTimeImmutable $lastErrorAt,
         private ?string $description = null,
         private ?string $category = null,
     ) {
@@ -42,7 +40,7 @@ final readonly class WorkflowOverview
         return $this->targetSystem;
     }
 
-    public function lastExecutionAt(): ?DateTimeImmutable
+    public function lastExecutionAt(): ?\DateTimeImmutable
     {
         return $this->lastExecutionAt;
     }
@@ -57,7 +55,7 @@ final readonly class WorkflowOverview
         return $this->errorCount;
     }
 
-    public function lastErrorAt(): ?DateTimeImmutable
+    public function lastErrorAt(): ?\DateTimeImmutable
     {
         return $this->lastErrorAt;
     }

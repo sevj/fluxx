@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class ActiveRunActivityView
 {
     public function __construct(
-        private DateTimeImmutable $occurredAt,
+        private \DateTimeImmutable $occurredAt,
         private string $kind,
         private string $stepCode,
         private string $stepName,
@@ -22,7 +20,7 @@ final readonly class ActiveRunActivityView
     ) {
     }
 
-    public function occurredAt(): DateTimeImmutable
+    public function occurredAt(): \DateTimeImmutable
     {
         return $this->occurredAt;
     }

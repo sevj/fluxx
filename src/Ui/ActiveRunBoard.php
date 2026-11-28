@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Entity\RuntimeWorkerState;
 use Fluxx\Repository\RuntimeWorkerStateRepository;
 use Fluxx\Repository\WorkflowLoopRunRepository;
@@ -35,7 +34,7 @@ final readonly class ActiveRunBoard
 
     public function page(): ActiveRunBoardPage
     {
-        $now = new DateTimeImmutable();
+        $now = new \DateTimeImmutable();
         $runs = $this->workflowRunRepository->findStartedActiveRuns(self::MAX_ACTIVE_RUNS);
         // Finished batches of loops are never shown here, and a long loop keeps thousands of them.
         $stepRunsByRunId = $this->workflowStepRunRepository->findOuterAndUnfinishedByWorkflowRunsGrouped($runs);
@@ -45,7 +44,7 @@ final readonly class ActiveRunBoard
         $workerStates = $this->runtimeWorkerStateRepository->findIndexedByTransportName($this->transportName);
 
         $staleSeconds = max($this->runtimeSettingsManager->get()->staleLockTimeoutSeconds, 1);
-        $staleThreshold = $now->modify(sprintf('-%d seconds', $staleSeconds));
+        $staleThreshold = $now->modify(\sprintf('-%d seconds', $staleSeconds));
 
         [$workerNamesByRunId, $busyWorkerCount, $processingRunIds] = $this->groupWorkers($workerStates, $now, $staleThreshold);
 
@@ -57,7 +56,7 @@ final readonly class ActiveRunBoard
                 run: $run,
                 stepRuns: $stepRunsByRunId[$run->runId()] ?? [],
                 workerNames: $workerNamesByRunId[$run->runId()] ?? [],
-                hasLiveWorker: in_array($run->runId(), $processingRunIds, true),
+                hasLiveWorker: \in_array($run->runId(), $processingRunIds, true),
                 staleSeconds: $staleSeconds,
                 now: $now,
                 stepProgress: $this->stepProgressStore->forRun($run->runId()),
@@ -66,7 +65,7 @@ final readonly class ActiveRunBoard
             );
 
             $rows[] = $row;
-            $runningStepCount += count($row->currentSteps());
+            $runningStepCount += \count($row->currentSteps());
         }
 
         usort($rows, static function (ActiveRunRowView $a, ActiveRunRowView $b): int {
@@ -81,7 +80,7 @@ final readonly class ActiveRunBoard
         foreach ($recentStepRuns as $stepRun) {
             $activity = $this->factory->activity($stepRun, $now);
 
-            if ($activity !== null) {
+            if (null !== $activity) {
                 $activities[] = $activity;
             }
         }
@@ -90,7 +89,7 @@ final readonly class ActiveRunBoard
             refreshedAt: $now,
             rows: $rows,
             activities: $activities,
-            activeRunCount: count($rows),
+            activeRunCount: \count($rows),
             runningStepCount: $runningStepCount,
             busyWorkerCount: $busyWorkerCount,
         );
@@ -98,25 +97,26 @@ final readonly class ActiveRunBoard
 
     /**
      * @param array<string, RuntimeWorkerState> $workerStates
+     *
      * @return array{0: array<string, list<string>>, 1: int, 2: list<string>}
      */
     private function groupWorkers(
         array $workerStates,
-        DateTimeImmutable $now,
-        DateTimeImmutable $staleThreshold,
+        \DateTimeImmutable $now,
+        \DateTimeImmutable $staleThreshold,
     ): array {
         $workerNamesByRunId = [];
         $busyWorkerCount = 0;
         $processingRunIds = [];
 
         foreach ($workerStates as $workerState) {
-            if ($workerState->status() !== 'processing') {
+            if ('processing' !== $workerState->status()) {
                 continue;
             }
 
             $heartbeatAgeMs = max(0, (int) $now->format('Uv') - (int) $workerState->lastHeartbeatAt()->format('Uv'));
             $hasFreshHeartbeat = $heartbeatAgeMs <= self::BUSY_WORKER_HEARTBEAT_TTL_MS;
-            $hasRecentProcessingStart = $workerState->startedProcessingAt() !== null
+            $hasRecentProcessingStart = null !== $workerState->startedProcessingAt()
                 && $workerState->startedProcessingAt() >= $staleThreshold;
 
             if ($hasFreshHeartbeat) {
@@ -126,7 +126,7 @@ final readonly class ActiveRunBoard
             if ($hasFreshHeartbeat || $hasRecentProcessingStart) {
                 $runId = $workerState->runId();
 
-                if ($runId !== null) {
+                if (null !== $runId) {
                     $workerNamesByRunId[$runId][] = $workerState->workerName();
                     $processingRunIds[$runId] = $runId;
                 }

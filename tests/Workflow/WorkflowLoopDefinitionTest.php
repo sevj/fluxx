@@ -8,20 +8,17 @@ use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Loop\LoopControl;
 use Fluxx\Workflow\Poll\PollOutcome;
-use Fluxx\Workflow\Result\WorkflowStepResult;
-use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepIdempotence;
 use Fluxx\Workflow\Step\WorkflowStepInput;
 use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class WorkflowLoopDefinitionTest extends TestCase
 {
     #[Test]
-    public function a_loop_is_one_step_of_the_workflow_graph(): void
+    public function aLoopIsOneStepOfTheWorkflowGraph(): void
     {
         $definition = self::contactsWorkflow();
 
@@ -34,7 +31,7 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function graph_lookups_on_an_inner_step_stay_within_its_loop(): void
+    public function graphLookupsOnAnInnerStepStayWithinItsLoop(): void
     {
         $definition = self::contactsWorkflow();
 
@@ -51,7 +48,7 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function an_inner_step_can_read_an_ancestor_of_its_loop(): void
+    public function anInnerStepCanReadAnAncestorOfItsLoop(): void
     {
         $definition = self::workflow([
             self::step('open'),
@@ -65,9 +62,9 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_an_outer_step_depending_on_an_inner_step(): void
+    public function itRefusesAnOuterStepDependingOnAnInnerStep(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('an inner step of loop "batches": depend on the loop instead');
 
         self::workflow([
@@ -77,9 +74,9 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_an_inner_step_depending_on_an_outer_step(): void
+    public function itRefusesAnInnerStepDependingOnAnOuterStep(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('outside the loop: put that dependency on the loop');
 
         self::workflow([
@@ -89,9 +86,9 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_a_loop_with_several_drivers(): void
+    public function itRefusesALoopWithSeveralDrivers(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('must start with a single inner step, its driver; found 2');
 
         self::workflow([
@@ -100,9 +97,9 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_a_loop_with_several_terminal_steps(): void
+    public function itRefusesALoopWithSeveralTerminalSteps(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('must end with a single inner step; found 2');
 
         self::workflow([
@@ -111,9 +108,9 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_nested_loops(): void
+    public function itRefusesNestedLoops(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('loops cannot be nested');
 
         self::workflow([
@@ -122,9 +119,9 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_a_driver_that_cannot_return_a_loop_control(): void
+    public function itRefusesADriverThatCannotReturnALoopControl(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('driver "wait" cannot be a poll step');
 
         self::workflow([
@@ -136,9 +133,9 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_a_driver_running_several_iterations_at_once(): void
+    public function itRefusesADriverRunningSeveralIterationsAtOnce(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('each needs the cursor of the previous one');
 
         self::workflow([
@@ -149,9 +146,9 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_a_concurrency_outside_a_loop(): void
+    public function itRefusesAConcurrencyOutsideALoop(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('only applies to the inner steps of a loop');
 
         self::workflow([
@@ -160,7 +157,7 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_to_read_a_loop_or_its_inner_steps_from_outside(): void
+    public function itRefusesToReadALoopOrItsInnerStepsFromOutside(): void
     {
         try {
             self::workflow([
@@ -168,11 +165,11 @@ final class WorkflowLoopDefinitionTest extends TestCase
                 new WorkflowStepDefinition('check', 'Check', WorkflowStepType::Write, new LoopDummyStep(), ['batches'], reads: ['read_batch']),
             ]);
             self::fail('Reading an inner step from outside its loop must be refused.');
-        } catch (InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             self::assertStringContainsString('reads "read_batch", which is not one of its ancestors', $exception->getMessage());
         }
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('reads loop "batches", which produces no records');
 
         self::workflow([
@@ -182,9 +179,9 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_duplicate_codes_across_loops(): void
+    public function itRefusesDuplicateCodesAcrossLoops(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('duplicate step code "read_batch"');
 
         self::workflow([
@@ -194,25 +191,25 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_inconsistent_loop_limits(): void
+    public function itRefusesInconsistentLoopLimits(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('max in flight must be between 1 and its max iterations');
 
         WorkflowStepDefinition::loop('batches', 'Batches', [self::step('a')], maxIterations: 3, maxInFlight: 4);
     }
 
     #[Test]
-    public function it_refuses_a_loop_type_without_loop_configuration(): void
+    public function itRefusesALoopTypeWithoutLoopConfiguration(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('use WorkflowStepDefinition::loop()');
 
         new WorkflowStepDefinition('batches', 'Batches', WorkflowStepType::Loop, new LoopDummyStep());
     }
 
     #[Test]
-    public function it_defines_a_polling_step(): void
+    public function itDefinesAPollingStep(): void
     {
         $step = WorkflowStepDefinition::poll('export_ready', 'Export ready?', new LoopDummyStep(), everySeconds: 30, timeoutSeconds: 7200, dependsOn: ['request']);
 
@@ -223,18 +220,18 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_a_polling_timeout_shorter_than_its_interval(): void
+    public function itRefusesAPollingTimeoutShorterThanItsInterval(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('timeout must be at least its interval');
 
         WorkflowStepDefinition::poll('wait', 'Wait', new LoopDummyStep(), everySeconds: 60, timeoutSeconds: 30);
     }
 
     #[Test]
-    public function it_refuses_an_idempotent_polling_step(): void
+    public function itRefusesAnIdempotentPollingStep(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Polling step "wait" cannot be idempotent');
 
         new WorkflowStepDefinition(
@@ -248,7 +245,7 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function an_idle_driver_asks_again_after_a_positive_delay(): void
+    public function anIdleDriverAsksAgainAfterAPositiveDelay(): void
     {
         $idle = LoopControl::idle(30);
 
@@ -257,20 +254,20 @@ final class WorkflowLoopDefinitionTest extends TestCase
         self::assertSame(30, $idle->idleSeconds());
         self::assertFalse(LoopControl::done()->isIdle());
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         LoopControl::idle(0);
     }
 
     #[Test]
-    public function a_join_forwards_the_records_of_its_branches_only_when_asked(): void
+    public function aJoinForwardsTheRecordsOfItsBranchesOnlyWhenAsked(): void
     {
         $forwarding = WorkflowStepDefinition::join('done', 'Done', ['a', 'b'], forwardRecords: true);
         $silent = WorkflowStepDefinition::join('done', 'Done', ['a', 'b']);
-        $input = new \Fluxx\Workflow\Step\WorkflowStepInput([
+        $input = new WorkflowStepInput([
             new \Fluxx\Workflow\Step\WorkflowStepInputPayload('a', 'done', [['id' => 1]], [], []),
             new \Fluxx\Workflow\Step\WorkflowStepInputPayload('b', 'done', [['id' => 2]], [], []),
         ]);
-        $context = (new \ReflectionClass(\Fluxx\Workflow\Context\WorkflowContext::class))->newInstanceWithoutConstructor();
+        $context = (new \ReflectionClass(WorkflowContext::class))->newInstanceWithoutConstructor();
 
         self::assertTrue($forwarding->forwardsRecords());
         self::assertFalse($silent->forwardsRecords());
@@ -279,7 +276,7 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function loop_control_and_poll_outcome_say_what_follows(): void
+    public function loopControlAndPollOutcomeSayWhatFollows(): void
     {
         $next = LoopControl::next(['offset' => 2000], total: 120);
         $done = LoopControl::done();
@@ -326,7 +323,7 @@ final class WorkflowLoopDefinitionTest extends TestCase
 
     /**
      * @param list<WorkflowStepDefinition> $steps
-     * @param list<string> $dependsOn
+     * @param list<string>                 $dependsOn
      */
     private static function loop(string $code, array $steps, array $dependsOn = []): WorkflowStepDefinition
     {
@@ -335,6 +332,7 @@ final class WorkflowLoopDefinitionTest extends TestCase
 
     /**
      * @param list<WorkflowStepDefinition> $steps
+     *
      * @return list<string>
      */
     private static function codes(array $steps): array

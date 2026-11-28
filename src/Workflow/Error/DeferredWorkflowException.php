@@ -4,26 +4,22 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Error;
 
-use DateTimeImmutable;
-use RuntimeException;
-use Throwable;
-
-class DeferredWorkflowException extends RuntimeException implements WorkflowErrorInterface, WorkflowDeferralInterface
+class DeferredWorkflowException extends \RuntimeException implements WorkflowErrorInterface, WorkflowDeferralInterface
 {
     /**
      * @param array<string, mixed> $context
      */
     public function __construct(
         string $message,
-        private readonly DateTimeImmutable $deferredUntil,
+        private readonly \DateTimeImmutable $deferredUntil,
         private readonly ?string $workflowErrorCode = 'deferred',
         private readonly array $context = [],
-        ?Throwable $previous = null,
+        ?\Throwable $previous = null,
     ) {
         parent::__construct($message, 0, $previous);
     }
 
-    public function deferredUntil(): DateTimeImmutable
+    public function deferredUntil(): \DateTimeImmutable
     {
         return $this->deferredUntil;
     }

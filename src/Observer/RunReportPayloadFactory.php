@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Observer;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\WorkflowRun;
@@ -40,7 +39,7 @@ final class RunReportPayloadFactory
             $errorCount += $stepRun->errorCount();
             $retryCount += $stepRun->retryCount();
 
-            if ($stepRun->status() === WorkflowStepRunStatus::Failed && $stepRun->errorPayload() !== null) {
+            if (WorkflowStepRunStatus::Failed === $stepRun->status() && null !== $stepRun->errorPayload()) {
                 $failedStepError = $stepRun->errorPayload();
             }
         }
@@ -56,9 +55,9 @@ final class RunReportPayloadFactory
             'trigger' => $run->trigger(),
             'status' => $run->status()->value,
             'batchId' => $run->batchId(),
-            'createdAt' => $run->createdAt()->format(DATE_ATOM),
-            'startedAt' => $run->startedAt()?->format(DATE_ATOM),
-            'finishedAt' => $run->finishedAt()?->format(DATE_ATOM),
+            'createdAt' => $run->createdAt()->format(\DATE_ATOM),
+            'startedAt' => $run->startedAt()?->format(\DATE_ATOM),
+            'finishedAt' => $run->finishedAt()?->format(\DATE_ATOM),
             'processedCount' => $processedCount,
             'successCount' => $successCount,
             'errorCount' => $errorCount,
@@ -67,18 +66,18 @@ final class RunReportPayloadFactory
             'errorCategory' => self::errorCategory($error),
             'errorCode' => self::errorCode($error),
             'warningCount' => $run->warningCount(),
-            'relaunchOf' => is_string($relaunchOf) && $relaunchOf !== '' ? $relaunchOf : null,
+            'relaunchOf' => \is_string($relaunchOf) && '' !== $relaunchOf ? $relaunchOf : null,
         ];
     }
 
     private function hasFailed(WorkflowRun $run): bool
     {
-        return $run->status() === WorkflowRunStatus::Failed || $run->status() === WorkflowRunStatus::PartiallyFailed;
+        return WorkflowRunStatus::Failed === $run->status() || WorkflowRunStatus::PartiallyFailed === $run->status();
     }
 
-    private static function durationMs(?DateTimeImmutable $startedAt, ?DateTimeImmutable $finishedAt): ?int
+    private static function durationMs(?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $finishedAt): ?int
     {
-        if ($startedAt === null || $finishedAt === null) {
+        if (null === $startedAt || null === $finishedAt) {
             return null;
         }
 
@@ -102,7 +101,7 @@ final class RunReportPayloadFactory
     {
         $code = $error['code'] ?? null;
 
-        if (!is_string($code) || trim($code) === '') {
+        if (!\is_string($code) || '' === trim($code)) {
             return null;
         }
 

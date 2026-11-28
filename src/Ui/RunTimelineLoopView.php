@@ -12,7 +12,7 @@ final readonly class RunTimelineLoopView
 {
     /**
      * @param list<array{code: string, name: string, typeTone: string, typeToneStyle: ?string, segments: list<array{iteration: int, status: string, leftPercent: float, widthPercent: float, durationMs: ?int}>}> $lanes
-     * @param list<array{from: int, to: int, status: string, preserved: bool, steps: list<array{code: string, status: string}>, error: ?string}> $iterations
+     * @param list<array{from: int, to: int, status: string, preserved: bool, steps: list<array{code: string, status: string}>, error: ?string}>                                                                  $iterations
      */
     public function __construct(
         private string $loopCode,

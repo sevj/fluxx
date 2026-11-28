@@ -8,12 +8,11 @@ use Fluxx\Runtime\FluxxTransports;
 use Fluxx\Runtime\WorkerState\RuntimeWorkerStateRecorder;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 
 final class RuntimeWorkerStateRecorderTest extends TestCase
 {
     #[Test]
-    public function a_worker_reading_any_fluxx_queue_is_recorded_under_the_main_transport(): void
+    public function aWorkerReadingAnyFluxxQueueIsRecordedUnderTheMainTransport(): void
     {
         $resolve = $this->transportNameResolver(new FluxxTransports('fluxx', null, 'fluxx_continue'));
 
@@ -28,8 +27,8 @@ final class RuntimeWorkerStateRecorderTest extends TestCase
      */
     private function transportNameResolver(FluxxTransports $transports): \Closure
     {
-        $recorder = (new ReflectionClass(RuntimeWorkerStateRecorder::class))->newInstanceWithoutConstructor();
-        (new ReflectionClass(RuntimeWorkerStateRecorder::class))->getProperty('transports')->setValue($recorder, $transports);
+        $recorder = (new \ReflectionClass(RuntimeWorkerStateRecorder::class))->newInstanceWithoutConstructor();
+        (new \ReflectionClass(RuntimeWorkerStateRecorder::class))->getProperty('transports')->setValue($recorder, $transports);
 
         return \Closure::bind(
             fn (string $receiverName): string => $this->resolveTransportName($receiverName),

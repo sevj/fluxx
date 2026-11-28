@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Operations;
 
-use DateTimeImmutable;
 use Fluxx\Ui\WorkflowRunFilters;
 
 class WorkflowRunFilterFactory
@@ -28,31 +27,31 @@ class WorkflowRunFilterFactory
 
     private function normalizeString(mixed $value): ?string
     {
-        if (!is_string($value)) {
+        if (!\is_string($value)) {
             return null;
         }
 
         $value = trim($value);
 
-        return $value !== '' ? $value : null;
+        return '' !== $value ? $value : null;
     }
 
     private function normalizeErrorPresence(string $value): string
     {
-        return in_array($value, ['all', 'with', 'without'], true) ? $value : 'all';
+        return \in_array($value, ['all', 'with', 'without'], true) ? $value : 'all';
     }
 
-    private function parseDate(string $value, bool $endOfDay): ?DateTimeImmutable
+    private function parseDate(string $value, bool $endOfDay): ?\DateTimeImmutable
     {
         $value = trim($value);
 
-        if ($value === '') {
+        if ('' === $value) {
             return null;
         }
 
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
 
-        if ($date === false || $date->format('Y-m-d') !== $value) {
+        if (false === $date || $date->format('Y-m-d') !== $value) {
             return null;
         }
 

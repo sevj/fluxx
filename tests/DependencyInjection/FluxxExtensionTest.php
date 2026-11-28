@@ -13,7 +13,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 final class FluxxExtensionTest extends TestCase
 {
     #[Test]
-    public function the_continuation_transport_is_disabled_by_default(): void
+    public function theContinuationTransportIsDisabledByDefault(): void
     {
         $container = $this->load([]);
 
@@ -22,7 +22,7 @@ final class FluxxExtensionTest extends TestCase
     }
 
     #[Test]
-    public function it_exposes_the_continuation_transport(): void
+    public function itExposesTheContinuationTransport(): void
     {
         $container = $this->load(['runtime' => ['continuation_transport_name' => 'fluxx_continue']]);
 
@@ -30,7 +30,7 @@ final class FluxxExtensionTest extends TestCase
     }
 
     #[Test]
-    public function the_continuation_transport_must_differ_from_the_main_one(): void
+    public function theContinuationTransportMustDifferFromTheMainOne(): void
     {
         $this->expectException(InvalidConfigurationException::class);
 
@@ -38,7 +38,7 @@ final class FluxxExtensionTest extends TestCase
     }
 
     #[Test]
-    public function an_empty_continuation_transport_name_is_rejected(): void
+    public function anEmptyContinuationTransportNameIsRejected(): void
     {
         $this->expectException(InvalidConfigurationException::class);
 

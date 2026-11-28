@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Command;
 
-use DateTimeImmutable;
-use Exception;
 use Fluxx\Observer\ObserverClient;
 use Fluxx\Observer\ObserverHealthPusher;
 use Fluxx\Observer\ObserverPushException;
@@ -45,11 +43,11 @@ final class PushToObserverCommand extends Command
 
         $since = null;
 
-        if ($input->getOption('since') !== null) {
+        if (null !== $input->getOption('since')) {
             try {
-                $since = new DateTimeImmutable((string) $input->getOption('since'));
-            } catch (Exception) {
-                $io->error(sprintf('Invalid --since value "%s".', $input->getOption('since')));
+                $since = new \DateTimeImmutable((string) $input->getOption('since'));
+            } catch (\Exception) {
+                $io->error(\sprintf('Invalid --since value "%s".', $input->getOption('since')));
 
                 return Command::INVALID;
             }
@@ -61,28 +59,28 @@ final class PushToObserverCommand extends Command
             $this->healthPusher->push();
         } catch (ObserverPushException $exception) {
             $healthPushed = false;
-            $io->warning('System health not pushed. ' . $exception->getMessage());
+            $io->warning('System health not pushed. '.$exception->getMessage());
         }
 
         try {
             $report = $this->runPusher->push($since);
         } catch (ObserverPushException $exception) {
-            $io->error('Run reports not pushed. ' . $exception->getMessage());
+            $io->error('Run reports not pushed. '.$exception->getMessage());
 
             return Command::FAILURE;
         }
 
         foreach ($report->rejectedRuns as $rejectedRun) {
-            $io->warning(sprintf('Run %s refused by the observer: %s', $rejectedRun['runId'], $rejectedRun['error']));
+            $io->warning(\sprintf('Run %s refused by the observer: %s', $rejectedRun['runId'], $rejectedRun['error']));
         }
 
-        $io->success(sprintf(
+        $io->success(\sprintf(
             '%d run report(s) changed since %s pushed to the observer%s.',
             $report->pushedRunCount,
             $report->since->format('Y-m-d H:i:s'),
             $healthPushed ? ', with the system health' : '',
         ));
 
-        return $healthPushed && $report->rejectedRuns === [] ? Command::SUCCESS : Command::FAILURE;
+        return $healthPushed && [] === $report->rejectedRuns ? Command::SUCCESS : Command::FAILURE;
     }
 }

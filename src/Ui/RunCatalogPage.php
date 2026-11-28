@@ -8,6 +8,7 @@ final readonly class RunCatalogPage
 {
     /**
      * @param list<RunRowView> $items
+     *
      * @return list<int>
      */
     public function __construct(
@@ -69,7 +70,7 @@ final readonly class RunCatalogPage
 
     public function firstItemNumber(): int
     {
-        if ($this->totalItems === 0) {
+        if (0 === $this->totalItems) {
             return 0;
         }
 
@@ -78,7 +79,7 @@ final readonly class RunCatalogPage
 
     public function lastItemNumber(): int
     {
-        if ($this->totalItems === 0) {
+        if (0 === $this->totalItems) {
             return 0;
         }
 

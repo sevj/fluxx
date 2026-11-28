@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Entity\Enum\WorkflowStepDeduplicationStatus;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
@@ -68,10 +67,10 @@ class WorkflowStepRun
     private int $retryCount = 0;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $lastRetryAt = null;
+    private ?\DateTimeImmutable $lastRetryAt = null;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $nextRetryAt = null;
+    private ?\DateTimeImmutable $nextRetryAt = null;
 
     /** @var array<string, mixed> */
     #[ORM\Column(type: 'json')]
@@ -82,13 +81,13 @@ class WorkflowStepRun
     private ?array $report = null;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $createdAt;
+    private \DateTimeImmutable $createdAt;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $startedAt = null;
+    private ?\DateTimeImmutable $startedAt = null;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $finishedAt = null;
+    private ?\DateTimeImmutable $finishedAt = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $errorMessage = null;
@@ -104,14 +103,14 @@ class WorkflowStepRun
     private int $pollAttempts = 0;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $pollStartedAt = null;
+    private ?\DateTimeImmutable $pollStartedAt = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $pollMessage = null;
 
     /**
-     * @param array<string, mixed> $metadata
-     * @param int|null $iteration inside a loop, the iteration this step run belongs to
+     * @param array<string, mixed>      $metadata
+     * @param int|null                  $iteration  inside a loop, the iteration this step run belongs to
      * @param array<string, mixed>|null $loopCursor for the driver of a loop, the cursor it receives
      */
     public function __construct(
@@ -132,7 +131,7 @@ class WorkflowStepRun
         $this->loopCursor = $loopCursor;
         $this->status = WorkflowStepRunStatus::Pending;
         $this->deduplicationStatus = WorkflowStepDeduplicationStatus::None;
-        $this->createdAt = new DateTimeImmutable();
+        $this->createdAt = new \DateTimeImmutable();
 
         $this->workflowRun->addStepRun($this);
     }
@@ -212,12 +211,12 @@ class WorkflowStepRun
         return $this->retryCount;
     }
 
-    public function lastRetryAt(): ?DateTimeImmutable
+    public function lastRetryAt(): ?\DateTimeImmutable
     {
         return $this->lastRetryAt;
     }
 
-    public function nextRetryAt(): ?DateTimeImmutable
+    public function nextRetryAt(): ?\DateTimeImmutable
     {
         return $this->nextRetryAt;
     }
@@ -230,17 +229,17 @@ class WorkflowStepRun
         return $this->metadata;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }
 
-    public function startedAt(): ?DateTimeImmutable
+    public function startedAt(): ?\DateTimeImmutable
     {
         return $this->startedAt;
     }
 
-    public function finishedAt(): ?DateTimeImmutable
+    public function finishedAt(): ?\DateTimeImmutable
     {
         return $this->finishedAt;
     }
@@ -257,7 +256,7 @@ class WorkflowStepRun
     {
         $errorPayload = $this->metadata['error'] ?? null;
 
-        return is_array($errorPayload) ? $errorPayload : null;
+        return \is_array($errorPayload) ? $errorPayload : null;
     }
 
     /**
@@ -281,7 +280,7 @@ class WorkflowStepRun
      */
     public function replaceReport(?array $report): void
     {
-        $this->report = $report === null ? null : Utf8::scrub($report);
+        $this->report = null === $report ? null : Utf8::scrub($report);
     }
 
     public function attachToRun(WorkflowRun $workflowRun): void
@@ -289,10 +288,10 @@ class WorkflowStepRun
         $this->workflowRun = $workflowRun;
     }
 
-    public function markRunning(?DateTimeImmutable $startedAt = null): void
+    public function markRunning(?\DateTimeImmutable $startedAt = null): void
     {
         $this->status = WorkflowStepRunStatus::Running;
-        $this->startedAt ??= $startedAt ?? new DateTimeImmutable();
+        $this->startedAt ??= $startedAt ?? new \DateTimeImmutable();
         $this->finishedAt = null;
         $this->errorMessage = null;
         $this->durationMs = null;
@@ -301,7 +300,7 @@ class WorkflowStepRun
         $this->clearErrorPayload();
     }
 
-    public function markRelaunched(?DateTimeImmutable $startedAt = null): void
+    public function markRelaunched(?\DateTimeImmutable $startedAt = null): void
     {
         $this->status = WorkflowStepRunStatus::Relaunched;
         $this->startedAt = $startedAt;
@@ -317,8 +316,8 @@ class WorkflowStepRun
      * @param array<string, mixed>|null $errorPayload
      */
     public function scheduleRetry(
-        DateTimeImmutable $lastRetryAt,
-        DateTimeImmutable $nextRetryAt,
+        \DateTimeImmutable $lastRetryAt,
+        \DateTimeImmutable $nextRetryAt,
         ?string $errorMessage = null,
         int $errorCount = 0,
         ?int $durationMs = null,
@@ -338,12 +337,9 @@ class WorkflowStepRun
     }
 
     /**
-     * @param array<string, mixed>|null $errorPayload
-     */
-    /**
      * The worker running this step died before saving its outcome: the step is retried, as after a technical error.
      */
-    public function markInterrupted(DateTimeImmutable $interruptedAt, string $reason): void
+    public function markInterrupted(\DateTimeImmutable $interruptedAt, string $reason): void
     {
         ++$this->retryCount;
         $this->lastRetryAt = $interruptedAt;
@@ -354,8 +350,8 @@ class WorkflowStepRun
     }
 
     public function scheduleDeferral(
-        DateTimeImmutable $deferredAt,
-        DateTimeImmutable $nextRetryAt,
+        \DateTimeImmutable $deferredAt,
+        \DateTimeImmutable $nextRetryAt,
         ?string $errorMessage = null,
         ?int $durationMs = null,
         ?int $memoryPeakBytes = null,
@@ -375,13 +371,13 @@ class WorkflowStepRun
      * A polling step got "not yet": it is asked again at $nextAttemptAt.
      */
     public function markWaiting(
-        DateTimeImmutable $nextAttemptAt,
+        \DateTimeImmutable $nextAttemptAt,
         ?string $message = null,
         ?int $durationMs = null,
         ?int $memoryPeakBytes = null,
     ): void {
         ++$this->pollAttempts;
-        $this->pollStartedAt ??= $this->startedAt ?? new DateTimeImmutable();
+        $this->pollStartedAt ??= $this->startedAt ?? new \DateTimeImmutable();
         $this->pollMessage = $message;
         $this->nextRetryAt = $nextAttemptAt;
         $this->status = WorkflowStepRunStatus::Waiting;
@@ -408,7 +404,7 @@ class WorkflowStepRun
         return $this->pollAttempts;
     }
 
-    public function pollStartedAt(): ?DateTimeImmutable
+    public function pollStartedAt(): ?\DateTimeImmutable
     {
         return $this->pollStartedAt;
     }
@@ -438,14 +434,14 @@ class WorkflowStepRun
         int $errorCount = 0,
         ?int $durationMs = null,
         ?int $memoryPeakBytes = null,
-        ?DateTimeImmutable $finishedAt = null,
+        ?\DateTimeImmutable $finishedAt = null,
     ): void {
         $this->status = WorkflowStepRunStatus::Completed;
         $this->processedCount = $processedCount;
         $this->successCount = $successCount;
         $this->errorCount = $errorCount;
-        $this->startedAt ??= new DateTimeImmutable();
-        $this->finishedAt = $finishedAt ?? new DateTimeImmutable();
+        $this->startedAt ??= new \DateTimeImmutable();
+        $this->finishedAt = $finishedAt ?? new \DateTimeImmutable();
         $this->durationMs = $durationMs;
         $this->memoryPeakBytes = $memoryPeakBytes;
         $this->errorMessage = null;
@@ -458,16 +454,16 @@ class WorkflowStepRun
         int $errorCount = 0,
         ?int $durationMs = null,
         ?int $memoryPeakBytes = null,
-        ?DateTimeImmutable $finishedAt = null,
+        ?\DateTimeImmutable $finishedAt = null,
     ): void {
         $this->markCompleted($processedCount, $successCount, $errorCount, $durationMs, $memoryPeakBytes, $finishedAt);
         $this->status = WorkflowStepRunStatus::CompletedWithWarnings;
     }
 
-    public function markCancelled(?DateTimeImmutable $finishedAt = null): void
+    public function markCancelled(?\DateTimeImmutable $finishedAt = null): void
     {
         $this->status = WorkflowStepRunStatus::Cancelled;
-        $this->finishedAt = $finishedAt ?? new DateTimeImmutable();
+        $this->finishedAt = $finishedAt ?? new \DateTimeImmutable();
         $this->durationMs = null;
         $this->memoryPeakBytes = null;
         $this->nextRetryAt = null;
@@ -485,15 +481,15 @@ class WorkflowStepRun
         int $errorCount = 0,
         ?int $durationMs = null,
         ?int $memoryPeakBytes = null,
-        ?DateTimeImmutable $finishedAt = null,
+        ?\DateTimeImmutable $finishedAt = null,
         ?array $errorPayload = null,
     ): void {
         $this->status = WorkflowStepRunStatus::Failed;
         $this->processedCount = $processedCount;
         $this->successCount = $successCount;
         $this->errorCount = $errorCount;
-        $this->startedAt ??= new DateTimeImmutable();
-        $this->finishedAt = $finishedAt ?? new DateTimeImmutable();
+        $this->startedAt ??= new \DateTimeImmutable();
+        $this->finishedAt = $finishedAt ?? new \DateTimeImmutable();
         $this->durationMs = $durationMs;
         $this->memoryPeakBytes = $memoryPeakBytes;
         $this->errorMessage = $errorMessage;
@@ -505,7 +501,7 @@ class WorkflowStepRun
      */
     private function storeErrorPayload(?array $errorPayload): void
     {
-        if ($errorPayload === null) {
+        if (null === $errorPayload) {
             return;
         }
 

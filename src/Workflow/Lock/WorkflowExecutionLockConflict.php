@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Lock;
 
-use RuntimeException;
-
-final class WorkflowExecutionLockConflict extends RuntimeException
+final class WorkflowExecutionLockConflict extends \RuntimeException
 {
     public function __construct(
         private readonly string $workflowCode,
         private readonly string $lockKey,
         private readonly string $activeRunId,
     ) {
-        parent::__construct(sprintf(
+        parent::__construct(\sprintf(
             'Workflow "%s" is already locked by run "%s" for key "%s".',
             $workflowCode,
             $activeRunId,

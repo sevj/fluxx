@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class WorkflowRunFilters
 {
     public function __construct(
@@ -15,8 +13,8 @@ final readonly class WorkflowRunFilters
         private ?string $sourceSystem = null,
         private ?string $targetSystem = null,
         private string $errorPresence = 'all',
-        private ?DateTimeImmutable $dateFrom = null,
-        private ?DateTimeImmutable $dateTo = null,
+        private ?\DateTimeImmutable $dateFrom = null,
+        private ?\DateTimeImmutable $dateTo = null,
     ) {
     }
 
@@ -50,25 +48,25 @@ final readonly class WorkflowRunFilters
         return $this->errorPresence;
     }
 
-    public function dateFrom(): ?DateTimeImmutable
+    public function dateFrom(): ?\DateTimeImmutable
     {
         return $this->dateFrom;
     }
 
-    public function dateTo(): ?DateTimeImmutable
+    public function dateTo(): ?\DateTimeImmutable
     {
         return $this->dateTo;
     }
 
     public function hasActiveFilters(): bool
     {
-        return $this->searchQuery !== ''
-            || $this->status !== null
-            || $this->sourceSystem !== null
-            || $this->targetSystem !== null
-            || $this->errorPresence !== 'all'
-            || $this->dateFrom !== null
-            || $this->dateTo !== null;
+        return '' !== $this->searchQuery
+            || null !== $this->status
+            || null !== $this->sourceSystem
+            || null !== $this->targetSystem
+            || 'all' !== $this->errorPresence
+            || null !== $this->dateFrom
+            || null !== $this->dateTo;
     }
 
     public function withErrorPresence(string $errorPresence): self

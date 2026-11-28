@@ -34,7 +34,7 @@ final readonly class RunTimeline
             WorkflowRunStatus::PartiallyFailed,
             WorkflowRunStatus::Cancelled,
         ];
-        $isTerminal = in_array($run->status(), $terminalStatuses, true);
+        $isTerminal = \in_array($run->status(), $terminalStatuses, true);
 
         $definition = $this->registry->has($run->workflowName())
             ? $this->registry->get($run->workflowName())->definition()
@@ -45,8 +45,8 @@ final readonly class RunTimeline
         $isLive = !$isTerminal;
 
         // One row per step of the workflow graph: the iterations of a loop are drawn within its row.
-        $innerStepRuns = array_values(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() !== null));
-        $stepRuns = array_values(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() === null));
+        $innerStepRuns = array_values(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => null !== $stepRun->iteration()));
+        $stepRuns = array_values(array_filter($stepRuns, static fn (WorkflowStepRun $stepRun): bool => null === $stepRun->iteration()));
 
         $indexed = $this->indexStepRuns($stepRuns);
         $widthMs = $this->resolveWidthMs($indexed, $isTerminal, $now);
@@ -57,7 +57,7 @@ final readonly class RunTimeline
         // have if it started as soon as its dependencies finished.
         $origin = $windowStart;
         foreach ($indexed as $stepRun) {
-            if ($stepRun->startedAt() !== null && $stepRun->startedAt() < $origin) {
+            if (null !== $stepRun->startedAt() && $stepRun->startedAt() < $origin) {
                 $origin = $stepRun->startedAt();
             }
         }
@@ -65,14 +65,14 @@ final readonly class RunTimeline
         $simulatedOffsetMs = $this->resolveStartOffsets($indexed, $dependencies, $widthMs);
         $startOffsetMs = [];
         foreach ($indexed as $code => $stepRun) {
-            $startOffsetMs[$code] = $stepRun->startedAt() !== null
+            $startOffsetMs[$code] = null !== $stepRun->startedAt()
                 ? $this->dateDiffMs($stepRun->startedAt(), $origin)
                 : ($simulatedOffsetMs[$code] ?? 0);
         }
 
         $totalMs = 1;
         foreach ($widthMs as $code => $width) {
-            if ($width === null) {
+            if (null === $width) {
                 continue;
             }
             $end = ($startOffsetMs[$code] ?? 0) + $width;
@@ -84,14 +84,14 @@ final readonly class RunTimeline
         foreach ($innerStepRuns as $innerStepRun) {
             $innerWidth = $this->widthOf($innerStepRun, $isTerminal, $now);
 
-            if ($innerStepRun->startedAt() !== null && $innerWidth !== null) {
+            if (null !== $innerStepRun->startedAt() && null !== $innerWidth) {
                 $totalMs = max($totalMs, $this->dateDiffMs($innerStepRun->startedAt(), $origin) + $innerWidth);
             }
         }
 
         $hasTiming = false;
         foreach ($widthMs as $width) {
-            if ($width !== null && $width > 0) {
+            if (null !== $width && $width > 0) {
                 $hasTiming = true;
                 break;
             }
@@ -103,14 +103,14 @@ final readonly class RunTimeline
             $stepType = $this->stepTypeRegistry->get($stepRun->stepType());
             $startedAt = $stepRun->startedAt();
             $finishedAt = $stepRun->finishedAt();
-            $isRunning = $startedAt !== null && $finishedAt === null && !$isTerminal;
+            $isRunning = null !== $startedAt && null === $finishedAt && !$isTerminal;
             $width = $widthMs[$code] ?? null;
             $offset = $startOffsetMs[$code] ?? 0;
 
             $leftPercent = null;
             $widthPercent = null;
 
-            if ($width !== null) {
+            if (null !== $width) {
                 $leftPercent = max(0.0, min(100.0, ($offset / $totalMs) * 100.0));
                 $rawWidth = ($width / $totalMs) * 100.0;
                 $rawWidth = max(0.0, min(max(0.0, 100.0 - $leftPercent), $rawWidth));
@@ -131,7 +131,7 @@ final readonly class RunTimeline
                 widthPercent: $widthPercent,
                 isRunning: $isRunning,
                 level: $levels[$code] ?? 0,
-                loop: $definition !== null && $stepRun->stepType() === WorkflowStepType::Loop->value
+                loop: null !== $definition && $stepRun->stepType() === WorkflowStepType::Loop->value
                     ? $this->loopView($definition, $code, $innerStepRuns, $origin, $totalMs, $isTerminal, $now)
                     : null,
             );
@@ -155,6 +155,7 @@ final readonly class RunTimeline
 
     /**
      * @param list<WorkflowStepRun> $stepRuns
+     *
      * @return array<string, WorkflowStepRun>
      */
     private function indexStepRuns(array $stepRuns): array
@@ -169,6 +170,7 @@ final readonly class RunTimeline
 
     /**
      * @param array<string, WorkflowStepRun> $indexed
+     *
      * @return array<string, ?int>
      */
     private function resolveWidthMs(array $indexed, bool $isTerminal, \DateTimeImmutable $now): array
@@ -179,17 +181,17 @@ final readonly class RunTimeline
             $startedAt = $stepRun->startedAt();
             $duration = $stepRun->durationMs();
 
-            if ($duration !== null) {
+            if (null !== $duration) {
                 $widths[$code] = max(0, $duration);
                 continue;
             }
 
-            if ($startedAt !== null && $finishedAt !== null) {
+            if (null !== $startedAt && null !== $finishedAt) {
                 $widths[$code] = max(0, $this->dateDiffMs($finishedAt, $startedAt));
                 continue;
             }
 
-            if ($startedAt !== null && !$isTerminal) {
+            if (null !== $startedAt && !$isTerminal) {
                 $widths[$code] = max(0, $this->dateDiffMs($now, $startedAt));
                 continue;
             }
@@ -202,13 +204,14 @@ final readonly class RunTimeline
 
     /**
      * @param array<string, list<string>> $dependencies
+     *
      * @return array<string, int>
      */
     private function resolveLevels(array $dependencies): array
     {
         $levels = [];
 
-        $resolve = function (string $code, array $trail) use (&$resolve, &$levels, $dependencies): int {
+        $resolve = static function (string $code, array $trail) use (&$resolve, &$levels, $dependencies): int {
             if (isset($levels[$code])) {
                 return $levels[$code];
             }
@@ -234,8 +237,9 @@ final readonly class RunTimeline
 
     /**
      * @param array<string, WorkflowStepRun> $indexed
-     * @param array<string, list<string>> $dependencies
-     * @param array<string, ?int> $widthMs
+     * @param array<string, list<string>>    $dependencies
+     * @param array<string, ?int>            $widthMs
+     *
      * @return array<string, int>
      */
     private function resolveStartOffsets(array $indexed, array $dependencies, array $widthMs): array
@@ -243,7 +247,7 @@ final readonly class RunTimeline
         $offsets = [];
         $pending = array_keys($indexed);
 
-        while ($pending !== []) {
+        while ([] !== $pending) {
             $progressed = false;
 
             foreach ($pending as $index => $code) {
@@ -288,13 +292,14 @@ final readonly class RunTimeline
 
     /**
      * @param array<string, WorkflowStepRun> $indexed
+     *
      * @return array<string, list<string>>
      */
     private function resolveDependencies(array $indexed, ?WorkflowDefinition $definition): array
     {
         $dependencies = [];
 
-        if ($definition === null) {
+        if (null === $definition) {
             return $dependencies;
         }
 
@@ -318,7 +323,7 @@ final readonly class RunTimeline
 
     private function resolveStepName(?WorkflowDefinition $definition, string $stepCode): string
     {
-        if ($definition === null) {
+        if (null === $definition) {
             return $stepCode;
         }
 
@@ -353,7 +358,7 @@ final readonly class RunTimeline
     ): ?RunTimelineLoopView {
         $innerSteps = $definition->step($loopCode)->loopConfiguration()?->steps() ?? [];
 
-        if ($innerSteps === []) {
+        if ([] === $innerSteps) {
             return null;
         }
 
@@ -375,9 +380,9 @@ final readonly class RunTimeline
 
             foreach ($latest as $iteration => $byStep) {
                 $stepRun = $byStep[$innerStep->code()] ?? null;
-                $width = $stepRun === null ? null : $this->widthOf($stepRun, $isTerminal, $now);
+                $width = null === $stepRun ? null : $this->widthOf($stepRun, $isTerminal, $now);
 
-                if ($stepRun?->startedAt() === null || $width === null || ($stepRun->metadata()['relaunch']['status'] ?? null) === 'preserved') {
+                if (null === $stepRun?->startedAt() || null === $width || ($stepRun->metadata()['relaunch']['status'] ?? null) === 'preserved') {
                     continue;
                 }
 
@@ -405,21 +410,21 @@ final readonly class RunTimeline
 
         foreach ($latest as $iteration => $byStep) {
             $statuses = array_map(static fn (WorkflowStepRun $stepRun): WorkflowStepRunStatus => $stepRun->status(), $byStep);
-            $failed = array_filter($byStep, static fn (WorkflowStepRun $stepRun): bool => in_array($stepRun->status(), [WorkflowStepRunStatus::Failed, WorkflowStepRunStatus::Cancelled], true));
+            $failed = array_filter($byStep, static fn (WorkflowStepRun $stepRun): bool => \in_array($stepRun->status(), [WorkflowStepRunStatus::Failed, WorkflowStepRunStatus::Cancelled], true));
             $states[$iteration] = [
                 'status' => match (true) {
-                    $failed !== [] => 'failed',
+                    [] !== $failed => 'failed',
                     ($byStep[$terminalCode] ?? null)?->status()->isCompleted() === true => 'completed',
                     $isTerminal => 'cancelled',
-                    in_array(WorkflowStepRunStatus::Waiting, $statuses, true) => 'waiting',
+                    \in_array(WorkflowStepRunStatus::Waiting, $statuses, true) => 'waiting',
                     default => 'running',
                 },
-                'preserved' => array_filter($byStep, static fn (WorkflowStepRun $stepRun): bool => ($stepRun->metadata()['relaunch']['status'] ?? null) !== 'preserved') === [],
+                'preserved' => [] === array_filter($byStep, static fn (WorkflowStepRun $stepRun): bool => ($stepRun->metadata()['relaunch']['status'] ?? null) !== 'preserved'),
                 'steps' => array_values(array_map(
                     static fn (WorkflowStepRun $stepRun): array => ['code' => $stepRun->stepName(), 'status' => $stepRun->status()->value],
                     $byStep,
                 )),
-                'error' => $failed === [] ? null : array_values($failed)[0]->errorMessage(),
+                'error' => [] === $failed ? null : array_values($failed)[0]->errorMessage(),
             ];
         }
 
@@ -427,10 +432,10 @@ final readonly class RunTimeline
             loopCode: $loopCode,
             lanes: $lanes,
             iterations: self::foldIterations($states),
-            completedCount: count(array_filter($states, static fn (array $state): bool => $state['status'] === 'completed')),
-            openedCount: $latest === [] ? 0 : (int) array_key_last($latest),
+            completedCount: \count(array_filter($states, static fn (array $state): bool => 'completed' === $state['status'])),
+            openedCount: [] === $latest ? 0 : (int) array_key_last($latest),
             totalHint: null,
-            failedIteration: array_key_first(array_filter($states, static fn (array $state): bool => $state['status'] === 'failed')),
+            failedIteration: array_key_first(array_filter($states, static fn (array $state): bool => 'failed' === $state['status'])),
         );
     }
 
@@ -438,6 +443,7 @@ final readonly class RunTimeline
      * Consecutive completed iterations with the same origin (run or preserved) become one range, except the three latest.
      *
      * @param array<int, array{status: string, preserved: bool, steps: list<array{code: string, status: string}>, error: ?string}> $states
+     *
      * @return list<array{from: int, to: int, status: string, preserved: bool, steps: list<array{code: string, status: string}>, error: ?string}>
      */
     private static function foldIterations(array $states): array
@@ -446,10 +452,10 @@ final readonly class RunTimeline
         $folded = [];
 
         foreach ($states as $iteration => $state) {
-            $previous = $folded === [] ? null : $folded[array_key_last($folded)];
-            $foldable = $state['status'] === 'completed' && $iteration < $keepFrom;
+            $previous = [] === $folded ? null : $folded[array_key_last($folded)];
+            $foldable = 'completed' === $state['status'] && $iteration < $keepFrom;
 
-            if ($foldable && $previous !== null && $previous['status'] === 'completed' && $previous['preserved'] === $state['preserved'] && $previous['to'] === $iteration - 1 && $previous['to'] < $keepFrom) {
+            if ($foldable && null !== $previous && 'completed' === $previous['status'] && $previous['preserved'] === $state['preserved'] && $previous['to'] === $iteration - 1 && $previous['to'] < $keepFrom) {
                 $folded[array_key_last($folded)]['to'] = $iteration;
                 $folded[array_key_last($folded)]['steps'] = [];
 

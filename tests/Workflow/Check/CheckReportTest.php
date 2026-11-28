@@ -8,13 +8,11 @@ use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Workflow\Check\CheckOutcome;
 use Fluxx\Workflow\Check\CheckReport;
 use Fluxx\Workflow\Check\CheckResult;
-use Fluxx\Workflow\Error\WorkflowErrorCategory;
-use Fluxx\Workflow\Report\Severity;
+use Fluxx\Workflow\Check\CheckStepInterface;
 use Fluxx\Workflow\Report\StepReport;
 use Fluxx\Workflow\Result\WorkflowStepResult;
-use Fluxx\Workflow\Check\CheckStepInterface;
-use Fluxx\Workflow\Step\WorkflowStepIdempotence;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
+use Fluxx\Workflow\Step\WorkflowStepIdempotence;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -22,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 final class CheckReportTest extends TestCase
 {
     #[Test]
-    public function samples_truncated_to_20(): void
+    public function samplesTruncatedTo20(): void
     {
         $samples = array_map(static fn (int $i): string => 'key-'.$i, range(1, 35));
 
@@ -34,7 +32,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function check_report_round_trips(): void
+    public function checkReportRoundTrips(): void
     {
         $report = (new CheckReport())
             ->add(new CheckResult('Companies present', CheckOutcome::Ok, '12', '12'))
@@ -49,7 +47,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function deviations_list_the_results_out_of_bounds(): void
+    public function deviationsListTheResultsOutOfBounds(): void
     {
         $report = (new CheckReport())
             ->add(new CheckResult('a', CheckOutcome::Ok))
@@ -61,7 +59,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function add_does_not_mutate_the_original(): void
+    public function addDoesNotMutateTheOriginal(): void
     {
         $base = new CheckReport();
         $base->add(new CheckResult('a', CheckOutcome::Ok));
@@ -70,7 +68,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function a_step_report_is_not_read_as_a_check_report(): void
+    public function aStepReportIsNotReadAsACheckReport(): void
     {
         $stepReport = StepReport::objects('Contacts')->toArray();
 
@@ -83,7 +81,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function a_check_report_is_not_read_as_a_step_report(): void
+    public function aCheckReportIsNotReadAsAStepReport(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -91,7 +89,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function a_step_report_stored_without_kind_is_still_read(): void
+    public function aStepReportStoredWithoutKindIsStillRead(): void
     {
         $legacy = StepReport::objects('Contacts')->read(2)->toArray();
         unset($legacy['kind']);
@@ -100,7 +98,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function invalid_stored_checks_are_rejected(): void
+    public function invalidStoredChecksAreRejected(): void
     {
         foreach ([
             ['v' => 2, 'kind' => 'check', 'checks' => []],
@@ -121,7 +119,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function subject_and_hint_round_trip_and_a_legacy_severity_is_ignored(): void
+    public function subjectAndHintRoundTripAndALegacySeverityIsIgnored(): void
     {
         $result = new CheckResult('Pipeline', CheckOutcome::Deviation, '0', '22', ['g-1'], subject: 'Grants', hint: 'Rule R-24 does not cover them.');
 
@@ -130,7 +128,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function a_result_cannot_carry_both_reports(): void
+    public function aResultCannotCarryBothReports(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -138,7 +136,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function a_check_step_needs_a_check_handler(): void
+    public function aCheckStepNeedsACheckHandler(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -146,18 +144,18 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function integer_samples_are_kept_as_strings(): void
+    public function integerSamplesAreKeptAsStrings(): void
     {
         $result = new CheckResult('No duplicate', CheckOutcome::Deviation, '0', '2', [1042, 1043.5, 'k-3']);
         $report = (new CheckReport())->add($result);
 
         self::assertSame(['1042', '1043.5', 'k-3'], $result->samples);
-        self::assertSame(['1042', '1043.5', 'k-3'], CheckReport::fromArray(json_decode(json_encode($report->toArray(), JSON_THROW_ON_ERROR), true))->results()[0]->samples);
+        self::assertSame(['1042', '1043.5', 'k-3'], CheckReport::fromArray(json_decode(json_encode($report->toArray(), \JSON_THROW_ON_ERROR), true))->results()[0]->samples);
         self::assertSame(['7'], CheckReport::fromArray(['v' => 1, 'kind' => 'check', 'checks' => [['name' => 'a', 'severity' => 'warning', 'outcome' => 'deviation', 'samples' => [7]]]])->results()[0]->samples);
     }
 
     #[Test]
-    public function a_report_only_holds_check_results(): void
+    public function aReportOnlyHoldsCheckResults(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -165,7 +163,7 @@ final class CheckReportTest extends TestCase
     }
 
     #[Test]
-    public function a_check_step_cannot_be_idempotent(): void
+    public function aCheckStepCannotBeIdempotent(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 

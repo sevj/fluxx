@@ -7,7 +7,6 @@ namespace Fluxx\Controller;
 use Fluxx\Operations\WorkflowRunFilterFactory;
 use Fluxx\Ui\WorkflowDetails;
 use Fluxx\Ui\WorkflowRunFilters;
-use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,8 +38,8 @@ final class WorkflowDetailTabController extends AbstractController
                 statisticsRange: $range,
                 executionFilters: $executionFilters,
             );
-        } catch (InvalidArgumentException $exception) {
-            throw $this->createNotFoundException(sprintf('Workflow "%s" was not found.', $code), $exception);
+        } catch (\InvalidArgumentException $exception) {
+            throw $this->createNotFoundException(\sprintf('Workflow "%s" was not found.', $code), $exception);
         }
 
         return $this->render($template, [
@@ -60,7 +59,7 @@ final class WorkflowDetailTabController extends AbstractController
             'steps' => '@Fluxx/workflow/_tab_steps.html.twig',
             'executions' => '@Fluxx/workflow/_tab_executions.html.twig',
             'statistics' => '@Fluxx/workflow/_tab_statistics.html.twig',
-            default => throw $this->createNotFoundException(sprintf('Workflow tab "%s" was not found.', $tab)),
+            default => throw $this->createNotFoundException(\sprintf('Workflow tab "%s" was not found.', $tab)),
         };
     }
 }

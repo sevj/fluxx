@@ -37,7 +37,7 @@ final readonly class WorkflowStepDefinitionView
 
     public function isPoll(): bool
     {
-        return $this->pollEverySeconds !== null;
+        return null !== $this->pollEverySeconds;
     }
 
     public function pollEverySeconds(): ?int

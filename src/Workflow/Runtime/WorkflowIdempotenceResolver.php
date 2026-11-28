@@ -13,7 +13,6 @@ use Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface;
 use Fluxx\Workflow\Step\IdempotentWorkflowStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepInput;
 use Fluxx\Workflow\WorkflowStepDefinition;
-use RuntimeException;
 
 final readonly class WorkflowIdempotenceResolver
 {
@@ -29,29 +28,25 @@ final readonly class WorkflowIdempotenceResolver
         WorkflowContext $context,
         WorkflowStepInput $input,
     ): ?string {
-        if ($stepDefinition->idempotence() === null) {
+        if (null === $stepDefinition->idempotence()) {
             return null;
         }
 
         $handler = $stepDefinition->handler();
 
         if (!$handler instanceof IdempotentWorkflowStepInterface) {
-            throw new RuntimeException(sprintf(
-                'Step "%s" enables idempotence but its handler does not implement %s.',
-                $stepDefinition->code(),
-                IdempotentWorkflowStepInterface::class,
-            ));
+            throw new \RuntimeException(\sprintf('Step "%s" enables idempotence but its handler does not implement %s.', $stepDefinition->code(), IdempotentWorkflowStepInterface::class));
         }
 
         $idempotenceKey = $handler->idempotenceKey($context, $input);
 
-        if ($idempotenceKey === null) {
+        if (null === $idempotenceKey) {
             return null;
         }
 
         $idempotenceKey = trim($idempotenceKey);
 
-        return $idempotenceKey !== '' ? $idempotenceKey : null;
+        return '' !== $idempotenceKey ? $idempotenceKey : null;
     }
 
     public function applyKey(
@@ -62,7 +57,7 @@ final readonly class WorkflowIdempotenceResolver
     ): ?string {
         $idempotenceKey = $this->resolveKey($stepDefinition, $context, $input);
 
-        if ($idempotenceKey !== null) {
+        if (null !== $idempotenceKey) {
             $stepRun->markIdempotenceApplied($idempotenceKey);
 
             $metadata = $stepRun->metadata();
@@ -87,7 +82,7 @@ final readonly class WorkflowIdempotenceResolver
     ): bool {
         $idempotenceKey = $this->resolveKey($stepDefinition, $context, $input);
 
-        if ($idempotenceKey === null) {
+        if (null === $idempotenceKey) {
             return false;
         }
 
@@ -97,7 +92,7 @@ final readonly class WorkflowIdempotenceResolver
             $idempotenceKey,
         );
 
-        if ($deduplicatedFrom === null) {
+        if (null === $deduplicatedFrom) {
             $stepRun->markIdempotenceApplied($idempotenceKey);
             $stepRun->replaceMetadata([
                 'deduplication' => [
@@ -151,7 +146,7 @@ final readonly class WorkflowIdempotenceResolver
             $snapshot = $this->workflowPayloadStore->load($payload);
             $metadata = $snapshot['metadata'] ?? $payload->metadata();
 
-            if (!is_array($metadata)) {
+            if (!\is_array($metadata)) {
                 $metadata = $payload->metadata();
             }
 
@@ -168,7 +163,7 @@ final readonly class WorkflowIdempotenceResolver
                 sourceStepRun: $targetStepRun,
                 targetStepType: $payload->targetStepType(),
                 targetStepName: $payload->targetStepName(),
-                records: is_array($records) ? $records : [],
+                records: \is_array($records) ? $records : [],
                 recordCount: $payload->recordCount(),
                 sequence: $payload->sequence(),
                 metadata: $metadata,

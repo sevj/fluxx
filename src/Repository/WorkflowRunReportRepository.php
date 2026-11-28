@@ -33,7 +33,7 @@ final class WorkflowRunReportRepository extends ServiceEntityRepository
     {
         $report = $this->findOneByRun($workflowRun);
 
-        if ($report === null) {
+        if (null === $report) {
             $report = new WorkflowRunReport($workflowRun, $formatVersion, $content);
             $this->getEntityManager()->persist($report);
         } else {

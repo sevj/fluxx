@@ -11,7 +11,6 @@ use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\MessageHandler\StepMessageDispatcher;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Throwable;
 
 final readonly class FluxxEngine implements FluxxEngineInterface
 {
@@ -66,7 +65,7 @@ final readonly class FluxxEngine implements FluxxEngineInterface
                     $stepDefinition->code(),
                 );
             }
-        } catch (Throwable $throwable) {
+        } catch (\Throwable $throwable) {
             $errorPayload = $this->workflowErrorPayloadFactory->fromThrowable($throwable);
             $workflowRun->markFailed($throwable->getMessage(), errorPayload: $errorPayload);
             $this->workflowExecutionLockManager->releaseForRun($workflowRun, 'dispatch_failed');

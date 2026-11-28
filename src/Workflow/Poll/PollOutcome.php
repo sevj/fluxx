@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Poll;
 
-use DateTimeImmutable;
-
 /**
  * Returned by a polling step: whether what it waits for is ready.
  */
@@ -14,7 +12,7 @@ final readonly class PollOutcome
     private function __construct(
         private bool $ready,
         private ?string $message,
-        private ?DateTimeImmutable $retryAt,
+        private ?\DateTimeImmutable $retryAt,
     ) {
     }
 
@@ -29,7 +27,7 @@ final readonly class PollOutcome
     /**
      * Nothing flows downstream; the step is asked again after its interval, or at $retryAt.
      */
-    public static function notYet(?string $message = null, ?DateTimeImmutable $retryAt = null): self
+    public static function notYet(?string $message = null, ?\DateTimeImmutable $retryAt = null): self
     {
         return new self(false, $message, $retryAt);
     }
@@ -44,7 +42,7 @@ final readonly class PollOutcome
         return $this->message;
     }
 
-    public function retryAt(): ?DateTimeImmutable
+    public function retryAt(): ?\DateTimeImmutable
     {
         return $this->retryAt;
     }

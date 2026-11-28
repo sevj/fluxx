@@ -32,14 +32,14 @@ final class InspectRuntimeCommand extends Command
         $snapshot = $this->runtimeInspector->snapshot();
         $format = (string) $input->getOption('format');
 
-        if ($format === 'json') {
-            $io->writeln((string) json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        if ('json' === $format) {
+            $io->writeln((string) json_encode($snapshot, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR));
 
             return (bool) ($snapshot['ok'] ?? false) ? Command::SUCCESS : Command::FAILURE;
         }
 
-        if ($format !== 'table') {
-            $io->error(sprintf('Unknown format "%s". Supported formats: table, json.', $format));
+        if ('table' !== $format) {
+            $io->error(\sprintf('Unknown format "%s". Supported formats: table, json.', $format));
 
             return Command::INVALID;
         }
@@ -48,11 +48,11 @@ final class InspectRuntimeCommand extends Command
             $io->error((string) ($snapshot['error'] ?? 'Runtime snapshot failed.'));
         }
 
-        $summary = is_array($snapshot['summary'] ?? null) ? $snapshot['summary'] : [];
-        $queue = is_array($snapshot['queue'] ?? null) ? $snapshot['queue'] : [];
-        $workers = is_array($snapshot['workers'] ?? null) ? $snapshot['workers'] : [];
-        $locks = is_array($snapshot['activeLocks'] ?? null) ? $snapshot['activeLocks'] : [];
-        $messages = is_array($snapshot['messages'] ?? null) ? $snapshot['messages'] : [];
+        $summary = \is_array($snapshot['summary'] ?? null) ? $snapshot['summary'] : [];
+        $queue = \is_array($snapshot['queue'] ?? null) ? $snapshot['queue'] : [];
+        $workers = \is_array($snapshot['workers'] ?? null) ? $snapshot['workers'] : [];
+        $locks = \is_array($snapshot['activeLocks'] ?? null) ? $snapshot['activeLocks'] : [];
+        $messages = \is_array($snapshot['messages'] ?? null) ? $snapshot['messages'] : [];
 
         $io->definitionList(
             ['Refreshed at' => (string) ($snapshot['refreshedAt'] ?? '-')],
@@ -61,15 +61,15 @@ final class InspectRuntimeCommand extends Command
             ['Consumers' => (string) ($summary['consumerCount'] ?? 0)],
             ['Active locks' => (string) ($summary['activeLockCount'] ?? 0)],
             ['Visible messages' => (string) ($summary['visibleMessageCount'] ?? 0)],
-            ['Oldest pending (ms)' => $summary['oldestPendingAgeMs'] !== null ? (string) $summary['oldestPendingAgeMs'] : '-'],
+            ['Oldest pending (ms)' => null !== $summary['oldestPendingAgeMs'] ? (string) $summary['oldestPendingAgeMs'] : '-'],
             ['Transport' => (string) ($queue['name'] ?? '-')],
             ['Stream' => (string) ($queue['stream'] ?? '-')],
             ['Group' => (string) ($queue['group'] ?? '-')],
         );
 
-        $queues = is_array($snapshot['queues'] ?? null) ? $snapshot['queues'] : [];
+        $queues = \is_array($snapshot['queues'] ?? null) ? $snapshot['queues'] : [];
 
-        if (count($queues) > 1) {
+        if (\count($queues) > 1) {
             $io->section('Queues');
             $io->text('Read in this order: the steps of started runs come before new runs.');
             $io->table(
@@ -89,7 +89,7 @@ final class InspectRuntimeCommand extends Command
         }
 
         $io->section('Workers');
-        if ($workers === []) {
+        if ([] === $workers) {
             $io->text('No worker state available.');
         } else {
             $io->table(
@@ -108,7 +108,7 @@ final class InspectRuntimeCommand extends Command
         }
 
         $io->section('Active Locks');
-        if ($locks === []) {
+        if ([] === $locks) {
             $io->text('No active workflow lock.');
         } else {
             $io->table(
@@ -127,7 +127,7 @@ final class InspectRuntimeCommand extends Command
         }
 
         $io->section('Messages');
-        if ($messages === []) {
+        if ([] === $messages) {
             $io->text('No visible queued message.');
         } else {
             $io->table(

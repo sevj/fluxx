@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Integration;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -48,12 +47,12 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
@@ -74,9 +73,9 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_live_run_waiting_between_two_steps_keeps_its_lock(): void
+    public function aLiveRunWaitingBetweenTwoStepsKeepsItsLock(): void
     {
-        $this->storeOwner(startedAt: new DateTimeImmutable('-1 minute'));
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 minute'));
 
         [, $manager] = $this->services();
 
@@ -91,9 +90,9 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function an_abandoned_run_gives_up_its_lock_to_a_new_run(): void
+    public function anAbandonedRunGivesUpItsLockToANewRun(): void
     {
-        $this->storeOwner(startedAt: new DateTimeImmutable('-1 hour'));
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 hour'));
 
         [$entityManager, $manager] = $this->services();
         $run = $this->workflowRun('second');
@@ -107,9 +106,9 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_worker_processing_the_run_protects_its_lock_once_it_is_inactive(): void
+    public function aWorkerProcessingTheRunProtectsItsLockOnceItIsInactive(): void
     {
-        $this->storeOwner(startedAt: new DateTimeImmutable('-1 hour'));
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 hour'));
 
         $worker = new RuntimeWorkerState('worker-1', 'fluxx', 'host', 1);
         $worker->markProcessing('message', 'id', 'contacts', 'owner', 'step');
@@ -123,7 +122,7 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function simultaneous_launches_end_in_a_lock_conflict(): void
+    public function simultaneousLaunchesEndInALockConflict(): void
     {
         [$firstEntityManager, $firstManager] = $this->services();
         [$secondEntityManager, $secondManager] = $this->services();
@@ -153,12 +152,12 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function a_key_can_be_locked_again_once_released_and_keeps_its_history(): void
+    public function aKeyCanBeLockedAgainOnceReleasedAndKeepsItsHistory(): void
     {
         [$entityManager] = $this->services();
 
         for ($iteration = 1; $iteration <= 3; ++$iteration) {
-            $lock = new WorkflowExecutionLock('contacts', 'run-' . $iteration, 'contacts', WorkflowExecutionLockScope::Workflow);
+            $lock = new WorkflowExecutionLock('contacts', 'run-'.$iteration, 'contacts', WorkflowExecutionLockScope::Workflow);
             $entityManager->persist($lock);
             $entityManager->flush();
             $lock->release('completed');
@@ -180,7 +179,7 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
         );
     }
 
-    private function storeOwner(DateTimeImmutable $startedAt): void
+    private function storeOwner(\DateTimeImmutable $startedAt): void
     {
         [$entityManager] = $this->services();
 
@@ -237,8 +236,8 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
 
     private function entityManager(): EntityManager
     {
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
 
         return new EntityManager($this->connection, $configuration);

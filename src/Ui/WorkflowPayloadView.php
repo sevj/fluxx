@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class WorkflowPayloadView
 {
     /**
      * @param array<string, mixed> $metadata
      * @param array<string, mixed> $snapshot
-     * @param list<string> $targetSteps
+     * @param list<string>         $targetSteps
      */
     public function __construct(
         private int $id,
@@ -23,23 +21,62 @@ final readonly class WorkflowPayloadView
         private string $compression,
         private string $storageMode,
         private string $contentHash,
-        private DateTimeImmutable $createdAt,
+        private \DateTimeImmutable $createdAt,
         private array $metadata,
         private array $snapshot,
         private array $targetSteps = [],
     ) {
     }
 
-    public function id(): int { return $this->id; }
-    public function sequence(): int { return $this->sequence; }
-    public function recordCount(): int { return $this->recordCount; }
-    public function rawSize(): int { return $this->rawSize; }
-    public function storedSize(): int { return $this->storedSize; }
-    public function format(): string { return $this->format; }
-    public function compression(): string { return $this->compression; }
-    public function storageMode(): string { return $this->storageMode; }
-    public function contentHash(): string { return $this->contentHash; }
-    public function createdAt(): DateTimeImmutable { return $this->createdAt; }
+    public function id(): int
+    {
+        return $this->id;
+    }
+
+    public function sequence(): int
+    {
+        return $this->sequence;
+    }
+
+    public function recordCount(): int
+    {
+        return $this->recordCount;
+    }
+
+    public function rawSize(): int
+    {
+        return $this->rawSize;
+    }
+
+    public function storedSize(): int
+    {
+        return $this->storedSize;
+    }
+
+    public function format(): string
+    {
+        return $this->format;
+    }
+
+    public function compression(): string
+    {
+        return $this->compression;
+    }
+
+    public function storageMode(): string
+    {
+        return $this->storageMode;
+    }
+
+    public function contentHash(): string
+    {
+        return $this->contentHash;
+    }
+
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
 
     /**
      * @return array<string, mixed>
@@ -67,6 +104,6 @@ final readonly class WorkflowPayloadView
 
     public function isShared(): bool
     {
-        return count($this->targetSteps) > 1;
+        return \count($this->targetSteps) > 1;
     }
 }

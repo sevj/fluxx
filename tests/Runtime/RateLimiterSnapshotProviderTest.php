@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Runtime;
 
-use DateTimeImmutable;
 use Fluxx\Runtime\RateLimiter\RateLimiterSnapshotProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\RateLimiter\CompoundRateLimiterFactory;
 use Symfony\Component\RateLimiter\LimiterInterface;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\RateLimiter\RateLimit;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\RateLimiter\Reservation;
 
 final class RateLimiterSnapshotProviderTest extends TestCase
@@ -19,9 +18,9 @@ final class RateLimiterSnapshotProviderTest extends TestCase
     private const REFRESHED_AT = '2026-10-17 12:00:00';
 
     #[Test]
-    public function it_reports_availability_of_every_limiter_sorted_by_name(): void
+    public function itReportsAvailabilityOfEveryLimiterSortedByName(): void
     {
-        $refreshedAt = new DateTimeImmutable(self::REFRESHED_AT);
+        $refreshedAt = new \DateTimeImmutable(self::REFRESHED_AT);
         $provider = new RateLimiterSnapshotProvider([
             'second_limiter' => new FakeRateLimiterFactory(
                 new FakeLimiter(new RateLimit(37, $refreshedAt->modify('+40 seconds'), true, 100))
@@ -53,9 +52,9 @@ final class RateLimiterSnapshotProviderTest extends TestCase
     }
 
     #[Test]
-    public function it_exhausted_limiter_reports_not_accepted_and_full_usage(): void
+    public function itExhaustedLimiterReportsNotAcceptedAndFullUsage(): void
     {
-        $refreshedAt = new DateTimeImmutable(self::REFRESHED_AT);
+        $refreshedAt = new \DateTimeImmutable(self::REFRESHED_AT);
         $provider = new RateLimiterSnapshotProvider([
             'warcraftlog_api_global' => new FakeRateLimiterFactory(
                 new FakeLimiter(new RateLimit(0, $refreshedAt->modify('+11 minutes'), false, 1500))
@@ -72,9 +71,9 @@ final class RateLimiterSnapshotProviderTest extends TestCase
     }
 
     #[Test]
-    public function it_keeps_the_snapshot_ok_when_a_single_limiter_fails(): void
+    public function itKeepsTheSnapshotOkWhenASingleLimiterFails(): void
     {
-        $refreshedAt = new DateTimeImmutable(self::REFRESHED_AT);
+        $refreshedAt = new \DateTimeImmutable(self::REFRESHED_AT);
         $provider = new RateLimiterSnapshotProvider([
             'broken' => new ThrowingRateLimiterFactory(),
             'healthy' => new FakeRateLimiterFactory(
@@ -98,9 +97,9 @@ final class RateLimiterSnapshotProviderTest extends TestCase
     }
 
     #[Test]
-    public function it_omits_compound_limiters_whose_state_lives_in_their_children(): void
+    public function itOmitsCompoundLimitersWhoseStateLivesInTheirChildren(): void
     {
-        $refreshedAt = new DateTimeImmutable(self::REFRESHED_AT);
+        $refreshedAt = new \DateTimeImmutable(self::REFRESHED_AT);
         $provider = new RateLimiterSnapshotProvider([
             'battlenet_api_compound' => new CompoundRateLimiterFactory([
                 'perHour' => new FakeRateLimiterFactory(
@@ -121,11 +120,11 @@ final class RateLimiterSnapshotProviderTest extends TestCase
     }
 
     #[Test]
-    public function it_returns_an_empty_snapshot_without_any_registered_limiter(): void
+    public function itReturnsAnEmptySnapshotWithoutAnyRegisteredLimiter(): void
     {
         $provider = new RateLimiterSnapshotProvider([]);
 
-        $snapshot = $provider->snapshot(new DateTimeImmutable(self::REFRESHED_AT));
+        $snapshot = $provider->snapshot(new \DateTimeImmutable(self::REFRESHED_AT));
 
         self::assertTrue($snapshot['ok']);
         self::assertSame([], $snapshot['limiters']);

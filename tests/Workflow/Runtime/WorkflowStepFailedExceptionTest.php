@@ -8,7 +8,6 @@ use Fluxx\Workflow\Message\RunWorkflowStepMessage;
 use Fluxx\Workflow\Runtime\WorkflowStepFailedException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
@@ -16,14 +15,13 @@ use Symfony\Component\Messenger\EventListener\SendFailedMessageForRetryListener;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\Retry\MultiplierRetryStrategy;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
-use Throwable;
 
 final class WorkflowStepFailedExceptionTest extends TestCase
 {
     #[Test]
-    public function it_keeps_the_original_failure(): void
+    public function itKeepsTheOriginalFailure(): void
     {
-        $failure = new RuntimeException('boom');
+        $failure = new \RuntimeException('boom');
         $exception = new WorkflowStepFailedException($failure);
 
         self::assertSame($failure, $exception->failure());
@@ -32,18 +30,18 @@ final class WorkflowStepFailedExceptionTest extends TestCase
     }
 
     #[Test]
-    public function messenger_does_not_redeliver_a_final_step_failure(): void
+    public function messengerDoesNotRedeliverAFinalStepFailure(): void
     {
-        self::assertFalse($this->messengerWillRetry(new WorkflowStepFailedException(new RuntimeException('boom'))));
+        self::assertFalse($this->messengerWillRetry(new WorkflowStepFailedException(new \RuntimeException('boom'))));
     }
 
     #[Test]
-    public function messenger_still_redelivers_any_other_failure(): void
+    public function messengerStillRedeliversAnyOtherFailure(): void
     {
-        self::assertTrue($this->messengerWillRetry(new RuntimeException('database unavailable')));
+        self::assertTrue($this->messengerWillRetry(new \RuntimeException('database unavailable')));
     }
 
-    private function messengerWillRetry(Throwable $failure): bool
+    private function messengerWillRetry(\Throwable $failure): bool
     {
         $sender = $this->createStub(SenderInterface::class);
         $sender->method('send')->willReturnArgument(0);

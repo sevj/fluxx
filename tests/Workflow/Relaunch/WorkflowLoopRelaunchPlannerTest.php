@@ -10,14 +10,13 @@ use Fluxx\Workflow\Relaunch\WorkflowRelaunchMode;
 use Fluxx\Workflow\Relaunch\WorkflowRelaunchPlanner;
 use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class WorkflowLoopRelaunchPlannerTest extends TestCase
 {
     #[Test]
-    public function a_loop_relaunched_from_an_iteration_keeps_its_ancestors_and_the_iterations_before(): void
+    public function aLoopRelaunchedFromAnIterationKeepsItsAncestorsAndTheIterationsBefore(): void
     {
         $plan = (new WorkflowRelaunchPlanner())->plan(self::definition(), WorkflowRelaunchMode::Step, 'batches', fromIteration: 4);
 
@@ -28,7 +27,7 @@ final class WorkflowLoopRelaunchPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_loop_relaunched_from_its_first_iteration_starts_over(): void
+    public function aLoopRelaunchedFromItsFirstIterationStartsOver(): void
     {
         $plan = (new WorkflowRelaunchPlanner())->plan(self::definition(), WorkflowRelaunchMode::Step, 'batches', fromIteration: 1);
 
@@ -36,25 +35,25 @@ final class WorkflowLoopRelaunchPlannerTest extends TestCase
     }
 
     #[Test]
-    public function it_refuses_to_relaunch_from_an_inner_step(): void
+    public function itRefusesToRelaunchFromAnInnerStep(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Step "write" belongs to loop "batches": relaunch the loop');
 
         (new WorkflowRelaunchPlanner())->plan(self::definition(), WorkflowRelaunchMode::Step, 'write');
     }
 
     #[Test]
-    public function it_refuses_an_iteration_for_a_step_that_is_not_a_loop(): void
+    public function itRefusesAnIterationForAStepThatIsNotALoop(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Step "summary" is not a loop');
 
         (new WorkflowRelaunchPlanner())->plan(self::definition(), WorkflowRelaunchMode::Step, 'summary', fromIteration: 2);
     }
 
     #[Test]
-    public function a_resume_picks_up_a_loop_it_restarts_from_its_first_incomplete_iteration(): void
+    public function aResumePicksUpALoopItRestartsFromItsFirstIncompleteIteration(): void
     {
         $plan = (new WorkflowRelaunchPlanner())->planResume(self::definition(), ['open'], ['batches' => 3]);
 
@@ -63,7 +62,7 @@ final class WorkflowLoopRelaunchPlannerTest extends TestCase
     }
 
     #[Test]
-    public function a_resume_ignores_loops_it_does_not_restart(): void
+    public function aResumeIgnoresLoopsItDoesNotRestart(): void
     {
         $plan = (new WorkflowRelaunchPlanner())->planResume(self::definition(), ['open', 'batches'], ['batches' => 3]);
 

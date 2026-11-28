@@ -11,7 +11,7 @@ final readonly class ActiveRunLoopView
 {
     /**
      * @param list<array{code: string, name: string, iterations: string}> $inFlight inner steps busy right now, with the
-     *                                                                             batches they work on ("37", "37–38")
+     *                                                                              batches they work on ("37", "37–38")
      */
     public function __construct(
         private int $completedIterations,
@@ -56,7 +56,7 @@ final readonly class ActiveRunLoopView
 
     public function percent(): ?int
     {
-        if ($this->totalIterations === null || $this->totalIterations <= 0) {
+        if (null === $this->totalIterations || $this->totalIterations <= 0) {
             return null;
         }
 
@@ -73,7 +73,7 @@ final readonly class ActiveRunLoopView
 
     public function isPipelined(): bool
     {
-        return count($this->inFlight) > 1 || array_filter($this->inFlight, static fn (array $step): bool => str_contains($step['iterations'], '–')) !== [];
+        return \count($this->inFlight) > 1 || [] !== array_filter($this->inFlight, static fn (array $step): bool => str_contains($step['iterations'], '–'));
     }
 
     public function failedIteration(): ?int

@@ -6,7 +6,6 @@ namespace Fluxx\Operations;
 
 use Fluxx\Runtime\FluxxTransports;
 use Redis;
-use RuntimeException;
 
 /**
  * Reclaims pending (delivered-but-unacked) messages stuck in the Fluxx Redis
@@ -41,7 +40,7 @@ final readonly class PendingMessageReclaimer
     public function reclaim(int $minIdleSeconds = 60, int $count = self::DEFAULT_CLAIM_COUNT): array
     {
         if ($minIdleSeconds < 1) {
-            throw new RuntimeException('The minimum idle time must be greater than zero.');
+            throw new \RuntimeException('The minimum idle time must be greater than zero.');
         }
 
         $claimed = 0;
@@ -52,20 +51,20 @@ final readonly class PendingMessageReclaimer
             $config = $connectionFactory->config();
             $redis = $connectionFactory->create();
             $target = $this->resolveLiveConsumer($redis, $config['stream'], $config['group'], $minIdleSeconds);
-            $transportClaimed = $target === null
+            $transportClaimed = null === $target
                 ? 0
                 : $this->autoClaim($redis, $config['stream'], $config['group'], $target, $minIdleSeconds, $count);
 
             $transports[$transport] = ['claimed' => $transportClaimed, 'targetConsumer' => $target];
             $claimed += $transportClaimed;
 
-            if ($target !== null) {
+            if (null !== $target) {
                 $targets[$target] = true;
             }
         }
 
-        if ($targets === []) {
-            throw new RuntimeException('No live consumer is available to reclaim pending messages onto.');
+        if ([] === $targets) {
+            throw new \RuntimeException('No live consumer is available to reclaim pending messages onto.');
         }
 
         return [
@@ -76,13 +75,13 @@ final readonly class PendingMessageReclaimer
         ];
     }
 
-    private function resolveLiveConsumer(Redis $redis, string $stream, string $group, int $minIdleSeconds): ?string
+    private function resolveLiveConsumer(\Redis $redis, string $stream, string $group, int $minIdleSeconds): ?string
     {
         $consumers = \Fluxx\Runtime\RedisReplyNormalizer::mapList(
             $redis->rawCommand('XINFO', 'CONSUMERS', $stream, $group) ?: [],
         );
 
-        if ($consumers === []) {
+        if ([] === $consumers) {
             return null;
         }
 
@@ -92,13 +91,13 @@ final readonly class PendingMessageReclaimer
 
         foreach ($consumers as $consumer) {
             $name = (string) ($consumer['name'] ?? '');
-            $idle = (int) ($consumer['idle'] ?? PHP_INT_MAX);
+            $idle = (int) ($consumer['idle'] ?? \PHP_INT_MAX);
 
-            if ($name === '' || $idle >= $minIdleMs) {
+            if ('' === $name || $idle >= $minIdleMs) {
                 continue;
             }
 
-            if ($bestIdle === null || $idle < $bestIdle) {
+            if (null === $bestIdle || $idle < $bestIdle) {
                 $bestName = $name;
                 $bestIdle = $idle;
             }
@@ -107,7 +106,7 @@ final readonly class PendingMessageReclaimer
         return $bestName;
     }
 
-    private function autoClaim(Redis $redis, string $stream, string $group, string $consumer, int $minIdleSeconds, int $count): int
+    private function autoClaim(\Redis $redis, string $stream, string $group, string $consumer, int $minIdleSeconds, int $count): int
     {
         $result = $redis->rawCommand(
             'XAUTOCLAIM',
@@ -120,10 +119,10 @@ final readonly class PendingMessageReclaimer
             'JUSTID',
         );
 
-        if (!is_array($result) || !isset($result[1]) || !is_array($result[1])) {
+        if (!\is_array($result) || !isset($result[1]) || !\is_array($result[1])) {
             return 0;
         }
 
-        return count($result[1]);
+        return \count($result[1]);
     }
 }

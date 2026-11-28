@@ -42,10 +42,10 @@ final class ReclaimPendingCommand extends Command
             return Command::FAILURE;
         }
 
-        if ($result['claimed'] === 0) {
+        if (0 === $result['claimed']) {
             $io->text('No pending message was eligible for reclaim.');
         } else {
-            $io->success(sprintf(
+            $io->success(\sprintf(
                 'Reclaimed %d pending message(s) onto consumer "%s" (min idle %ds).',
                 $result['claimed'],
                 $result['targetConsumer'],

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Lock;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Repository\RuntimeWorkerStateLookupInterface;
@@ -25,7 +24,7 @@ final readonly class WorkflowRunAbandonmentDetector
     ) {
     }
 
-    public function isAbandoned(WorkflowRun $workflowRun, DateTimeImmutable $inactiveSince): bool
+    public function isAbandoned(WorkflowRun $workflowRun, \DateTimeImmutable $inactiveSince): bool
     {
         // Not started yet: its first message waits in the queue, however long the backlog is. Taking
         // its lock away would let a second run for the same key start before it.
@@ -34,10 +33,10 @@ final readonly class WorkflowRunAbandonmentDetector
         }
 
         $stepRuns = $this->workflowStepRunRepository->findByWorkflowRunOrdered($workflowRun);
-        $now = new DateTimeImmutable();
+        $now = new \DateTimeImmutable();
 
         foreach ($stepRuns as $stepRun) {
-            if (in_array($stepRun->status(), [WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Waiting], true) && $stepRun->nextRetryAt() !== null && $stepRun->nextRetryAt() > $now) {
+            if (\in_array($stepRun->status(), [WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Waiting], true) && null !== $stepRun->nextRetryAt() && $stepRun->nextRetryAt() > $now) {
                 return false;
             }
         }

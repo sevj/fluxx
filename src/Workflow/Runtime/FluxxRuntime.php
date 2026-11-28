@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Runtime;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\Enum\WorkflowLoopRunStatus;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
-use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Repository\WorkflowPayloadLookupInterface;
 use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Repository\WorkflowStepRunLookupInterface;
@@ -29,21 +28,19 @@ use Fluxx\Workflow\Loop\LoopScheduler;
 use Fluxx\Workflow\Message\BuildRunReportMessage;
 use Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface;
 use Fluxx\Workflow\Poll\PollOutcome;
+use Fluxx\Workflow\Progress\StepProgressReporter;
 use Fluxx\Workflow\Report\ReportCarryingExceptionInterface;
 use Fluxx\Workflow\Report\Utf8;
 use Fluxx\Workflow\Result\WorkflowStepResult;
+use Fluxx\Workflow\Step\WorkflowStepInput;
+use Fluxx\Workflow\Step\WorkflowStepInputPayload;
 use Fluxx\Workflow\SynchronizationRegistry;
 use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
-use Fluxx\Workflow\Progress\StepProgressReporter;
-use Fluxx\Workflow\Step\WorkflowStepInput;
-use Fluxx\Workflow\Step\WorkflowStepInputPayload;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use RuntimeException;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Throwable;
 
 final class FluxxRuntime
 {
@@ -82,14 +79,15 @@ final class FluxxRuntime
 
     /**
      * @param int|null $iteration for an inner step of a loop, the iteration it runs for
+     *
      * @return list<array{code: string, type: string, iteration?: int|null, delay_ms?: int}> steps to dispatch next,
-     *         after the given delay when there is one
+     *                                                                                       after the given delay when there is one
      */
     public function runStep(string $runId, string $stepCode, ?int $iteration = null): array
     {
         $workflowRun = $this->getWorkflowRun($runId);
 
-        if (in_array($workflowRun->status(), [
+        if (\in_array($workflowRun->status(), [
             WorkflowRunStatus::Completed,
             WorkflowRunStatus::CompletedWithWarnings,
             WorkflowRunStatus::Failed,
@@ -108,20 +106,20 @@ final class FluxxRuntime
             return $this->startLoop($workflowRun, $definition, $stepDefinition);
         }
 
-        $iteration = $loop === null ? null : $iteration;
+        $iteration = null === $loop ? null : $iteration;
         $existingStepRun = $this->workflowStepRunRepository->findLatestByWorkflowRunAndStepName($workflowRun, $stepCode, $iteration);
 
         // An inner step runs only once the loop has claimed it for this iteration.
-        if ($loop !== null && ($iteration === null || $existingStepRun === null)) {
+        if (null !== $loop && (null === $iteration || null === $existingStepRun)) {
             return [];
         }
 
-        if ($existingStepRun?->status()->isCompleted() === true) {
-            return $loop === null ? $this->collectRunnableDownstreamSteps($workflowRun, $definition, $stepCode) : [];
+        if (true === $existingStepRun?->status()->isCompleted()) {
+            return null === $loop ? $this->collectRunnableDownstreamSteps($workflowRun, $definition, $stepCode) : [];
         }
 
         // A failed step is final for this run: only a relaunch can execute it again.
-        if (in_array($existingStepRun?->status(), [WorkflowStepRunStatus::Running, WorkflowStepRunStatus::Failed], true)) {
+        if (\in_array($existingStepRun?->status(), [WorkflowStepRunStatus::Running, WorkflowStepRunStatus::Failed], true)) {
             return [];
         }
 
@@ -141,7 +139,7 @@ final class FluxxRuntime
         );
 
         $stepStartedAt = hrtime(true);
-        if (function_exists('memory_reset_peak_usage')) {
+        if (\function_exists('memory_reset_peak_usage')) {
             memory_reset_peak_usage();
         }
 
@@ -168,17 +166,17 @@ final class FluxxRuntime
             $this->lastResult = $result;
             $checkReport = $result->checkReport();
 
-            if ($stepDefinition->typeEnum() === WorkflowStepType::Check && ($checkReport?->results() ?? []) === []) {
-                throw new BusinessWorkflowException(sprintf('Check step "%s" returned no checks.', $stepCode), 'check_without_checks');
+            if (WorkflowStepType::Check === $stepDefinition->typeEnum() && ($checkReport?->results() ?? []) === []) {
+                throw new BusinessWorkflowException(\sprintf('Check step "%s" returned no checks.', $stepCode), 'check_without_checks');
             }
 
-            if ($loop !== null && $result->loop() === null && $definition->loopDriver($loop->code())->code() === $stepCode) {
-                throw new BusinessWorkflowException(sprintf('Step "%s" drives loop "%s" and returned no LoopControl.', $stepCode, $loop->code()), 'loop_without_control');
+            if (null !== $loop && null === $result->loop() && $definition->loopDriver($loop->code())->code() === $stepCode) {
+                throw new BusinessWorkflowException(\sprintf('Step "%s" drives loop "%s" and returned no LoopControl.', $stepCode, $loop->code()), 'loop_without_control');
             }
 
-            if ($stepDefinition->pollConfiguration() !== null) {
+            if (null !== $stepDefinition->pollConfiguration()) {
                 $pollOutcome = $result->poll()
-                    ?? throw new BusinessWorkflowException(sprintf('Polling step "%s" returned no PollOutcome.', $stepCode), 'poll_without_outcome');
+                    ?? throw new BusinessWorkflowException(\sprintf('Polling step "%s" returned no PollOutcome.', $stepCode), 'poll_without_outcome');
 
                 if (!$pollOutcome->isReady()) {
                     return $this->waitForNextPoll($workflowRun, $definition, $stepDefinition, $stepRun, $pollOutcome, $result, $stepStartedAt);
@@ -188,7 +186,7 @@ final class FluxxRuntime
             $loopControl = $result->loop();
             $loopHasNothingLeft = false;
 
-            if ($loop !== null && $loopControl?->isIdle() === true) {
+            if (null !== $loop && true === $loopControl?->isIdle()) {
                 $othersInFlight = $this->loopHasOtherStepsInFlight($workflowRun, $definition, $loop->code(), $stepRun);
                 $quietBefore = ($stepRun->metadata()['loop_idle']['quiet'] ?? false) === true;
 
@@ -199,7 +197,7 @@ final class FluxxRuntime
                         $definition,
                         $stepDefinition,
                         $stepRun,
-                        (new DateTimeImmutable())->modify(sprintf('+%d seconds', (int) $loopControl->idleSeconds())),
+                        (new \DateTimeImmutable())->modify(\sprintf('+%d seconds', (int) $loopControl->idleSeconds())),
                         null,
                         $result,
                         $stepStartedAt,
@@ -231,7 +229,7 @@ final class FluxxRuntime
                     'step_metadata' => $output->metadata(),
                 ];
 
-                if ($chunkSize === null || count($output->records()) <= $chunkSize) {
+                if (null === $chunkSize || \count($output->records()) <= $chunkSize) {
                     $this->workflowPayloadStore->storeStepInput(
                         workflowRun: $workflowRun,
                         sourceStepRun: $stepRun,
@@ -257,14 +255,14 @@ final class FluxxRuntime
                         targetStepType: $downstreamStep->type(),
                         targetStepName: $downstreamStep->code(),
                         records: $chunk,
-                        recordCount: count($chunk),
+                        recordCount: \count($chunk),
                         sequence: $chunkIndex + 1,
                         metadata: $chunkedMetadata,
                     );
                 }
             }
 
-            $warningCount = count($checkReport?->deviations() ?? []);
+            $warningCount = \count($checkReport?->deviations() ?? []);
             $markOutcome = $warningCount > 0 ? $stepRun->markCompletedWithWarnings(...) : $stepRun->markCompleted(...);
             $markOutcome(
                 processedCount: $result->processedCount(),
@@ -285,7 +283,7 @@ final class FluxxRuntime
                 return [];
             }
 
-            $loopAdvance = $loop === null ? null : $this->advanceLoop($workflowRun, $definition, $stepRun, $loopControl, $loopHasNothingLeft);
+            $loopAdvance = null === $loop ? null : $this->advanceLoop($workflowRun, $definition, $stepRun, $loopControl, $loopHasNothingLeft);
             $completed = $this->finalizeWorkflowRunState($workflowRun, $definition);
             $this->entityManager->flush();
             $this->entityManager->commit();
@@ -294,12 +292,12 @@ final class FluxxRuntime
                 $this->requestReport($workflowRun, $definition);
             }
 
-            if ($loop !== null && $loopAdvance !== null) {
+            if (null !== $loop && null !== $loopAdvance) {
                 return $this->stepsAfterLoopAdvance($workflowRun, $definition, $loop->code(), $loopAdvance);
             }
 
             return $this->collectRunnableDownstreamSteps($workflowRun, $definition, $stepCode);
-        } catch (Throwable $throwable) {
+        } catch (\Throwable $throwable) {
             $this->rollbackIfActive();
             [$workflowRun, $stepRun] = $this->discardPendingChanges($workflowRun, $stepRun);
 
@@ -322,7 +320,7 @@ final class FluxxRuntime
         WorkflowDefinition $definition,
         WorkflowStepDefinition $stepDefinition,
         WorkflowStepRun $stepRun,
-        Throwable $throwable,
+        \Throwable $throwable,
         int $stepStartedAt,
     ): array {
         $errorPayload = $this->workflowErrorPayloadFactory->fromThrowable($throwable);
@@ -362,14 +360,14 @@ final class FluxxRuntime
             );
 
             // The other iterations in flight go on; the loop fails once they have finished.
-            if ($definition->loopOf($stepRun->stepName()) !== null) {
+            if (null !== $definition->loopOf($stepRun->stepName())) {
                 $nextSteps = $this->advanceLoop($workflowRun, $definition, $stepRun, null)->nextSteps;
             }
 
             $this->finalizeWorkflowRunState($workflowRun, $definition, $throwable->getMessage(), $errorPayload);
             $this->entityManager->flush();
             $this->entityManager->commit();
-        } catch (Throwable $errorHandlingThrowable) {
+        } catch (\Throwable $errorHandlingThrowable) {
             $this->rollbackIfActive();
             $this->recordFailureAgainstConnection(
                 workflowRun: $workflowRun,
@@ -414,7 +412,7 @@ final class FluxxRuntime
             $this->finalizeWorkflowRunState($workflowRun, $definition);
             $this->entityManager->flush();
             $this->entityManager->commit();
-        } catch (Throwable $throwable) {
+        } catch (\Throwable $throwable) {
             $this->rollbackIfActive();
 
             throw $throwable;
@@ -455,11 +453,11 @@ final class FluxxRuntime
         }
 
         foreach ($this->workflowStepRunRepository->lockRunAndFindStepRunsOrdered($workflowRun) as $other) {
-            if ($other->id() === $stepRun->id() || $other->iteration() === null || !isset($innerCodes[$other->stepName()])) {
+            if ($other->id() === $stepRun->id() || null === $other->iteration() || !isset($innerCodes[$other->stepName()])) {
                 continue;
             }
 
-            if (in_array($other->status(), [WorkflowStepRunStatus::Pending, WorkflowStepRunStatus::Running, WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Waiting], true)) {
+            if (\in_array($other->status(), [WorkflowStepRunStatus::Pending, WorkflowStepRunStatus::Running, WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Waiting], true)) {
                 return true;
             }
         }
@@ -493,18 +491,12 @@ final class FluxxRuntime
         WorkflowStepResult $result,
         int $stepStartedAt,
     ): array {
-        $configuration = $stepDefinition->pollConfiguration() ?? throw new \LogicException(sprintf('Step "%s" does not poll.', $stepDefinition->code()));
-        $now = new DateTimeImmutable();
+        $configuration = $stepDefinition->pollConfiguration() ?? throw new \LogicException(\sprintf('Step "%s" does not poll.', $stepDefinition->code()));
+        $now = new \DateTimeImmutable();
         $firstAttemptAt = $stepRun->pollStartedAt() ?? $stepRun->startedAt() ?? $now;
 
         if ($now->getTimestamp() - $firstAttemptAt->getTimestamp() >= $configuration->timeoutSeconds()) {
-            throw new BusinessWorkflowException(sprintf(
-                'Polling step "%s" was still not ready after %d attempts in %d seconds%s',
-                $stepDefinition->code(),
-                $stepRun->pollAttempts() + 1,
-                $configuration->timeoutSeconds(),
-                $outcome->message() === null ? '.' : sprintf(': %s', $outcome->message()),
-            ), 'poll_timeout');
+            throw new BusinessWorkflowException(\sprintf('Polling step "%s" was still not ready after %d attempts in %d seconds%s', $stepDefinition->code(), $stepRun->pollAttempts() + 1, $configuration->timeoutSeconds(), null === $outcome->message() ? '.' : \sprintf(': %s', $outcome->message())), 'poll_timeout');
         }
 
         return $this->waitBeforeAskingAgain(
@@ -512,7 +504,7 @@ final class FluxxRuntime
             $definition,
             $stepDefinition,
             $stepRun,
-            $outcome->retryAt() ?? $now->modify(sprintf('+%d seconds', $configuration->everySeconds())),
+            $outcome->retryAt() ?? $now->modify(\sprintf('+%d seconds', $configuration->everySeconds())),
             $outcome->message(),
             $result,
             $stepStartedAt,
@@ -524,6 +516,7 @@ final class FluxxRuntime
      * or the driver of a loop found no work while batches in flight may add some.
      *
      * @param array<string, mixed> $extraMetadata kept on the step run next to the metadata of the result
+     *
      * @return list<array{code: string, type: string, iteration: int|null, delay_ms: int}>
      */
     private function waitBeforeAskingAgain(
@@ -531,13 +524,13 @@ final class FluxxRuntime
         WorkflowDefinition $definition,
         WorkflowStepDefinition $stepDefinition,
         WorkflowStepRun $stepRun,
-        DateTimeImmutable $nextAttemptAt,
+        \DateTimeImmutable $nextAttemptAt,
         ?string $message,
         WorkflowStepResult $result,
         int $stepStartedAt,
         array $extraMetadata = [],
     ): array {
-        $now = new DateTimeImmutable();
+        $now = new \DateTimeImmutable();
         $nextAttemptAt = max($nextAttemptAt, $now->modify('+1 second'));
 
         if (!$stepDefinition->transactional()) {
@@ -581,7 +574,7 @@ final class FluxxRuntime
         WorkflowStepInput $input,
         int $stepStartedAt,
     ): bool {
-        if ($stepDefinition->idempotence() === null) {
+        if (null === $stepDefinition->idempotence()) {
             return false;
         }
 
@@ -616,14 +609,14 @@ final class FluxxRuntime
             $this->entityManager->clear();
 
             $reloadedRun = $this->workflowRunRepository->findOneByRunId($workflowRun->runId());
-            $reloadedStepRun = $reloadedRun === null
+            $reloadedStepRun = null === $reloadedRun
                 ? null
                 : $this->workflowStepRunRepository->findLatestByWorkflowRunAndStepName($reloadedRun, $stepRun->stepName(), $stepRun->iteration());
 
-            if ($reloadedRun !== null && $reloadedStepRun !== null) {
+            if (null !== $reloadedRun && null !== $reloadedStepRun) {
                 return [$reloadedRun, $reloadedStepRun];
             }
-        } catch (Throwable) {
+        } catch (\Throwable) {
         }
 
         return [$workflowRun, $stepRun];
@@ -659,10 +652,10 @@ final class FluxxRuntime
 
             try {
                 $this->entityManager->rollback();
-            } catch (Throwable) {
+            } catch (\Throwable) {
                 $connection->rollBack();
             }
-        } catch (Throwable) {
+        } catch (\Throwable) {
         }
     }
 
@@ -678,16 +671,16 @@ final class FluxxRuntime
     ): void {
         $workflowRunId = $workflowRun->id();
 
-        if ($workflowRunId === null) {
+        if (null === $workflowRunId) {
             return;
         }
 
-        $encodedReport = $report === null ? null : (json_encode(Utf8::scrub($report), JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR) ?: null);
+        $encodedReport = null === $report ? null : (json_encode(Utf8::scrub($report), \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_PARTIAL_OUTPUT_ON_ERROR) ?: null);
 
         try {
             $connection = $this->entityManager->getConnection();
 
-            if ($stepRunId !== null) {
+            if (null !== $stepRunId) {
                 $connection->executeStatement(
                     'UPDATE fluxx_workflow_step_run SET status = :step_status, error_message = :error_message, error_count = error_count + 1, duration_ms = COALESCE(duration_ms, :duration_ms), memory_peak_bytes = COALESCE(memory_peak_bytes, :memory_peak_bytes), report = :report WHERE id = :step_run_id AND status IN (:running_status, :retrying_status)',
                     [
@@ -717,14 +710,14 @@ final class FluxxRuntime
                 [
                     'run_status' => $hasCompletedStepRun ? WorkflowRunStatus::PartiallyFailed->value : WorkflowRunStatus::Failed->value,
                     'error_message' => $message,
-                    'finished_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
+                    'finished_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
                     'workflow_run_id' => $workflowRunId,
                 ],
             );
 
             // The run ended: its loop, which the step belonged to, ends with it instead of staying open.
-            if ($loopCode !== null) {
-                $finishedAt = (new DateTimeImmutable())->format('Y-m-d H:i:s');
+            if (null !== $loopCode) {
+                $finishedAt = (new \DateTimeImmutable())->format('Y-m-d H:i:s');
                 $connection->executeStatement(
                     'UPDATE fluxx_workflow_loop_run SET status = :failed, failed_iteration = COALESCE(failed_iteration, :iteration), finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND loop_code = :loop_code AND status = :running',
                     [
@@ -751,7 +744,7 @@ final class FluxxRuntime
             }
 
             $this->workflowExecutionLockManager->releaseForRun($workflowRun, $hasCompletedStepRun ? 'partially_failed' : 'failed');
-        } catch (Throwable) {
+        } catch (\Throwable) {
         }
     }
 
@@ -759,7 +752,7 @@ final class FluxxRuntime
     {
         $stepOverride = $stepDefinition->chunkSize();
 
-        if ($stepOverride !== null) {
+        if (null !== $stepOverride) {
             return $stepOverride > 0 ? $stepOverride : null;
         }
 
@@ -770,8 +763,8 @@ final class FluxxRuntime
     {
         $workflowRun = $this->workflowRunRepository->findOneByRunId($runId);
 
-        if ($workflowRun === null) {
-            throw new RuntimeException(sprintf('Workflow run "%s" was not found.', $runId));
+        if (null === $workflowRun) {
+            throw new \RuntimeException(\sprintf('Workflow run "%s" was not found.', $runId));
         }
 
         return $workflowRun;
@@ -783,7 +776,7 @@ final class FluxxRuntime
         int $position,
         ?WorkflowStepRun $existingStepRun,
     ): WorkflowStepRun {
-        if ($existingStepRun?->status() === WorkflowStepRunStatus::Relaunched) {
+        if (WorkflowStepRunStatus::Relaunched === $existingStepRun?->status()) {
             $existingStepRun->markRunning();
             $this->entityManager->flush();
 
@@ -791,7 +784,7 @@ final class FluxxRuntime
         }
 
         // Claimed by its loop, or asked again after "not yet".
-        if (in_array($existingStepRun?->status(), [WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Pending, WorkflowStepRunStatus::Waiting], true)) {
+        if (\in_array($existingStepRun?->status(), [WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Pending, WorkflowStepRunStatus::Waiting], true)) {
             $existingStepRun->markRunning();
             $this->entityManager->flush();
 
@@ -814,11 +807,11 @@ final class FluxxRuntime
 
     private function dependenciesAreSatisfied(WorkflowRun $workflowRun, WorkflowStepDefinition $stepDefinition, ?int $iteration = null): bool
     {
-        if ($stepDefinition->dependsOn() === []) {
+        if ([] === $stepDefinition->dependsOn()) {
             return true;
         }
 
-        $completedDependencies = $iteration === null
+        $completedDependencies = null === $iteration
             ? $this->workflowStepRunRepository->findCompletedByWorkflowRunAndStepNames($workflowRun, $stepDefinition->dependsOn())
             : $this->workflowStepRunRepository->findCompletedByWorkflowRunAndStepNames($workflowRun, $stepDefinition->dependsOn(), $iteration);
 
@@ -840,12 +833,12 @@ final class FluxxRuntime
         $iteration = $existingStepRun?->iteration();
 
         // A join loads its input only when it forwards the records of its branches.
-        if ($stepDefinition->typeEnum() === WorkflowStepType::Join && !$stepDefinition->forwardsRecords()) {
+        if (WorkflowStepType::Join === $stepDefinition->typeEnum() && !$stepDefinition->forwardsRecords()) {
             return new WorkflowStepInput(iteration: $iteration);
         }
 
         $stepCode = $stepDefinition->code();
-        $payloads = $iteration === null
+        $payloads = null === $iteration
             ? $this->workflowPayloadRepository->findByWorkflowRunAndTargetStepNameOrdered($workflowRun, $stepCode)
             : $this->workflowPayloadRepository->findByWorkflowRunAndTargetStepNameOrdered($workflowRun, $stepCode, $iteration);
 
@@ -883,21 +876,16 @@ final class FluxxRuntime
         ?int $iteration = null,
     ): array {
         // An ancestor inside the same loop is read from the reader's own batch, never from another one in flight.
-        $ancestorIteration = $iteration !== null && $definition->loopOf($ancestorCode) !== null ? $iteration : null;
-        $ancestorStepRun = $ancestorIteration === null
+        $ancestorIteration = null !== $iteration && null !== $definition->loopOf($ancestorCode) ? $iteration : null;
+        $ancestorStepRun = null === $ancestorIteration
             ? $this->workflowStepRunRepository->findLatestByWorkflowRunAndStepName($workflowRun, $ancestorCode)
             : $this->workflowStepRunRepository->findLatestByWorkflowRunAndStepName($workflowRun, $ancestorCode, $ancestorIteration);
-        $payloads = $ancestorStepRun === null
+        $payloads = null === $ancestorStepRun
             ? []
             : AncestorPayloadSelector::select($definition, $stepCode, $this->workflowPayloadRepository->findBySourceStepRunOrdered($ancestorStepRun));
 
-        if ($payloads === []) {
-            throw new RuntimeException(sprintf(
-                'Step "%s" could not find the output of its ancestor "%s" in run "%s".',
-                $stepCode,
-                $ancestorCode,
-                $workflowRun->runId(),
-            ));
+        if ([] === $payloads) {
+            throw new \RuntimeException(\sprintf('Step "%s" could not find the output of its ancestor "%s" in run "%s".', $stepCode, $ancestorCode, $workflowRun->runId()));
         }
 
         $records = [];
@@ -913,30 +901,32 @@ final class FluxxRuntime
 
     /**
      * @param array<string, mixed> $snapshot
+     *
      * @return list<array<string, mixed>>
      */
     private function extractRecordsFromSnapshot(array $snapshot): array
     {
         $records = $snapshot['records'] ?? [];
 
-        return is_array($records) ? $records : [];
+        return \is_array($records) ? $records : [];
     }
 
     /**
      * @param array<string, mixed> $snapshot
+     *
      * @return array<string, mixed>
      */
     private function extractStepMetadataFromSnapshot(array $snapshot): array
     {
         $metadata = $snapshot['metadata'] ?? [];
 
-        if (!is_array($metadata)) {
+        if (!\is_array($metadata)) {
             return [];
         }
 
         $stepMetadata = $metadata['step_metadata'] ?? $metadata;
 
-        return is_array($stepMetadata) ? $stepMetadata : [];
+        return \is_array($stepMetadata) ? $stepMetadata : [];
     }
 
     private function computeDurationMs(int $stepStartedAt): int
@@ -986,7 +976,7 @@ final class FluxxRuntime
      */
     private function requestReport(WorkflowRun $workflowRun, WorkflowDefinition $definition): void
     {
-        if ($definition->report() === null || $this->messageBus === null) {
+        if (null === $definition->report() || null === $this->messageBus) {
             return;
         }
 
@@ -994,8 +984,8 @@ final class FluxxRuntime
             // Part of finishing the run: it goes with the steps of started runs.
             $message = new BuildRunReportMessage($workflowRun->runId());
             $stamps = $this->transports->continuationStamps();
-            $this->messageBus->dispatch($stamps === [] ? $message : new Envelope($message, $stamps));
-        } catch (Throwable $throwable) {
+            $this->messageBus->dispatch([] === $stamps ? $message : new Envelope($message, $stamps));
+        } catch (\Throwable $throwable) {
             $this->logger->error('The report of run "{run_id}" could not be requested: {message}. Build it with "fluxx:run:report {run_id}".', [
                 'run_id' => $workflowRun->runId(),
                 'message' => $throwable->getMessage(),
@@ -1006,6 +996,7 @@ final class FluxxRuntime
 
     /**
      * @param array<string, mixed>|null $errorPayload
+     *
      * @return bool whether the run has just completed, with or without warnings
      */
     private function finalizeWorkflowRunState(
@@ -1018,7 +1009,7 @@ final class FluxxRuntime
             return false;
         }
 
-        if (in_array($workflowRun->status(), [
+        if (\in_array($workflowRun->status(), [
             WorkflowRunStatus::Completed,
             WorkflowRunStatus::CompletedWithWarnings,
             WorkflowRunStatus::Failed,
@@ -1038,17 +1029,17 @@ final class FluxxRuntime
         // Inner steps of loops have one step run per iteration: every one of them counts here.
         foreach ($this->workflowStepRunRepository->lockRunAndFindStepRunsOrdered($workflowRun) as $stepRun) {
             $latestStepRunsByCode[$stepRun->stepName()] = $stepRun;
-            $hasRetryingStep = $hasRetryingStep || $stepRun->status() === WorkflowStepRunStatus::Retrying;
-            $hasWaitingStep = $hasWaitingStep || $stepRun->status() === WorkflowStepRunStatus::Waiting;
-            $hasRunningStep = $hasRunningStep || ($stepRun->status() === WorkflowStepRunStatus::Running && $stepRun->stepType() !== WorkflowStepType::Loop->value)
-                || ($stepRun->status() === WorkflowStepRunStatus::Pending && $stepRun->iteration() !== null);
+            $hasRetryingStep = $hasRetryingStep || WorkflowStepRunStatus::Retrying === $stepRun->status();
+            $hasWaitingStep = $hasWaitingStep || WorkflowStepRunStatus::Waiting === $stepRun->status();
+            $hasRunningStep = $hasRunningStep || (WorkflowStepRunStatus::Running === $stepRun->status() && $stepRun->stepType() !== WorkflowStepType::Loop->value)
+                || (WorkflowStepRunStatus::Pending === $stepRun->status() && null !== $stepRun->iteration());
         }
 
-        if ($workflowRun->id() !== null) {
+        if (null !== $workflowRun->id()) {
             $this->entityManager->refresh($workflowRun);
         }
 
-        if (in_array($workflowRun->status(), [
+        if (\in_array($workflowRun->status(), [
             WorkflowRunStatus::Completed,
             WorkflowRunStatus::CompletedWithWarnings,
             WorkflowRunStatus::Failed,
@@ -1070,7 +1061,7 @@ final class FluxxRuntime
             return false;
         }
 
-        if ($decision === null) {
+        if (null === $decision) {
             if ($hasWaitingStep && !$hasRunningStep) {
                 $workflowRun->markWaiting();
             } else {
@@ -1080,14 +1071,14 @@ final class FluxxRuntime
             return false;
         }
 
-        if ($decision === WorkflowRunStatus::Completed) {
+        if (WorkflowRunStatus::Completed === $decision) {
             $workflowRun->markCompleted();
             $this->workflowExecutionLockManager->releaseForRun($workflowRun, 'completed');
 
             return true;
         }
 
-        if ($decision === WorkflowRunStatus::CompletedWithWarnings) {
+        if (WorkflowRunStatus::CompletedWithWarnings === $decision) {
             $workflowRun->markCompletedWithWarnings();
             $this->workflowExecutionLockManager->releaseForRun($workflowRun, 'completed_with_warnings');
 
@@ -1098,7 +1089,7 @@ final class FluxxRuntime
         $message = $errorMessage ?? $resolvedFailure['message'];
         $payload = $errorPayload ?? $resolvedFailure['payload'];
 
-        if ($decision === WorkflowRunStatus::PartiallyFailed) {
+        if (WorkflowRunStatus::PartiallyFailed === $decision) {
             $workflowRun->markPartiallyFailed($message, errorPayload: $payload);
             $this->workflowExecutionLockManager->releaseForRun($workflowRun, 'partially_failed');
 
@@ -1116,7 +1107,7 @@ final class FluxxRuntime
      */
     private function addWarnings(WorkflowRun $workflowRun, int $count): void
     {
-        if ($workflowRun->id() === null) {
+        if (null === $workflowRun->id()) {
             $workflowRun->incrementWarningCount($count);
 
             return;
@@ -1130,12 +1121,13 @@ final class FluxxRuntime
 
     /**
      * @param array<string, WorkflowStepRun> $latestStepRunsByCode
+     *
      * @return array{message: ?string, payload: ?array}
      */
     private function resolveFailureDetails(array $latestStepRunsByCode): array
     {
         foreach ($latestStepRunsByCode as $stepRun) {
-            if ($stepRun->status() !== WorkflowStepRunStatus::Failed) {
+            if (WorkflowStepRunStatus::Failed !== $stepRun->status()) {
                 continue;
             }
 
@@ -1158,7 +1150,7 @@ final class FluxxRuntime
     {
         $targetStepCodes = $workflowRun->relaunchMetadata()['target_step_codes'] ?? null;
 
-        if (!is_array($targetStepCodes) || $targetStepCodes === []) {
+        if (!\is_array($targetStepCodes) || [] === $targetStepCodes) {
             return array_map(
                 static fn (WorkflowStepDefinition $stepDefinition): string => $stepDefinition->code(),
                 $definition->steps(),
@@ -1167,7 +1159,7 @@ final class FluxxRuntime
 
         return array_values(array_filter(
             $targetStepCodes,
-            static fn (mixed $stepCode): bool => is_string($stepCode) && $stepCode !== '',
+            static fn (mixed $stepCode): bool => \is_string($stepCode) && '' !== $stepCode,
         ));
     }
 }

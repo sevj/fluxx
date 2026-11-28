@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Error;
 
-use DateTimeImmutable;
-use Throwable;
-
 final class WorkflowErrorPayloadFactory
 {
     /**
@@ -21,7 +18,7 @@ final class WorkflowErrorPayloadFactory
     /**
      * @return array<string, mixed>
      */
-    public function fromThrowable(Throwable $throwable): array
+    public function fromThrowable(\Throwable $throwable): array
     {
         $category = WorkflowErrorCategory::Technical;
         $errorCode = null;
@@ -41,11 +38,11 @@ final class WorkflowErrorPayloadFactory
             'message' => $throwable->getMessage(),
             'code' => $errorCode,
             'context' => $context,
-            'occurred_at' => (new DateTimeImmutable())->format(DATE_ATOM),
+            'occurred_at' => (new \DateTimeImmutable())->format(\DATE_ATOM),
         ];
     }
 
-    private function isBusinessThrowable(Throwable $throwable): bool
+    private function isBusinessThrowable(\Throwable $throwable): bool
     {
         foreach ($this->businessExceptionClasses as $class) {
             if (is_a($throwable, $class, true)) {

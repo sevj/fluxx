@@ -39,17 +39,17 @@ final class LoopScheduler
      */
     public function start(WorkflowRun $workflowRun, WorkflowDefinition $definition, WorkflowStepDefinition $loop, array $stepRuns): LoopAdvance
     {
-        $configuration = $loop->loopConfiguration() ?? throw new \InvalidArgumentException(sprintf('Step "%s" is not a loop.', $loop->code()));
+        $configuration = $loop->loopConfiguration() ?? throw new \InvalidArgumentException(\sprintf('Step "%s" is not a loop.', $loop->code()));
         // A relaunch that resumes the loop from an iteration has recorded its loop run already.
         $loopRun = $this->findLoopRun($workflowRun, $loop->code());
 
-        if ($loopRun !== null && $loopRun->status() !== WorkflowLoopRunStatus::Running) {
+        if (null !== $loopRun && WorkflowLoopRunStatus::Running !== $loopRun->status()) {
             return new LoopAdvance();
         }
 
         $loopStepRun = self::loopStepRunOf($stepRuns, $loop->code());
 
-        if ($loopStepRun === null) {
+        if (null === $loopStepRun) {
             $loopStepRun = new WorkflowStepRun($workflowRun, $loop->type(), $loop->code(), $definition->positionOf($loop->code()));
             $this->entityManager->persist($loopStepRun);
             $stepRuns[] = $loopStepRun;
@@ -57,7 +57,7 @@ final class LoopScheduler
 
         $loopStepRun->markRunning();
 
-        if ($loopRun === null) {
+        if (null === $loopRun) {
             $loopRun = new WorkflowLoopRun($workflowRun, $loop->code(), $configuration->maxIterations(), $configuration->maxInFlight());
             $this->entityManager->persist($loopRun);
         }
@@ -80,16 +80,16 @@ final class LoopScheduler
         bool $nothingLeft = false,
     ): LoopAdvance {
         $loop = $definition->loopOf($finishedStepRun->stepName())
-            ?? throw new \InvalidArgumentException(sprintf('Step "%s" is not an inner step of a loop.', $finishedStepRun->stepName()));
+            ?? throw new \InvalidArgumentException(\sprintf('Step "%s" is not an inner step of a loop.', $finishedStepRun->stepName()));
         $loopRun = $this->findLoopRun($workflowRun, $loop->code());
 
-        if ($loopRun === null || $loopRun->status() !== WorkflowLoopRunStatus::Running) {
+        if (null === $loopRun || WorkflowLoopRunStatus::Running !== $loopRun->status()) {
             return new LoopAdvance();
         }
 
         $iteration = $finishedStepRun->iteration() ?? throw new \InvalidArgumentException('An inner step run needs an iteration.');
 
-        if ($control !== null && $finishedStepRun->stepName() === $definition->loopDriver($loop->code())->code()) {
+        if (null !== $control && $finishedStepRun->stepName() === $definition->loopDriver($loop->code())->code()) {
             if ($control->hasNext()) {
                 $loopRun->recordNext($control->cursor() ?? [], $control->total());
             } else {
@@ -100,7 +100,7 @@ final class LoopScheduler
 
         $advance = $this->plan($workflowRun, $definition, $loopRun, $stepRuns);
 
-        if ($loop->loopConfiguration()?->pruneCompletedIterations() === true
+        if (true === $loop->loopConfiguration()?->pruneCompletedIterations()
             && $finishedStepRun->stepName() === $definition->loopTerminal($loop->code())->code()
             && $finishedStepRun->status()->isCompleted()) {
             $this->prunePayloadsOfIteration($workflowRun, $definition, $loop->code(), $iteration);
@@ -145,7 +145,7 @@ final class LoopScheduler
         }
 
         $terminalCode = $definition->loopTerminal($loopCode)->code();
-        $completedCount = count(array_filter(
+        $completedCount = \count(array_filter(
             $innerStepRuns,
             static fn (WorkflowStepRun $stepRun): bool => $stepRun->stepName() === $terminalCode && $stepRun->status()->isCompleted(),
         ));
@@ -155,7 +155,7 @@ final class LoopScheduler
             LoopOutcome::Running => null,
             LoopOutcome::Completed => $this->complete($loopRun, $innerStepRuns, $terminalCode, $stepRuns),
             LoopOutcome::Failed => $this->fail($loopRun, $stepRuns, $this->iterationFailure($loopRun, $innerStepRuns, (int) $progress->firstFailedIteration())),
-            LoopOutcome::MaxIterationsExceeded => $this->fail($loopRun, $stepRuns, new BusinessWorkflowException(sprintf(
+            LoopOutcome::MaxIterationsExceeded => $this->fail($loopRun, $stepRuns, new BusinessWorkflowException(\sprintf(
                 'Loop "%s" asked for iteration %d, past its max of %d iterations.',
                 $loopCode,
                 $loopRun->openedCount() + 1,
@@ -178,7 +178,7 @@ final class LoopScheduler
         $withWarnings = false;
 
         foreach ($innerStepRuns as $stepRun) {
-            $withWarnings = $withWarnings || $stepRun->status() === WorkflowStepRunStatus::CompletedWithWarnings;
+            $withWarnings = $withWarnings || WorkflowStepRunStatus::CompletedWithWarnings === $stepRun->status();
 
             if ($stepRun->stepName() === $terminalCode) {
                 $processed += $stepRun->processedCount();
@@ -190,7 +190,7 @@ final class LoopScheduler
         $status = $withWarnings ? WorkflowLoopRunStatus::CompletedWithWarnings : WorkflowLoopRunStatus::Completed;
         $loopRun->finish($status);
         $loopStepRun = self::loopStepRunOf($stepRuns, $loopRun->loopCode());
-        if ($loopStepRun !== null) {
+        if (null !== $loopStepRun) {
             $markOutcome = $withWarnings ? $loopStepRun->markCompletedWithWarnings(...) : $loopStepRun->markCompleted(...);
             $markOutcome(processedCount: $processed, successCount: $success, errorCount: $errors, durationMs: self::elapsedMs($loopRun), memoryPeakBytes: null);
         }
@@ -198,9 +198,6 @@ final class LoopScheduler
         return $status;
     }
 
-    /**
-     * @param list<WorkflowStepRun> $stepRuns
-     */
     /**
      * Wall-clock time of the loop: its batches overlap, so their durations do not add up to it.
      */
@@ -228,8 +225,8 @@ final class LoopScheduler
     private function iterationFailure(WorkflowLoopRun $loopRun, array $innerStepRuns, int $iteration): BusinessWorkflowException
     {
         foreach ($innerStepRuns as $stepRun) {
-            if ($stepRun->iteration() === $iteration && LoopStepState::fromStepRunStatus($stepRun->status()) === LoopStepState::Failed) {
-                return new BusinessWorkflowException(sprintf(
+            if ($stepRun->iteration() === $iteration && LoopStepState::Failed === LoopStepState::fromStepRunStatus($stepRun->status())) {
+                return new BusinessWorkflowException(\sprintf(
                     'Iteration %d of loop "%s" failed at step "%s": %s',
                     $iteration,
                     $loopRun->loopCode(),
@@ -239,7 +236,7 @@ final class LoopScheduler
             }
         }
 
-        return new BusinessWorkflowException(sprintf('Iteration %d of loop "%s" failed.', $iteration, $loopRun->loopCode()), 'loop_iteration_failed');
+        return new BusinessWorkflowException(\sprintf('Iteration %d of loop "%s" failed.', $iteration, $loopRun->loopCode()), 'loop_iteration_failed');
     }
 
     private function prunePayloadsOfIteration(WorkflowRun $workflowRun, WorkflowDefinition $definition, string $loopCode, int $iteration): void
@@ -253,7 +250,7 @@ final class LoopScheduler
             ->delete(WorkflowPayload::class, 'workflow_payload')
             ->where('workflow_payload.workflowRun = :workflowRun')
             ->andWhere('workflow_payload.targetStepName IN (:innerCodes)')
-            ->andWhere('workflow_payload.sourceStepRun IN (SELECT source_step_run.id FROM ' . WorkflowStepRun::class . ' source_step_run WHERE source_step_run.workflowRun = :workflowRun AND source_step_run.iteration = :iteration)')
+            ->andWhere('workflow_payload.sourceStepRun IN (SELECT source_step_run.id FROM '.WorkflowStepRun::class.' source_step_run WHERE source_step_run.workflowRun = :workflowRun AND source_step_run.iteration = :iteration)')
             ->setParameter('workflowRun', $workflowRun)
             ->setParameter('innerCodes', $innerCodes)
             ->setParameter('iteration', $iteration)
@@ -285,6 +282,7 @@ final class LoopScheduler
 
     /**
      * @param list<WorkflowStepRun> $stepRuns
+     *
      * @return list<WorkflowStepRun>
      */
     private static function innerStepRunsOf(WorkflowDefinition $definition, string $loopCode, array $stepRuns): array
@@ -297,7 +295,7 @@ final class LoopScheduler
 
         return array_values(array_filter(
             $stepRuns,
-            static fn (WorkflowStepRun $stepRun): bool => $stepRun->iteration() !== null && isset($innerCodes[$stepRun->stepName()]),
+            static fn (WorkflowStepRun $stepRun): bool => null !== $stepRun->iteration() && isset($innerCodes[$stepRun->stepName()]),
         ));
     }
 
@@ -309,7 +307,7 @@ final class LoopScheduler
         $latest = null;
 
         foreach ($stepRuns as $stepRun) {
-            if ($stepRun->stepName() === $loopCode && $stepRun->iteration() === null) {
+            if ($stepRun->stepName() === $loopCode && null === $stepRun->iteration()) {
                 $latest = $stepRun;
             }
         }

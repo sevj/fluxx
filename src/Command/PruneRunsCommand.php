@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Fluxx\Command;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Repository\WorkflowRunRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -42,7 +40,7 @@ final class PruneRunsCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $before = $this->resolveThreshold($input);
 
-        if ($before === null) {
+        if (null === $before) {
             $io->error('Invalid --before date. Expected format Y-m-d.');
 
             return Command::FAILURE;
@@ -50,7 +48,7 @@ final class PruneRunsCommand extends Command
 
         $statuses = $this->normalizeStatuses($input, $io);
 
-        if ($statuses === null) {
+        if (null === $statuses) {
             return Command::FAILURE;
         }
 
@@ -60,10 +58,10 @@ final class PruneRunsCommand extends Command
         $count = $this->runRepository->countRunsBeforeDate($before, $statuses, $workflowCode);
 
         if ($isDryRun) {
-            $io->note(sprintf(
+            $io->note(\sprintf(
                 'Dry run: %d run(s)%s older than %s would be deleted.',
                 $count,
-                $statuses !== [] ? ' with status in [' . implode(', ', $statuses) . ']' : '',
+                [] !== $statuses ? ' with status in ['.implode(', ', $statuses).']' : '',
                 $before->format('Y-m-d'),
             ));
 
@@ -72,30 +70,30 @@ final class PruneRunsCommand extends Command
 
         $deleted = $this->runRepository->deleteRunsBeforeDate($before, $statuses, $workflowCode);
 
-        $io->success(sprintf(
+        $io->success(\sprintf(
             'Deleted %d run(s)%s older than %s%s.',
             $deleted,
-            $statuses !== [] ? ' with status in [' . implode(', ', $statuses) . ']' : '',
+            [] !== $statuses ? ' with status in ['.implode(', ', $statuses).']' : '',
             $before->format('Y-m-d'),
-            $workflowCode !== null ? ' for workflow "' . $workflowCode . '"' : '',
+            null !== $workflowCode ? ' for workflow "'.$workflowCode.'"' : '',
         ));
 
         return Command::SUCCESS;
     }
 
-    private function resolveThreshold(InputInterface $input): ?DateTimeImmutable
+    private function resolveThreshold(InputInterface $input): ?\DateTimeImmutable
     {
         $beforeOption = $input->getOption('before');
 
-        if (is_string($beforeOption) && $beforeOption !== '') {
-            $date = DateTimeImmutable::createFromFormat('Y-m-d', $beforeOption);
+        if (\is_string($beforeOption) && '' !== $beforeOption) {
+            $date = \DateTimeImmutable::createFromFormat('Y-m-d', $beforeOption);
 
-            return $date instanceof DateTimeImmutable ? $date->setTime(0, 0, 0) : null;
+            return $date instanceof \DateTimeImmutable ? $date->setTime(0, 0, 0) : null;
         }
 
         $days = max((int) $input->getOption('older-than'), 0);
 
-        return new DateTimeImmutable('-' . $days . ' days');
+        return new \DateTimeImmutable('-'.$days.' days');
     }
 
     /**
@@ -105,7 +103,7 @@ final class PruneRunsCommand extends Command
     {
         $rawStatuses = $input->getOption('status');
 
-        if ($rawStatuses === []) {
+        if ([] === $rawStatuses) {
             return self::TERMINAL_STATUSES;
         }
 
@@ -114,8 +112,8 @@ final class PruneRunsCommand extends Command
         foreach ($rawStatuses as $rawStatus) {
             $status = WorkflowRunStatus::tryFrom($rawStatus);
 
-            if ($status === null) {
-                $io->error(sprintf('Unknown status "%s". Valid statuses: %s.', $rawStatus, implode(', ', array_column(WorkflowRunStatus::cases(), 'value'))));
+            if (null === $status) {
+                $io->error(\sprintf('Unknown status "%s". Valid statuses: %s.', $rawStatus, implode(', ', array_column(WorkflowRunStatus::cases(), 'value'))));
 
                 return null;
             }

@@ -27,13 +27,13 @@ final class UserToggleController extends AbstractController
     {
         $user = $this->userRepository->find($id);
 
-        if ($user === null) {
+        if (null === $user) {
             throw new NotFoundHttpException('User not found.');
         }
 
-        $target = $id . ':' . ($user->enabled() ? 'disable' : 'enable');
+        $target = $id.':'.($user->enabled() ? 'disable' : 'enable');
 
-        if ($this->isCsrfTokenValid('fluxx.user.toggle.' . $target, (string) $request->request->get('_csrf_token'))) {
+        if ($this->isCsrfTokenValid('fluxx.user.toggle.'.$target, (string) $request->request->get('_csrf_token'))) {
             $this->userManager->update(
                 user: $user,
                 displayName: $user->displayName(),

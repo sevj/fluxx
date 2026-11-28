@@ -8,10 +8,10 @@ use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Workflow\Check\CheckStepInterface;
 use Fluxx\Workflow\Loop\WorkflowLoopConfiguration;
 use Fluxx\Workflow\Poll\WorkflowPollConfiguration;
+use Fluxx\Workflow\Retry\WorkflowRetryPolicy;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
 use Fluxx\Workflow\Step\JoinStep;
 use Fluxx\Workflow\Step\LoopStep;
-use Fluxx\Workflow\Retry\WorkflowRetryPolicy;
 use Fluxx\Workflow\Step\WorkflowStepIdempotence;
 
 final readonly class WorkflowStepDefinition
@@ -34,30 +34,30 @@ final readonly class WorkflowStepDefinition
         private ?WorkflowLoopConfiguration $loop = null,
         private ?WorkflowPollConfiguration $poll = null,
     ) {
-        if ($this->typeEnum() === WorkflowStepType::Check && !$handler instanceof CheckStepInterface) {
-            throw new \InvalidArgumentException(sprintf('Check step "%s" needs a handler implementing %s.', $code, CheckStepInterface::class));
+        if (WorkflowStepType::Check === $this->typeEnum() && !$handler instanceof CheckStepInterface) {
+            throw new \InvalidArgumentException(\sprintf('Check step "%s" needs a handler implementing %s.', $code, CheckStepInterface::class));
         }
 
         // A cache hit would reuse an old outcome instead of checking the target system again.
-        if ($this->typeEnum() === WorkflowStepType::Check && $idempotence !== null) {
-            throw new \InvalidArgumentException(sprintf('Check step "%s" cannot be idempotent.', $code));
+        if (WorkflowStepType::Check === $this->typeEnum() && null !== $idempotence) {
+            throw new \InvalidArgumentException(\sprintf('Check step "%s" cannot be idempotent.', $code));
         }
 
-        if ($concurrency !== null && $concurrency < 1) {
-            throw new \InvalidArgumentException(sprintf('Step "%s" concurrency must be positive.', $code));
+        if (null !== $concurrency && $concurrency < 1) {
+            throw new \InvalidArgumentException(\sprintf('Step "%s" concurrency must be positive.', $code));
         }
 
-        if (($this->typeEnum() === WorkflowStepType::Loop) !== ($loop !== null)) {
-            throw new \InvalidArgumentException(sprintf('Step "%s" needs a loop configuration exactly when it is a loop: use WorkflowStepDefinition::loop().', $code));
+        if ((WorkflowStepType::Loop === $this->typeEnum()) !== (null !== $loop)) {
+            throw new \InvalidArgumentException(\sprintf('Step "%s" needs a loop configuration exactly when it is a loop: use WorkflowStepDefinition::loop().', $code));
         }
 
-        if (($this->typeEnum() === WorkflowStepType::Poll) !== ($poll !== null)) {
-            throw new \InvalidArgumentException(sprintf('Step "%s" needs a poll configuration exactly when it is a polling step: use WorkflowStepDefinition::poll().', $code));
+        if ((WorkflowStepType::Poll === $this->typeEnum()) !== (null !== $poll)) {
+            throw new \InvalidArgumentException(\sprintf('Step "%s" needs a poll configuration exactly when it is a polling step: use WorkflowStepDefinition::poll().', $code));
         }
 
         // A cache hit would reuse an old answer instead of asking again.
-        if ($poll !== null && $idempotence !== null) {
-            throw new \InvalidArgumentException(sprintf('Polling step "%s" cannot be idempotent.', $code));
+        if (null !== $poll && null !== $idempotence) {
+            throw new \InvalidArgumentException(\sprintf('Polling step "%s" cannot be idempotent.', $code));
         }
     }
 
@@ -65,7 +65,7 @@ final readonly class WorkflowStepDefinition
      * Node that repeats its inner steps, one iteration per batch, until its first inner step,
      * the driver, returns LoopControl::done(). The rest of the graph sees it as one step.
      *
-     * @param list<self> $steps inner steps: one root (the driver), one terminal step
+     * @param list<self>   $steps     inner steps: one root (the driver), one terminal step
      * @param list<string> $dependsOn
      */
     public static function loop(
@@ -173,7 +173,7 @@ final readonly class WorkflowStepDefinition
 
     public function isRoot(): bool
     {
-        return $this->dependsOn === [];
+        return [] === $this->dependsOn;
     }
 
     public function idempotence(): ?WorkflowStepIdempotence
@@ -227,7 +227,7 @@ final readonly class WorkflowStepDefinition
 
     public function isLoop(): bool
     {
-        return $this->loop !== null;
+        return null !== $this->loop;
     }
 
     public function pollConfiguration(): ?WorkflowPollConfiguration

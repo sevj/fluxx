@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Http;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Tools\DsnParser;
@@ -65,18 +64,18 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     {
         $url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
 
-        if ($url === null && !extension_loaded('pdo_sqlite')) {
+        if (null === $url && !\extension_loaded('pdo_sqlite')) {
             self::markTestSkipped('Requires pdo_sqlite or FLUXX_TEST_DATABASE_URL.');
         }
 
         $this->connection = DriverManager::getConnection(
-            $url !== null
+            null !== $url
                 ? (new DsnParser(['postgresql' => 'pdo_pgsql', 'mysql' => 'pdo_mysql']))->parse($url)
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(CASE_LOWER, true));
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
         $configuration->enableNativeLazyObjects(true);
         $this->entityManager = new EntityManager($this->connection, $configuration);
 
@@ -96,7 +95,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function rebuild_requires_admin(): void
+    public function rebuildRequiresAdmin(): void
     {
         $class = new \ReflectionClass(WorkflowRunReportRebuildController::class);
         $granted = array_map(static fn (\ReflectionAttribute $attribute): mixed => $attribute->newInstance()->attribute, $class->getAttributes(IsGranted::class));
@@ -107,7 +106,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function an_invalid_token_is_refused(): void
+    public function anInvalidTokenIsRefused(): void
     {
         $this->storeRun('run-1', completed: true);
 
@@ -121,7 +120,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function rebuild_stores_the_report_and_flashes_it(): void
+    public function rebuildStoresTheReportAndFlashesIt(): void
     {
         $this->storeRun('run-1', completed: true);
 
@@ -133,7 +132,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function a_run_that_did_not_complete_gets_an_error_flash(): void
+    public function aRunThatDidNotCompleteGetsAnErrorFlash(): void
     {
         $this->storeRun('run-1', completed: false);
 
@@ -145,7 +144,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function an_unknown_run_gets_an_error_flash(): void
+    public function anUnknownRunGetsAnErrorFlash(): void
     {
         $this->invoke($this->controller());
 
@@ -153,7 +152,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function a_run_of_another_workflow_is_treated_as_not_found(): void
+    public function aRunOfAnotherWorkflowIsTreatedAsNotFound(): void
     {
         $this->storeRun('run-1', completed: true);
 
@@ -165,7 +164,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function a_pruned_run_gets_its_report_rebuilt(): void
+    public function aPrunedRunGetsItsReportRebuilt(): void
     {
         $this->storeRun('run-1', completed: true);
         $this->connection->executeStatement("UPDATE fluxx_workflow_run SET status = 'payloads_pruned'");
@@ -177,7 +176,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function a_pruned_run_with_a_failed_step_is_refused(): void
+    public function aPrunedRunWithAFailedStepIsRefused(): void
     {
         $this->storeRun('run-1', completed: false);
         $this->connection->executeStatement("UPDATE fluxx_workflow_run SET status = 'payloads_pruned'");
@@ -189,7 +188,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function a_build_failure_is_flashed_and_logged_instead_of_failing_the_request(): void
+    public function aBuildFailureIsFlashedAndLoggedInsteadOfFailingTheRequest(): void
     {
         $this->storeRun('run-1', completed: true);
         $lookup = $this->createStub(WorkflowStepRunLookupInterface::class);
@@ -212,7 +211,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
         $requestStack->push($request);
 
         $tokens = $this->createStub(CsrfTokenManagerInterface::class);
-        $tokens->method('isTokenValid')->willReturnCallback(static fn (CsrfToken $token): bool => $token->getId() === 'fluxx.report.rebuild.run-1' && $token->getValue() === 'valid');
+        $tokens->method('isTokenValid')->willReturnCallback(static fn (CsrfToken $token): bool => 'fluxx.report.rebuild.run-1' === $token->getId() && 'valid' === $token->getValue());
 
         $controller->setContainer(new ServiceLocator([
             'request_stack' => static fn (): RequestStack => $requestStack,
@@ -238,7 +237,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
             new WorkflowRunRepository($registry),
             new RunReportBuilder($workflows, $stepRunLookup ?? new WorkflowStepRunRepository($registry), new ServiceLocator([])),
             new WorkflowRunReportRepository($registry),
-            new class ($logged) extends AbstractLogger {
+            new class($logged) extends AbstractLogger {
                 /** @param list<string> $logged */
                 public function __construct(private array &$logged)
                 {
@@ -254,7 +253,7 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
 
     private function storeRun(string $runId, bool $completed): void
     {
-        $origin = new DateTimeImmutable('2026-11-17 08:00:00');
+        $origin = new \DateTimeImmutable('2026-11-17 08:00:00');
         $run = new WorkflowRun($runId, 'sync', 'src', 'tgt', 'manual');
         $run->markRunning($origin);
         $step = new WorkflowStepRun($run, 'read', 'read', 1);

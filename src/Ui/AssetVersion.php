@@ -13,7 +13,7 @@ final class AssetVersion
     private ?string $version = null;
 
     public function __construct(
-        private readonly string $packageDirectory = __DIR__ . '/../..',
+        private readonly string $packageDirectory = __DIR__.'/../..',
     ) {
     }
 
@@ -26,10 +26,10 @@ final class AssetVersion
     {
         $files = array_filter(
             [
-                ...(glob($this->packageDirectory . '/src/Resources/public/scripts/*.js') ?: []),
-                ...(glob($this->packageDirectory . '/src/Resources/public/styles/*.css') ?: []),
-                $this->packageDirectory . '/logo.png',
-                $this->packageDirectory . '/favicon.png',
+                ...(glob($this->packageDirectory.'/src/Resources/public/scripts/*.js') ?: []),
+                ...(glob($this->packageDirectory.'/src/Resources/public/styles/*.css') ?: []),
+                $this->packageDirectory.'/logo.png',
+                $this->packageDirectory.'/favicon.png',
             ],
             is_file(...),
         );

@@ -4,22 +4,20 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class SystemHealthView
 {
     /**
-     * @param list<SystemHealthFactView> $facts
-     * @param list<SystemHealthMetricView> $metrics
-     * @param list<SystemHealthCheckView> $checks
+     * @param list<SystemHealthFactView>    $facts
+     * @param list<SystemHealthMetricView>  $metrics
+     * @param list<SystemHealthCheckView>   $checks
      * @param list<SystemHealthFindingView> $findings
-     * @param list<array<string, mixed>> $workers
-     * @param list<array<string, mixed>> $activeLocks
+     * @param list<array<string, mixed>>    $workers
+     * @param list<array<string, mixed>>    $activeLocks
      */
     public function __construct(
         private bool $ok,
         private string $overallState,
-        private DateTimeImmutable $refreshedAt,
+        private \DateTimeImmutable $refreshedAt,
         private array $summary,
         private array $facts,
         private array $metrics,
@@ -40,7 +38,7 @@ final readonly class SystemHealthView
         return $this->overallState;
     }
 
-    public function refreshedAt(): DateTimeImmutable
+    public function refreshedAt(): \DateTimeImmutable
     {
         return $this->refreshedAt;
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\UserRepository;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -39,7 +38,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private bool $enabled = true;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $createdAt;
+    private \DateTimeImmutable $createdAt;
 
     /**
      * @param list<string> $roles
@@ -54,7 +53,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->password = $password;
         $this->roles = $this->normalizeRoles($roles);
         $this->displayName = $displayName;
-        $this->createdAt = new DateTimeImmutable();
+        $this->createdAt = new \DateTimeImmutable();
     }
 
     public function id(): ?int
@@ -77,7 +76,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->enabled;
     }
 
-    public function createdAt(): DateTimeImmutable
+    public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
     }
@@ -140,7 +139,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private function normalizeRoles(array $roles): array
     {
         $roles[] = 'ROLE_USER';
-        $roles = array_values(array_unique(array_filter($roles, static fn (string $role): bool => $role !== '')));
+        $roles = array_values(array_unique(array_filter($roles, static fn (string $role): bool => '' !== $role)));
         sort($roles);
 
         return $roles;

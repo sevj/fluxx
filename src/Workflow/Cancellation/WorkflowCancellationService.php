@@ -11,7 +11,6 @@ use Fluxx\Entity\WorkflowLoopRun;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Repository\WorkflowStepRunRepository;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManager;
-use RuntimeException;
 
 final readonly class WorkflowCancellationService
 {
@@ -31,8 +30,8 @@ final readonly class WorkflowCancellationService
     ): bool {
         $workflowRun = $this->workflowRunRepository->findOneByRunId($runId);
 
-        if ($workflowRun === null) {
-            throw new RuntimeException(sprintf('Workflow run "%s" was not found.', $runId));
+        if (null === $workflowRun) {
+            throw new \RuntimeException(\sprintf('Workflow run "%s" was not found.', $runId));
         }
 
         // Same lock as the runtime's finalization, taken first: a cancel landing while a worker finalizes
@@ -52,14 +51,14 @@ final readonly class WorkflowCancellationService
                 'trigger' => $trigger,
                 'reason' => $reason,
                 'operator_user' => $operatorUser,
-                'cancelled_at' => (new \DateTimeImmutable())->format(DATE_ATOM),
+                'cancelled_at' => (new \DateTimeImmutable())->format(\DATE_ATOM),
             ];
             $workflowRun->replaceMetadata($metadata);
             $workflowRun->markCancelled();
 
             // Every step run, not only the latest of each step: inner steps of a loop have one per iteration.
             foreach ($stepRuns as $stepRun) {
-                if (in_array($stepRun->status(), [
+                if (\in_array($stepRun->status(), [
                     WorkflowStepRunStatus::Pending,
                     WorkflowStepRunStatus::Relaunched,
                     WorkflowStepRunStatus::Retrying,

@@ -6,7 +6,6 @@ namespace Fluxx\Workflow\Relaunch;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
-use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\WorkflowLoopRun;
 use Fluxx\Entity\WorkflowPayload;
@@ -22,9 +21,7 @@ use Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface;
 use Fluxx\Workflow\Runtime\AncestorPayloadSelector;
 use Fluxx\Workflow\SynchronizationRegistry;
 use Fluxx\Workflow\WorkflowDefinition;
-use RuntimeException;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Throwable;
 
 final readonly class WorkflowRelaunchService
 {
@@ -53,8 +50,8 @@ final readonly class WorkflowRelaunchService
     ): string {
         $originalRun = $this->workflowRunRepository->findOneByRunId($originalRunId);
 
-        if ($originalRun === null) {
-            throw new RuntimeException(sprintf('Workflow run "%s" was not found.', $originalRunId));
+        if (null === $originalRun) {
+            throw new \RuntimeException(\sprintf('Workflow run "%s" was not found.', $originalRunId));
         }
 
         if (RunPayloadsPrunedException::isPruned($originalRun->status())) {
@@ -69,7 +66,7 @@ final readonly class WorkflowRelaunchService
         $definition = $workflow->definition();
         $allOriginalStepRuns = $this->workflowStepRunRepository->findByWorkflowRunOrdered($originalRun);
         $originalStepRuns = self::indexLatestStepRuns($allOriginalStepRuns);
-        $plan = $mode === WorkflowRelaunchMode::Resume
+        $plan = WorkflowRelaunchMode::Resume === $mode
             ? $this->workflowRelaunchPlanner->planResume(
                 $definition,
                 self::completedStepCodes($originalStepRuns),
@@ -120,7 +117,7 @@ final readonly class WorkflowRelaunchService
             foreach ($plan->entryStepCodes() as $entryStepCode) {
                 StepMessageDispatcher::dispatch($this->messageBus, $runId, $entryStepCode);
             }
-        } catch (Throwable $throwable) {
+        } catch (\Throwable $throwable) {
             $workflowRun->markFailed($throwable->getMessage());
             $this->workflowExecutionLockManager->releaseForRun($workflowRun, 'dispatch_failed');
             $this->entityManager->flush();
@@ -133,6 +130,7 @@ final readonly class WorkflowRelaunchService
 
     /**
      * @param list<WorkflowStepRun> $stepRuns
+     *
      * @return array<string, WorkflowStepRun>
      */
     private static function indexLatestStepRuns(array $stepRuns): array
@@ -150,7 +148,8 @@ final readonly class WorkflowRelaunchService
      * For each loop that did not complete: its first incomplete iteration, where a resume picks it up again.
      *
      * @param array<string, WorkflowStepRun> $originalStepRuns
-     * @param list<WorkflowStepRun> $allOriginalStepRuns
+     * @param list<WorkflowStepRun>          $allOriginalStepRuns
+     *
      * @return array<string, int>
      */
     private function loopResumeIterations(WorkflowDefinition $definition, WorkflowRun $originalRun, array $originalStepRuns, array $allOriginalStepRuns): array
@@ -160,7 +159,7 @@ final readonly class WorkflowRelaunchService
         foreach ($definition->steps() as $step) {
             $loopRun = $step->isLoop() ? $this->findLoopRun($originalRun, $step->code()) : null;
 
-            if ($loopRun === null || ($originalStepRuns[$step->code()] ?? null)?->status()->isCompleted() === true) {
+            if (null === $loopRun || ($originalStepRuns[$step->code()] ?? null)?->status()->isCompleted() === true) {
                 continue;
             }
 
@@ -176,7 +175,7 @@ final readonly class WorkflowRelaunchService
             }
 
             // Every opened iteration completed: the next one starts from the cursor the last driver returned.
-            $iterations[$step->code()] = $loopRun->nextCursor() !== null ? $loopRun->openedCount() + 1 : 1;
+            $iterations[$step->code()] = null !== $loopRun->nextCursor() ? $loopRun->openedCount() + 1 : 1;
         }
 
         return $iterations;
@@ -197,32 +196,21 @@ final readonly class WorkflowRelaunchService
     ): void {
         foreach ($plan->loopRestarts() as $loopCode => $fromIteration) {
             $loop = $definition->step($loopCode);
-            $configuration = $loop->loopConfiguration() ?? throw new RuntimeException(sprintf('Step "%s" is not a loop.', $loopCode));
+            $configuration = $loop->loopConfiguration() ?? throw new \RuntimeException(\sprintf('Step "%s" is not a loop.', $loopCode));
             $originalLoopRun = $this->findLoopRun($originalRun, $loopCode)
-                ?? throw new RuntimeException(sprintf('Loop "%s" never started in run "%s": relaunch it from its first iteration.', $loopCode, $originalRun->runId()));
+                ?? throw new \RuntimeException(\sprintf('Loop "%s" never started in run "%s": relaunch it from its first iteration.', $loopCode, $originalRun->runId()));
             $terminals = self::innerStepRunsByIteration($allOriginalStepRuns, $definition->loopTerminal($loopCode)->code());
             $drivers = self::innerStepRunsByIteration($allOriginalStepRuns, $definition->loopDriver($loopCode)->code());
 
             $cursor = match (true) {
                 isset($drivers[$fromIteration]) => $drivers[$fromIteration]->loopCursor(),
-                $fromIteration === $originalLoopRun->openedCount() + 1 && $originalLoopRun->nextCursor() !== null => $originalLoopRun->nextCursor(),
-                default => throw new RuntimeException(sprintf(
-                    'Iteration %d of loop "%s" was never opened in run "%s".',
-                    $fromIteration,
-                    $loopCode,
-                    $originalRun->runId(),
-                )),
+                $fromIteration === $originalLoopRun->openedCount() + 1 && null !== $originalLoopRun->nextCursor() => $originalLoopRun->nextCursor(),
+                default => throw new \RuntimeException(\sprintf('Iteration %d of loop "%s" was never opened in run "%s".', $fromIteration, $loopCode, $originalRun->runId())),
             };
 
             for ($iteration = 1; $iteration < $fromIteration; ++$iteration) {
                 if (($terminals[$iteration] ?? null)?->status()->isCompleted() !== true) {
-                    throw new RuntimeException(sprintf(
-                        'Iteration %d of loop "%s" did not complete in run "%s": resume the loop from iteration %d at the latest.',
-                        $iteration,
-                        $loopCode,
-                        $originalRun->runId(),
-                        $iteration,
-                    ));
+                    throw new \RuntimeException(\sprintf('Iteration %d of loop "%s" did not complete in run "%s": resume the loop from iteration %d at the latest.', $iteration, $loopCode, $originalRun->runId(), $iteration));
                 }
             }
 
@@ -231,7 +219,7 @@ final readonly class WorkflowRelaunchService
             foreach ($allOriginalStepRuns as $originalStepRun) {
                 $iteration = $originalStepRun->iteration();
 
-                if ($iteration === null || $iteration >= $fromIteration || !isset($innerCodes[$originalStepRun->stepName()])) {
+                if (null === $iteration || $iteration >= $fromIteration || !isset($innerCodes[$originalStepRun->stepName()])) {
                     continue;
                 }
 
@@ -254,6 +242,7 @@ final readonly class WorkflowRelaunchService
      * Latest step run of one inner step, by iteration.
      *
      * @param list<WorkflowStepRun> $stepRuns
+     *
      * @return array<int, WorkflowStepRun>
      */
     private static function innerStepRunsByIteration(array $stepRuns, string $stepCode): array
@@ -261,7 +250,7 @@ final readonly class WorkflowRelaunchService
         $byIteration = [];
 
         foreach ($stepRuns as $stepRun) {
-            if ($stepRun->stepName() === $stepCode && $stepRun->iteration() !== null) {
+            if ($stepRun->stepName() === $stepCode && null !== $stepRun->iteration()) {
                 $byIteration[$stepRun->iteration()] = $stepRun;
             }
         }
@@ -287,6 +276,7 @@ final readonly class WorkflowRelaunchService
 
     /**
      * @param array<string, WorkflowStepRun> $stepRuns
+     *
      * @return list<string>
      */
     private static function completedStepCodes(array $stepRuns): array
@@ -299,6 +289,7 @@ final readonly class WorkflowRelaunchService
 
     /**
      * @param array<string, WorkflowStepRun> $originalStepRuns
+     *
      * @return array<string, WorkflowStepRun>
      */
     private function clonePreservedStepRuns(
@@ -313,13 +304,8 @@ final readonly class WorkflowRelaunchService
         foreach ($plan->preservedStepCodes() as $stepCode) {
             $originalStepRun = $originalStepRuns[$stepCode] ?? null;
 
-            if ($originalStepRun === null) {
-                throw new RuntimeException(sprintf(
-                    'Unable to relaunch workflow "%s": preserved step "%s" was not found on run "%s".',
-                    $workflowRun->workflowName(),
-                    $stepCode,
-                    $originalRun->runId(),
-                ));
+            if (null === $originalStepRun) {
+                throw new \RuntimeException(\sprintf('Unable to relaunch workflow "%s": preserved step "%s" was not found on run "%s".', $workflowRun->workflowName(), $stepCode, $originalRun->runId()));
             }
 
             $clonedStepRun = $this->cloneCompletedStepRun($workflowRun, $definition, $originalRun, $originalStepRun);
@@ -349,7 +335,7 @@ final readonly class WorkflowRelaunchService
             loopCursor: $originalStepRun->loopCursor(),
         );
         $clonedStepRun->markRunning($originalStepRun->startedAt());
-        $hasWarnings = $originalStepRun->status() === WorkflowStepRunStatus::CompletedWithWarnings;
+        $hasWarnings = WorkflowStepRunStatus::CompletedWithWarnings === $originalStepRun->status();
         $markCompleted = $hasWarnings
             ? $clonedStepRun->markCompletedWithWarnings(...)
             : $clonedStepRun->markCompleted(...);
@@ -378,7 +364,7 @@ final readonly class WorkflowRelaunchService
     private function warningCountOf(WorkflowStepRun $stepRun): int
     {
         try {
-            $deviations = count(CheckReport::fromStored($stepRun->report())?->deviations() ?? []);
+            $deviations = \count(CheckReport::fromStored($stepRun->report())?->deviations() ?? []);
         } catch (\InvalidArgumentException) {
             $deviations = 0;
         }
@@ -427,7 +413,7 @@ final readonly class WorkflowRelaunchService
         array $originalStepRuns,
         array $clonedStepRuns,
     ): void {
-        if ($plan->mode() === WorkflowRelaunchMode::Full) {
+        if (WorkflowRelaunchMode::Full === $plan->mode()) {
             return;
         }
 
@@ -436,12 +422,8 @@ final readonly class WorkflowRelaunchService
                 $originalStepRun = $originalStepRuns[$sourceStepCode] ?? null;
                 $sourceStepRun = $clonedStepRuns[$sourceStepCode] ?? null;
 
-                if ($originalStepRun === null || $sourceStepRun === null) {
-                    throw new RuntimeException(sprintf(
-                        'Unable to relaunch workflow "%s": payload source step "%s" is missing from relaunch context.',
-                        $workflowRun->workflowName(),
-                        $sourceStepCode,
-                    ));
+                if (null === $originalStepRun || null === $sourceStepRun) {
+                    throw new \RuntimeException(\sprintf('Unable to relaunch workflow "%s": payload source step "%s" is missing from relaunch context.', $workflowRun->workflowName(), $sourceStepCode));
                 }
 
                 foreach ($this->workflowPayloadRepository->findBySourceStepRunOrdered($this->producerOf($originalStepRun)) as $payload) {
@@ -466,8 +448,8 @@ final readonly class WorkflowRelaunchService
     {
         for ($depth = 0; $depth < 100; ++$depth) {
             $relaunch = $stepRun->metadata()['relaunch'] ?? null;
-            $originalId = is_array($relaunch) && ($relaunch['status'] ?? null) === 'preserved' ? ($relaunch['original_step_run_id'] ?? null) : null;
-            $original = is_int($originalId) ? $this->entityManager->find(WorkflowStepRun::class, $originalId) : null;
+            $originalId = \is_array($relaunch) && ($relaunch['status'] ?? null) === 'preserved' ? ($relaunch['original_step_run_id'] ?? null) : null;
+            $original = \is_int($originalId) ? $this->entityManager->find(WorkflowStepRun::class, $originalId) : null;
 
             if (!$original instanceof WorkflowStepRun) {
                 return $stepRun;
@@ -498,7 +480,7 @@ final readonly class WorkflowRelaunchService
         array $originalStepRuns,
         array $clonedStepRuns,
     ): void {
-        if ($plan->mode() === WorkflowRelaunchMode::Full) {
+        if (WorkflowRelaunchMode::Full === $plan->mode()) {
             return;
         }
 
@@ -523,9 +505,9 @@ final readonly class WorkflowRelaunchService
                 $sourceStepRun = $clonedStepRuns[$readCode] ?? null;
 
                 if (
-                    $originalStepRun === null
-                    || $sourceStepRun === null
-                    || !in_array($readCode, $plan->preservedStepCodes(), true)
+                    null === $originalStepRun
+                    || null === $sourceStepRun
+                    || !\in_array($readCode, $plan->preservedStepCodes(), true)
                 ) {
                     continue;
                 }
@@ -540,11 +522,11 @@ final readonly class WorkflowRelaunchService
                     $target = $payload->targetStepName();
 
                     // Entry payloads are already cloned, and several steps may read the same output.
-                    if (in_array($target, $plan->entryStepCodes(), true) || isset($cloned[$readCode . '|' . $target . '|' . $payload->sequence()])) {
+                    if (\in_array($target, $plan->entryStepCodes(), true) || isset($cloned[$readCode.'|'.$target.'|'.$payload->sequence()])) {
                         continue;
                     }
 
-                    $cloned[$readCode . '|' . $target . '|' . $payload->sequence()] = true;
+                    $cloned[$readCode.'|'.$target.'|'.$payload->sequence()] = true;
 
                     $this->clonePayload($workflowRun, $sourceStepRun, $originalRun, $payload, [
                         'status' => 'reused_ancestor_output',
@@ -567,7 +549,7 @@ final readonly class WorkflowRelaunchService
         $snapshot = $this->workflowPayloadStore->load($payload);
         $metadata = $snapshot['metadata'] ?? $payload->metadata();
 
-        if (!is_array($metadata)) {
+        if (!\is_array($metadata)) {
             $metadata = $payload->metadata();
         }
 
@@ -583,7 +565,7 @@ final readonly class WorkflowRelaunchService
             sourceStepRun: $sourceStepRun,
             targetStepType: $payload->targetStepType(),
             targetStepName: $payload->targetStepName(),
-            records: is_array($records) ? $records : [],
+            records: \is_array($records) ? $records : [],
             recordCount: $payload->recordCount(),
             sequence: $payload->sequence(),
             metadata: $metadata,
@@ -612,7 +594,7 @@ final readonly class WorkflowRelaunchService
             'mode' => $plan->mode()->value,
             'target_step_codes' => $plan->targetStepCodes(),
             'strategy' => [
-                'payloads' => $plan->mode() === WorkflowRelaunchMode::Full ? 'fresh' : 'reuse_existing_inputs',
+                'payloads' => WorkflowRelaunchMode::Full === $plan->mode() ? 'fresh' : 'reuse_existing_inputs',
                 'downstream_payloads' => 'regenerate',
                 'downstream_step_runs' => 'reset',
                 'history' => 'preserved',

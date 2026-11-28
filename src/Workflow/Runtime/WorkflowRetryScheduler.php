@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Runtime;
 
-use DateTimeImmutable;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Runtime\FluxxTransports;
@@ -45,7 +44,7 @@ final readonly class WorkflowRetryScheduler
         ?int $durationMs,
         ?int $memoryPeakBytes,
     ): void {
-        $deferredAt = new DateTimeImmutable();
+        $deferredAt = new \DateTimeImmutable();
         $nextRetryAt = max($deferral->deferredUntil(), $deferredAt->modify('+1 second'));
         $delayMilliseconds = max(1000, ($nextRetryAt->getTimestamp() - $deferredAt->getTimestamp()) * 1000);
 
@@ -61,8 +60,8 @@ final readonly class WorkflowRetryScheduler
         $metadata = $stepRun->metadata();
         $metadata['deferral'] = [
             'count' => (int) (($metadata['deferral']['count'] ?? 0) + 1),
-            'last_deferred_at' => $deferredAt->format(DATE_ATOM),
-            'next_retry_at' => $nextRetryAt->format(DATE_ATOM),
+            'last_deferred_at' => $deferredAt->format(\DATE_ATOM),
+            'next_retry_at' => $nextRetryAt->format(\DATE_ATOM),
         ];
         $stepRun->replaceMetadata($metadata);
 
@@ -90,7 +89,7 @@ final readonly class WorkflowRetryScheduler
         ?int $durationMs,
         ?int $memoryPeakBytes,
     ): bool {
-        if ($retryPolicy === null) {
+        if (null === $retryPolicy) {
             return false;
         }
 
@@ -107,10 +106,10 @@ final readonly class WorkflowRetryScheduler
 
         $attempt = $stepRun->retryCount() + 1;
         $delayMilliseconds = $retryPolicy->delayMillisecondsForAttempt($attempt);
-        $retryScheduledAt = new DateTimeImmutable();
-        $nextRetryAt = $retryScheduledAt->modify(sprintf('+%d seconds', (int) ceil($delayMilliseconds / 1000)));
+        $retryScheduledAt = new \DateTimeImmutable();
+        $nextRetryAt = $retryScheduledAt->modify(\sprintf('+%d seconds', (int) ceil($delayMilliseconds / 1000)));
 
-        if (!$nextRetryAt instanceof DateTimeImmutable) {
+        if (!$nextRetryAt instanceof \DateTimeImmutable) {
             return false;
         }
 
@@ -132,8 +131,8 @@ final readonly class WorkflowRetryScheduler
             'effective_max_retries' => $effectiveMaxRetries,
             'delay_seconds' => $retryPolicy->delaySeconds(),
             'backoff_strategy' => $retryPolicy->backoffStrategy()->value,
-            'last_retry_at' => $retryScheduledAt->format(DATE_ATOM),
-            'next_retry_at' => $nextRetryAt->format(DATE_ATOM),
+            'last_retry_at' => $retryScheduledAt->format(\DATE_ATOM),
+            'next_retry_at' => $nextRetryAt->format(\DATE_ATOM),
         ];
         $stepRun->replaceMetadata($metadata);
 

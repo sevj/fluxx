@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Retry;
 
-use InvalidArgumentException;
-
 final readonly class WorkflowRetryPolicy
 {
     public function __construct(
@@ -14,11 +12,11 @@ final readonly class WorkflowRetryPolicy
         private WorkflowRetryBackoffStrategy $backoffStrategy = WorkflowRetryBackoffStrategy::Fixed,
     ) {
         if ($this->maxRetries < 1) {
-            throw new InvalidArgumentException('Workflow retry policy max retries must be positive.');
+            throw new \InvalidArgumentException('Workflow retry policy max retries must be positive.');
         }
 
         if ($this->delaySeconds < 1) {
-            throw new InvalidArgumentException('Workflow retry policy delay must be positive.');
+            throw new \InvalidArgumentException('Workflow retry policy delay must be positive.');
         }
     }
 
@@ -40,7 +38,7 @@ final readonly class WorkflowRetryPolicy
     public function delayMillisecondsForAttempt(int $attempt): int
     {
         if ($attempt < 1) {
-            throw new InvalidArgumentException('Workflow retry attempt must be positive.');
+            throw new \InvalidArgumentException('Workflow retry attempt must be positive.');
         }
 
         $baseDelay = $this->delaySeconds * 1000;

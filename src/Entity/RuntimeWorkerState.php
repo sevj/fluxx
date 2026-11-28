@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Entity;
 
-use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\RuntimeWorkerStateRepository;
 
@@ -54,10 +53,10 @@ class RuntimeWorkerState
     private ?string $stepCode = null;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
-    private ?DateTimeImmutable $startedProcessingAt = null;
+    private ?\DateTimeImmutable $startedProcessingAt = null;
 
     #[ORM\Column(type: 'datetime_immutable')]
-    private DateTimeImmutable $lastHeartbeatAt;
+    private \DateTimeImmutable $lastHeartbeatAt;
 
     #[ORM\Column(nullable: true)]
     private ?int $memoryBytes = null;
@@ -75,7 +74,7 @@ class RuntimeWorkerState
         $this->pid = $pid;
         $this->receiverName = $receiverName;
         $this->status = 'idle';
-        $this->lastHeartbeatAt = new DateTimeImmutable();
+        $this->lastHeartbeatAt = new \DateTimeImmutable();
     }
 
     public function id(): ?int
@@ -138,12 +137,12 @@ class RuntimeWorkerState
         return $this->stepCode;
     }
 
-    public function startedProcessingAt(): ?DateTimeImmutable
+    public function startedProcessingAt(): ?\DateTimeImmutable
     {
         return $this->startedProcessingAt;
     }
 
-    public function lastHeartbeatAt(): DateTimeImmutable
+    public function lastHeartbeatAt(): \DateTimeImmutable
     {
         return $this->lastHeartbeatAt;
     }
@@ -165,13 +164,13 @@ class RuntimeWorkerState
         $this->receiverName = $receiverName;
     }
 
-    public function touch(?DateTimeImmutable $heartbeatAt = null, ?int $memoryBytes = null): void
+    public function touch(?\DateTimeImmutable $heartbeatAt = null, ?int $memoryBytes = null): void
     {
-        $this->lastHeartbeatAt = $heartbeatAt ?? new DateTimeImmutable();
+        $this->lastHeartbeatAt = $heartbeatAt ?? new \DateTimeImmutable();
         $this->memoryBytes = $memoryBytes;
     }
 
-    public function markIdle(?DateTimeImmutable $heartbeatAt = null, ?int $memoryBytes = null): void
+    public function markIdle(?\DateTimeImmutable $heartbeatAt = null, ?int $memoryBytes = null): void
     {
         $this->status = 'idle';
         $this->clearCurrentMessage();
@@ -184,7 +183,7 @@ class RuntimeWorkerState
         ?string $workflowCode,
         ?string $runId,
         ?string $stepCode,
-        ?DateTimeImmutable $startedAt = null,
+        ?\DateTimeImmutable $startedAt = null,
         ?int $memoryBytes = null,
     ): void {
         $this->status = 'processing';
@@ -193,11 +192,11 @@ class RuntimeWorkerState
         $this->workflowCode = $workflowCode;
         $this->runId = $runId;
         $this->stepCode = $stepCode;
-        $this->startedProcessingAt = $startedAt ?? new DateTimeImmutable();
+        $this->startedProcessingAt = $startedAt ?? new \DateTimeImmutable();
         $this->touch($this->startedProcessingAt, $memoryBytes);
     }
 
-    public function markStopped(?DateTimeImmutable $heartbeatAt = null, ?int $memoryBytes = null): void
+    public function markStopped(?\DateTimeImmutable $heartbeatAt = null, ?int $memoryBytes = null): void
     {
         $this->status = 'stopped';
         $this->clearCurrentMessage();

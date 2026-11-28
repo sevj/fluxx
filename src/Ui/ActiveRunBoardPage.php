@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-use DateTimeImmutable;
-
 final readonly class ActiveRunBoardPage
 {
     public function __construct(
-        private DateTimeImmutable $refreshedAt,
+        private \DateTimeImmutable $refreshedAt,
         private array $rows,
         private array $activities,
         private int $activeRunCount,
@@ -18,7 +16,7 @@ final readonly class ActiveRunBoardPage
     ) {
     }
 
-    public function refreshedAt(): DateTimeImmutable
+    public function refreshedAt(): \DateTimeImmutable
     {
         return $this->refreshedAt;
     }

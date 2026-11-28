@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Fluxx\Reporting;
 
-use DateTimeImmutable;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\WorkflowRun;
-use Fluxx\Reporting\WorkflowStepRunStatistics;
 use Fluxx\Repository\WorkflowRunRepository;
-use function in_array;
 
 final readonly class DailyWorkflowRecapBuilder
 {
@@ -19,7 +16,7 @@ final readonly class DailyWorkflowRecapBuilder
     ) {
     }
 
-    public function build(DateTimeImmutable $from, DateTimeImmutable $to): DailyWorkflowRecap
+    public function build(\DateTimeImmutable $from, \DateTimeImmutable $to): DailyWorkflowRecap
     {
         $runs = $this->workflowRunRepository->findCreatedBetween($from, $to);
         $stepSummary = $this->workflowStepRunStatistics->summarizeByWorkflowRuns($runs);
@@ -28,7 +25,7 @@ final readonly class DailyWorkflowRecapBuilder
         $erroredRuns = [];
         $erroredRunEntities = array_values(array_filter(
             $runs,
-            static fn (WorkflowRun $run): bool => in_array(
+            static fn (WorkflowRun $run): bool => \in_array(
                 $run->status(),
                 [WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed],
                 true,
@@ -37,7 +34,7 @@ final readonly class DailyWorkflowRecapBuilder
         $erroredStepsByRunId = $this->workflowStepRunStatistics->findErroredStepRowsByWorkflowRunsGrouped($erroredRunEntities);
         $warningRunEntities = array_values(array_filter(
             $runs,
-            static fn (WorkflowRun $run): bool => $run->status() === WorkflowRunStatus::CompletedWithWarnings || $run->warningCount() > 0,
+            static fn (WorkflowRun $run): bool => WorkflowRunStatus::CompletedWithWarnings === $run->status() || $run->warningCount() > 0,
         ));
         $warningStepsByRunId = $this->workflowStepRunStatistics->findWarningStepRowsByWorkflowRunsGrouped($warningRunEntities);
         $warningRuns = array_map(
@@ -53,7 +50,7 @@ final readonly class DailyWorkflowRecapBuilder
             ++$workflowCounts[$workflow]['total'];
             $workflowCounts[$workflow]['statuses'][$status] = ($workflowCounts[$workflow]['statuses'][$status] ?? 0) + 1;
 
-            if (in_array($run->status(), [WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed], true)) {
+            if (\in_array($run->status(), [WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed], true)) {
                 ++$workflowCounts[$workflow]['errors'];
                 $erroredRuns[] = $this->erroredRun($run, $erroredStepsByRunId[$run->runId()] ?? []);
             }
@@ -75,8 +72,9 @@ final readonly class DailyWorkflowRecapBuilder
     }
 
     /**
-     * @param list<array{code: string, type: string, status: string, processed: int, success: int, errors: int, durationMs: ?int, memoryPeakBytes: ?int, retries: int, startedAt: ?DateTimeImmutable, finishedAt: ?DateTimeImmutable, error: ?string, errorDetails: list<string>, checkDeviations: list<array{name: string, severity: string, expected: ?string, actual: ?string}>, checkReportUnreadable: bool}> $stepRuns
-     * @return array{runId: string, workflow: string, status: string, createdAt: DateTimeImmutable, error: ?string, steps: list<array{code: string, type: string, status: string, processed: int, success: int, errors: int, durationMs: ?int, memoryPeakBytes: ?int, retries: int, startedAt: ?DateTimeImmutable, finishedAt: ?DateTimeImmutable, error: ?string, errorDetails: list<string>, checkDeviations: list<array{name: string, severity: string, expected: ?string, actual: ?string}>, checkReportUnreadable: bool}>}
+     * @param list<array{code: string, type: string, status: string, processed: int, success: int, errors: int, durationMs: ?int, memoryPeakBytes: ?int, retries: int, startedAt: ?\DateTimeImmutable, finishedAt: ?\DateTimeImmutable, error: ?string, errorDetails: list<string>, checkDeviations: list<array{name: string, severity: string, expected: ?string, actual: ?string}>, checkReportUnreadable: bool}> $stepRuns
+     *
+     * @return array{runId: string, workflow: string, status: string, createdAt: \DateTimeImmutable, error: ?string, steps: list<array{code: string, type: string, status: string, processed: int, success: int, errors: int, durationMs: ?int, memoryPeakBytes: ?int, retries: int, startedAt: ?\DateTimeImmutable, finishedAt: ?\DateTimeImmutable, error: ?string, errorDetails: list<string>, checkDeviations: list<array{name: string, severity: string, expected: ?string, actual: ?string}>, checkReportUnreadable: bool}>}
      */
     private function erroredRun(WorkflowRun $run, array $stepRuns): array
     {
@@ -91,8 +89,9 @@ final readonly class DailyWorkflowRecapBuilder
     }
 
     /**
-     * @param list<array{code: string, type: string, status: string, processed: int, success: int, errors: int, durationMs: ?int, memoryPeakBytes: ?int, retries: int, startedAt: ?DateTimeImmutable, finishedAt: ?DateTimeImmutable, error: ?string, errorDetails: list<string>, checkDeviations: list<array{name: string, severity: string, expected: ?string, actual: ?string}>, checkReportUnreadable: bool}> $stepRuns
-     * @return array{runId: string, workflow: string, status: string, createdAt: DateTimeImmutable, warningCount: int, steps: list<array{code: string, type: string, status: string, processed: int, success: int, errors: int, durationMs: ?int, memoryPeakBytes: ?int, retries: int, startedAt: ?DateTimeImmutable, finishedAt: ?DateTimeImmutable, error: ?string, errorDetails: list<string>, checkDeviations: list<array{name: string, severity: string, expected: ?string, actual: ?string}>, checkReportUnreadable: bool}>}
+     * @param list<array{code: string, type: string, status: string, processed: int, success: int, errors: int, durationMs: ?int, memoryPeakBytes: ?int, retries: int, startedAt: ?\DateTimeImmutable, finishedAt: ?\DateTimeImmutable, error: ?string, errorDetails: list<string>, checkDeviations: list<array{name: string, severity: string, expected: ?string, actual: ?string}>, checkReportUnreadable: bool}> $stepRuns
+     *
+     * @return array{runId: string, workflow: string, status: string, createdAt: \DateTimeImmutable, warningCount: int, steps: list<array{code: string, type: string, status: string, processed: int, success: int, errors: int, durationMs: ?int, memoryPeakBytes: ?int, retries: int, startedAt: ?\DateTimeImmutable, finishedAt: ?\DateTimeImmutable, error: ?string, errorDetails: list<string>, checkDeviations: list<array{name: string, severity: string, expected: ?string, actual: ?string}>, checkReportUnreadable: bool}>}
      */
     private function warningRun(WorkflowRun $run, array $stepRuns): array
     {

@@ -46,7 +46,7 @@ final readonly class WorkflowCatalogPage
             $byCategory[$key][] = $overview;
         }
 
-        $namedKeys = array_filter(array_keys($byCategory), static fn (string $key): bool => $key !== '');
+        $namedKeys = array_filter(array_keys($byCategory), static fn (string $key): bool => '' !== $key);
         usort($namedKeys, static fn (string $left, string $right): int => mb_strtolower($left) <=> mb_strtolower($right));
 
         $groups = [];
@@ -104,7 +104,7 @@ final readonly class WorkflowCatalogPage
 
     public function firstItemNumber(): int
     {
-        if ($this->totalItems === 0) {
+        if (0 === $this->totalItems) {
             return 0;
         }
 
@@ -113,7 +113,7 @@ final readonly class WorkflowCatalogPage
 
     public function lastItemNumber(): int
     {
-        if ($this->totalItems === 0) {
+        if (0 === $this->totalItems) {
             return 0;
         }
 

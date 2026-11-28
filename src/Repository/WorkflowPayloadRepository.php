@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Fluxx\Repository;
 
-use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\WorkflowPayload;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
-use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<WorkflowPayload>
@@ -31,8 +29,8 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
         return $this->createQueryBuilder('workflow_payload')
             ->andWhere('workflow_payload.sourceStepRun = :stepRun')
             ->setParameter('stepRun', $stepRun)
-            ->orderBy('workflow_payload.sequence', SortDirection::Ascending)
-            ->addOrderBy('workflow_payload.id', SortDirection::Ascending)
+            ->orderBy('workflow_payload.sequence', \SortDirection::Ascending)
+            ->addOrderBy('workflow_payload.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -47,7 +45,7 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
             ->andWhere('workflow_payload.targetStepType = :targetStepType')
             ->setParameter('workflowRun', $workflowRun)
             ->setParameter('targetStepType', $targetStepType)
-            ->orderBy('workflow_payload.id', SortDirection::Descending)
+            ->orderBy('workflow_payload.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -67,8 +65,8 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
             ->andWhere('workflow_payload.targetStepType = :targetStepType')
             ->setParameter('workflowRun', $workflowRun)
             ->setParameter('targetStepType', $targetStepType)
-            ->orderBy('workflow_payload.sequence', SortDirection::Ascending)
-            ->addOrderBy('workflow_payload.id', SortDirection::Ascending)
+            ->orderBy('workflow_payload.sequence', \SortDirection::Ascending)
+            ->addOrderBy('workflow_payload.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -88,7 +86,7 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
             ->setParameter('targetStepName', $targetStepName);
 
         // Inside a loop, a payload belongs to the iteration of the step run that produced it.
-        if ($iteration !== null) {
+        if (null !== $iteration) {
             $queryBuilder
                 ->innerJoin('workflow_payload.sourceStepRun', 'source_step_run')
                 ->andWhere('source_step_run.iteration = :iteration')
@@ -96,13 +94,13 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
         }
 
         return $queryBuilder
-            ->orderBy('workflow_payload.sequence', SortDirection::Ascending)
-            ->addOrderBy('workflow_payload.id', SortDirection::Ascending)
+            ->orderBy('workflow_payload.sequence', \SortDirection::Ascending)
+            ->addOrderBy('workflow_payload.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
 
-    public function countBeforeDate(DateTimeImmutable $before, ?string $workflowCode = null): int
+    public function countBeforeDate(\DateTimeImmutable $before, ?string $workflowCode = null): int
     {
         $qb = $this->getEntityManager()->getConnection()->createQueryBuilder()
             ->select('COUNT(p.id)')
@@ -110,7 +108,7 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
             ->where('p.created_at < :before')
             ->setParameter('before', $before, Types::DATETIME_IMMUTABLE);
 
-        if ($workflowCode !== null) {
+        if (null !== $workflowCode) {
             $qb->innerJoin('p', 'fluxx_workflow_run', 'r', 'r.id = p.workflow_run_id')
                 ->andWhere('r.workflow_name = :workflowCode')
                 ->setParameter('workflowCode', $workflowCode);
@@ -119,11 +117,11 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
         return (int) $qb->fetchOne();
     }
 
-    public function deleteBeforeDate(DateTimeImmutable $before, ?string $workflowCode = null): int
+    public function deleteBeforeDate(\DateTimeImmutable $before, ?string $workflowCode = null): int
     {
         $connection = $this->getEntityManager()->getConnection();
 
-        if ($workflowCode === null) {
+        if (null === $workflowCode) {
             $deleted = (int) $connection->createQueryBuilder()
                 ->delete('fluxx_workflow_payload')
                 ->where('created_at < :before')
@@ -136,7 +134,7 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
                 ->where('r.workflow_name = :workflowCode')
                 ->setParameter('workflowCode', $workflowCode);
 
-            $sql = 'DELETE FROM fluxx_workflow_payload WHERE created_at < :before AND workflow_run_id IN (' . $subQb->getSQL() . ')';
+            $sql = 'DELETE FROM fluxx_workflow_payload WHERE created_at < :before AND workflow_run_id IN ('.$subQb->getSQL().')';
 
             $deleted = (int) $connection->executeStatement(
                 $sql,
@@ -150,7 +148,7 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
         return $deleted;
     }
 
-    public function deletePayloadsOfPrunedRunsBeforeDate(DateTimeImmutable $before, ?string $workflowCode = null): int
+    public function deletePayloadsOfPrunedRunsBeforeDate(\DateTimeImmutable $before, ?string $workflowCode = null): int
     {
         $subQb = $this->getEntityManager()->getConnection()->createQueryBuilder()
             ->select('r.id')
@@ -160,7 +158,7 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
             ->setParameter('prunedStatus', \Fluxx\Entity\Enum\WorkflowRunStatus::PayloadsPruned->value)
             ->setParameter('before', $before, Types::DATETIME_IMMUTABLE);
 
-        if ($workflowCode !== null) {
+        if (null !== $workflowCode) {
             $subQb->andWhere('r.workflow_name = :workflowCode')
                 ->setParameter('workflowCode', $workflowCode);
         }
@@ -168,11 +166,11 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
         $params = ['prunedStatus' => \Fluxx\Entity\Enum\WorkflowRunStatus::PayloadsPruned->value, 'before' => $before];
         $types = ['before' => Types::DATETIME_IMMUTABLE];
 
-        if ($workflowCode !== null) {
+        if (null !== $workflowCode) {
             $params['workflowCode'] = $workflowCode;
         }
 
-        $sql = 'DELETE FROM fluxx_workflow_payload WHERE workflow_run_id IN (' . $subQb->getSQL() . ')';
+        $sql = 'DELETE FROM fluxx_workflow_payload WHERE workflow_run_id IN ('.$subQb->getSQL().')';
 
         $deleted = (int) $this->getEntityManager()->getConnection()->executeStatement($sql, $params, $types);
 
@@ -191,7 +189,7 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
         );
     }
 
-    public function countPayloadsOfPrunedRunsBeforeDate(DateTimeImmutable $before, ?string $workflowCode = null): int
+    public function countPayloadsOfPrunedRunsBeforeDate(\DateTimeImmutable $before, ?string $workflowCode = null): int
     {
         $qb = $this->getEntityManager()->getConnection()->createQueryBuilder()
             ->select('COUNT(p.id)')
@@ -202,7 +200,7 @@ final class WorkflowPayloadRepository extends ServiceEntityRepository implements
             ->setParameter('prunedStatus', \Fluxx\Entity\Enum\WorkflowRunStatus::PayloadsPruned->value)
             ->setParameter('before', $before, Types::DATETIME_IMMUTABLE);
 
-        if ($workflowCode !== null) {
+        if (null !== $workflowCode) {
             $qb->andWhere('r.workflow_name = :workflowCode')
                 ->setParameter('workflowCode', $workflowCode);
         }

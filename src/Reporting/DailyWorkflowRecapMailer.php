@@ -26,8 +26,8 @@ final readonly class DailyWorkflowRecapMailer
         );
 
         $prefix = trim($settings->subjectPrefix());
-        if ($prefix !== '') {
-            $subject = sprintf('%s %s', $prefix, $subject);
+        if ('' !== $prefix) {
+            $subject = \sprintf('%s %s', $prefix, $subject);
         }
 
         $email = (new TemplatedEmail())

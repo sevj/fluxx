@@ -20,7 +20,7 @@ final class MetadataReportFallback
         $excluded = self::excluded($metadata['excluded'] ?? null);
         $rejected = self::rejected($metadata['rejected_records'] ?? null);
 
-        if ($created === null && $updated === null && $excluded === null && $rejected === null) {
+        if (null === $created && null === $updated && null === $excluded && null === $rejected) {
             return null;
         }
 
@@ -35,7 +35,7 @@ final class MetadataReportFallback
 
     private static function count(mixed $value): ?int
     {
-        return is_int($value) && $value >= 0 ? $value : null;
+        return \is_int($value) && $value >= 0 ? $value : null;
     }
 
     /**
@@ -43,14 +43,14 @@ final class MetadataReportFallback
      */
     private static function excluded(mixed $value): ?array
     {
-        if (!is_array($value)) {
+        if (!\is_array($value)) {
             return null;
         }
 
         $excluded = [];
 
         foreach ($value as $reason => $count) {
-            if (is_string($reason) && self::count($count) !== null) {
+            if (\is_string($reason) && null !== self::count($count)) {
                 $excluded[$reason] = $count;
             }
         }
@@ -63,20 +63,20 @@ final class MetadataReportFallback
      */
     private static function rejected(mixed $value): ?array
     {
-        if (!is_array($value) || !array_is_list($value)) {
+        if (!\is_array($value) || !array_is_list($value)) {
             return null;
         }
 
         $rejected = [];
 
         foreach ($value as $record) {
-            if (!is_array($record) || !is_string($record['message'] ?? null)) {
+            if (!\is_array($record) || !\is_string($record['message'] ?? null)) {
                 continue;
             }
 
             $key = $record['key'] ?? $record['efficy_key'] ?? null;
 
-            if (is_string($key) || is_int($key)) {
+            if (\is_string($key) || \is_int($key)) {
                 $rejected[] = ['key' => (string) $key, 'message' => $record['message']];
             }
         }

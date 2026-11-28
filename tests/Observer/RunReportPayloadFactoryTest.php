@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Observer;
 
-use DateTimeImmutable;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Observer\RunReportPayloadFactory;
@@ -14,16 +13,16 @@ use PHPUnit\Framework\TestCase;
 final class RunReportPayloadFactoryTest extends TestCase
 {
     #[Test]
-    public function it_reports_a_completed_run_with_its_step_totals(): void
+    public function itReportsACompletedRunWithItsStepTotals(): void
     {
         $run = $this->workflowRun('run-1');
-        $run->markRunning(new DateTimeImmutable('2026-11-18T10:00:00.250+00:00'));
+        $run->markRunning(new \DateTimeImmutable('2026-11-18T10:00:00.250+00:00'));
         $read = new WorkflowStepRun($run, 'read', 'read_contacts', 1);
-        $read->scheduleRetry(new DateTimeImmutable(), new DateTimeImmutable());
+        $read->scheduleRetry(new \DateTimeImmutable(), new \DateTimeImmutable());
         $read->markCompleted(processedCount: 10, successCount: 10);
         $write = new WorkflowStepRun($run, 'write', 'write_contacts', 2);
         $write->markCompleted(processedCount: 10, successCount: 8, errorCount: 2);
-        $run->markCompleted(new DateTimeImmutable('2026-11-18T10:01:30.750+00:00'));
+        $run->markCompleted(new \DateTimeImmutable('2026-11-18T10:01:30.750+00:00'));
 
         $payload = (new RunReportPayloadFactory())->create($run, [$read, $write]);
 
@@ -35,7 +34,7 @@ final class RunReportPayloadFactoryTest extends TestCase
             'trigger' => 'webhook',
             'status' => 'completed',
             'batchId' => 'nightly',
-            'createdAt' => $run->createdAt()->format(DATE_ATOM),
+            'createdAt' => $run->createdAt()->format(\DATE_ATOM),
             'startedAt' => '2026-11-18T10:00:00+00:00',
             'finishedAt' => '2026-11-18T10:01:30+00:00',
             'processedCount' => 20,
@@ -51,7 +50,7 @@ final class RunReportPayloadFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_reduces_the_error_to_its_category_and_code(): void
+    public function itReducesTheErrorToItsCategoryAndCode(): void
     {
         $run = $this->workflowRun('run-1');
         $run->markRunning();
@@ -68,11 +67,11 @@ final class RunReportPayloadFactoryTest extends TestCase
         self::assertSame('failed', $payload['status']);
         self::assertSame('business', $payload['errorCategory']);
         self::assertSame('invalid_siret', $payload['errorCode']);
-        self::assertStringNotContainsString('123', json_encode($payload, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString('123', json_encode($payload, \JSON_THROW_ON_ERROR));
     }
 
     #[Test]
-    public function it_takes_the_error_of_the_failed_step_when_the_run_has_none(): void
+    public function itTakesTheErrorOfTheFailedStepWhenTheRunHasNone(): void
     {
         $run = $this->workflowRun('run-1');
         $run->markRunning();
@@ -87,12 +86,12 @@ final class RunReportPayloadFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_ignores_a_step_error_left_on_a_run_that_did_not_fail(): void
+    public function itIgnoresAStepErrorLeftOnARunThatDidNotFail(): void
     {
         $run = $this->workflowRun('run-1');
         $run->markRunning();
         $step = new WorkflowStepRun($run, 'write', 'write_contacts', 1);
-        $step->scheduleRetry(new DateTimeImmutable(), new DateTimeImmutable('+1 minute'), 'Timeout', errorPayload: ['category' => 'technical', 'code' => 'hubspot_timeout']);
+        $step->scheduleRetry(new \DateTimeImmutable(), new \DateTimeImmutable('+1 minute'), 'Timeout', errorPayload: ['category' => 'technical', 'code' => 'hubspot_timeout']);
         $run->markRetrying();
 
         $payload = (new RunReportPayloadFactory())->create($run, [$step]);
@@ -104,7 +103,7 @@ final class RunReportPayloadFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_drops_an_unknown_category_and_shortens_a_long_code(): void
+    public function itDropsAnUnknownCategoryAndShortensALongCode(): void
     {
         $run = $this->workflowRun('run-1');
         $run->markRunning();
@@ -117,7 +116,7 @@ final class RunReportPayloadFactoryTest extends TestCase
     }
 
     #[Test]
-    public function it_reports_the_run_a_relaunch_comes_from_and_its_warnings(): void
+    public function itReportsTheRunARelaunchComesFromAndItsWarnings(): void
     {
         $run = new WorkflowRun('run-2', 'contacts', 'Eogile', 'Hubspot', 'relaunch', metadata: [
             'relaunch' => ['original_run_id' => 'run-1', 'mode' => 'resume', 'operator_user' => 'ops@example.com'],
@@ -131,7 +130,7 @@ final class RunReportPayloadFactoryTest extends TestCase
         self::assertSame('completed_with_warnings', $payload['status']);
         self::assertSame(3, $payload['warningCount']);
         self::assertSame('run-1', $payload['relaunchOf']);
-        self::assertStringNotContainsString('ops@example.com', json_encode($payload, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString('ops@example.com', json_encode($payload, \JSON_THROW_ON_ERROR));
     }
 
     private function workflowRun(string $runId): WorkflowRun

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use DateTimeImmutable;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowRunReport;
 use Fluxx\Tests\Fixture\RunReportContent;
@@ -18,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 final class RunReportViewTest extends TestCase
 {
     #[Test]
-    public function view_formats_summary_objects_and_anomalies(): void
+    public function viewFormatsSummaryObjectsAndAnomalies(): void
     {
         $view = RunReportView::fromStored($this->report($this->content()), $this->timeline([]));
 
@@ -80,7 +79,7 @@ final class RunReportViewTest extends TestCase
     }
 
     #[Test]
-    public function tabs_leave_out_empty_parts_and_count_what_needs_a_look(): void
+    public function tabsLeaveOutEmptyPartsAndCountWhatNeedsALook(): void
     {
         $view = RunReportView::fromStored($this->report($this->content()), $this->timeline([]));
 
@@ -106,7 +105,7 @@ final class RunReportViewTest extends TestCase
     }
 
     #[Test]
-    public function checks_with_a_subject_form_a_grid_in_declaration_order(): void
+    public function checksWithASubjectFormAGridInDeclarationOrder(): void
     {
         $content = $this->content();
         $content['checks'] = [
@@ -130,7 +129,7 @@ final class RunReportViewTest extends TestCase
     }
 
     #[Test]
-    public function absent_data_is_shown_as_a_dash(): void
+    public function absentDataIsShownAsADash(): void
     {
         $content = $this->content();
         $content['objects'] = [];
@@ -151,7 +150,7 @@ final class RunReportViewTest extends TestCase
     }
 
     #[Test]
-    public function malformed_parts_of_a_readable_report_are_left_out(): void
+    public function malformedPartsOfAReadableReportAreLeftOut(): void
     {
         $view = RunReportView::fromStored($this->report([
             'format_version' => 1,
@@ -174,7 +173,7 @@ final class RunReportViewTest extends TestCase
     }
 
     #[Test]
-    public function short_steps_are_grouped(): void
+    public function shortStepsAreGrouped(): void
     {
         $content = $this->content();
         $content['steps'][] = ['code' => 'old', 'name' => 'Old', 'duration_ms' => 120000, 'relaunch' => 'preserved', 'throughput_per_second' => null];
@@ -202,7 +201,7 @@ final class RunReportViewTest extends TestCase
     }
 
     #[Test]
-    public function a_report_of_another_format_version_is_unreadable(): void
+    public function aReportOfAnotherFormatVersionIsUnreadable(): void
     {
         $this->expectException(UnreadableRunReportException::class);
 
@@ -213,7 +212,7 @@ final class RunReportViewTest extends TestCase
     }
 
     #[Test]
-    public function a_report_without_summary_is_unreadable(): void
+    public function aReportWithoutSummaryIsUnreadable(): void
     {
         $this->expectException(UnreadableRunReportException::class);
 
@@ -222,7 +221,7 @@ final class RunReportViewTest extends TestCase
 
     private function report(array $content): WorkflowRunReport
     {
-        return new WorkflowRunReport(new WorkflowRun('run-1', 'efficy_sync', 'src', 'tgt', 'manual'), 1, $content, new DateTimeImmutable('2026-11-17 09:00:00'));
+        return new WorkflowRunReport(new WorkflowRun('run-1', 'efficy_sync', 'src', 'tgt', 'manual'), 1, $content, new \DateTimeImmutable('2026-11-17 09:00:00'));
     }
 
     /**
@@ -230,7 +229,7 @@ final class RunReportViewTest extends TestCase
      */
     private function timeline(array $steps): RunTimelineView
     {
-        return new RunTimelineView(new DateTimeImmutable('2026-11-17 08:00:00'), new DateTimeImmutable('2026-11-17 08:01:41'), 101000, false, $steps !== [], $steps);
+        return new RunTimelineView(new \DateTimeImmutable('2026-11-17 08:00:00'), new \DateTimeImmutable('2026-11-17 08:01:41'), 101000, false, [] !== $steps, $steps);
     }
 
     private function timelineStep(string $code, ?int $durationMs, bool $pending = false): RunTimelineStepView
@@ -242,7 +241,7 @@ final class RunReportViewTest extends TestCase
             typeTone: 'neutral',
             typeToneStyle: null,
             position: 1,
-            startedAt: $pending ? null : new DateTimeImmutable('2026-11-17 08:00:00'),
+            startedAt: $pending ? null : new \DateTimeImmutable('2026-11-17 08:00:00'),
             finishedAt: null,
             durationMs: $durationMs,
             leftPercent: $pending ? null : 0.0,

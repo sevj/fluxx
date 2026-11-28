@@ -12,7 +12,7 @@ interface WorkflowPayloadStoreInterface
 {
     /**
      * @param list<array<string, mixed>> $records
-     * @param array<string, mixed> $metadata
+     * @param array<string, mixed>       $metadata
      */
     public function storeStepInput(
         WorkflowRun $workflowRun,
