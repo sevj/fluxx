@@ -9,7 +9,7 @@
         "doctrine/persistence": "^4.0",
         "php": "^8.4",
         "sevj/switchyard-kit": "dev-feature/shell",
-        "sevj/switchyard-ui": "^0.1.2",
+        "sevj/switchyard-ui": "^0.1.4",
         "ext-redis": "*",
         "symfony/console": "^7.4 || ^8.0",
         "symfony/config": "^7.4 || ^8.0",
