@@ -10,6 +10,10 @@ use Fluxx\Ui\SystemHealthFactView;
 use Fluxx\Ui\SystemHealthFindingView;
 use Fluxx\Ui\SystemHealthMetricView;
 use Fluxx\Ui\SystemHealthView;
+use Symfony\Component\Translation\IdentityTranslator;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Turns the system health page into the snapshot the observer stores and renders as is.
@@ -20,7 +24,20 @@ final readonly class HealthSnapshotPayloadFactory
 {
     public function __construct(
         private FluxxVersion $fluxxVersion,
+        private ?TranslatorInterface $translator = null,
     ) {
+    }
+
+    /**
+     * The observer receives English text, as before the texts were translated.
+     */
+    private function text(string|TranslatableInterface $text): string
+    {
+        if (\is_string($text)) {
+            return $text;
+        }
+
+        return null === $this->translator && $text instanceof TranslatableMessage ? $text->getMessage() : $text->trans($this->translator ?? new IdentityTranslator(), 'en');
     }
 
     /**
@@ -44,15 +61,15 @@ final readonly class HealthSnapshotPayloadFactory
                 'tone' => $metric->tone(),
                 'hint' => $metric->hint(),
             ], $health->metrics()),
-            'checks' => array_map(static fn (SystemHealthCheckView $check) => [
+            'checks' => array_map(fn (SystemHealthCheckView $check) => [
                 'labelKey' => $check->labelKey(),
                 'state' => $check->state(),
-                'detail' => $check->detail(),
+                'detail' => $this->text($check->detail()),
             ], $health->checks()),
-            'findings' => array_map(static fn (SystemHealthFindingView $finding) => [
+            'findings' => array_map(fn (SystemHealthFindingView $finding) => [
                 'state' => $finding->state(),
-                'title' => $finding->title(),
-                'message' => $finding->message(),
+                'title' => $this->text($finding->title()),
+                'message' => $this->text($finding->message()),
             ], $health->findings()),
         ];
     }

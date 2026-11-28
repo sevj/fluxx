@@ -12,6 +12,7 @@ use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Fluxx\Operations\RuntimeInspector;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\Translation\TranslatableMessage;
 
 final readonly class SystemHealth
 {
@@ -37,8 +38,8 @@ final readonly class SystemHealth
         if (($snapshot['ok'] ?? false) !== true) {
             $findings[] = new SystemHealthFindingView(
                 'critical',
-                'Runtime snapshot failed',
-                (string) ($snapshot['error'] ?? 'The runtime snapshot could not be produced.'),
+                new TranslatableMessage('system_health.finding.snapshot_failed.title', [], 'fluxx'),
+                isset($snapshot['error']) ? (string) $snapshot['error'] : new TranslatableMessage('system_health.detail.snapshot_failed', [], 'fluxx'),
             );
 
             return new SystemHealthView(
@@ -64,10 +65,10 @@ final readonly class SystemHealth
         if (0 === $consumerCount) {
             $findings[] = new SystemHealthFindingView(
                 ($backlogCount > 0 || $inFlightCount > 0) ? 'critical' : 'warning',
-                'No active worker detected',
+                new TranslatableMessage('system_health.finding.no_worker.title', [], 'fluxx'),
                 ($backlogCount > 0 || $inFlightCount > 0)
-                    ? 'The queue still has work but no active worker is visible.'
-                    : 'No active worker is visible for the Fluxx transport.',
+                    ? new TranslatableMessage('system_health.finding.no_worker.busy', [], 'fluxx')
+                    : new TranslatableMessage('system_health.finding.no_worker.idle', [], 'fluxx'),
             );
         }
 
@@ -76,27 +77,26 @@ final readonly class SystemHealth
             if ($consumerCount > 0 && (int) ($queue['backlogCount'] ?? 0) > 0 && 0 === (int) ($queue['consumerCount'] ?? 0)) {
                 $findings[] = new SystemHealthFindingView(
                     'critical',
-                    'A queue is not consumed',
-                    \sprintf(
-                        '%d messages wait in the "%s" transport but no worker reads it: add it to messenger:consume.',
-                        (int) $queue['backlogCount'],
-                        (string) ($queue['name'] ?? '-'),
-                    ),
+                    new TranslatableMessage('system_health.finding.queue_unconsumed.title', [], 'fluxx'),
+                    new TranslatableMessage('system_health.finding.queue_unconsumed.message', [
+                        '%count%' => (int) $queue['backlogCount'],
+                        '%transport%' => (string) ($queue['name'] ?? '-'),
+                    ], 'fluxx'),
                 );
             }
         }
 
         if ($backlogCount >= 500) {
-            $findings[] = new SystemHealthFindingView('critical', 'Backlog is high', \sprintf('%d messages are queued in the Fluxx transport.', $backlogCount));
+            $findings[] = new SystemHealthFindingView('critical', new TranslatableMessage('system_health.finding.backlog_high.title', [], 'fluxx'), new TranslatableMessage('system_health.finding.backlog.message', ['%count%' => $backlogCount], 'fluxx'));
         } elseif ($backlogCount >= 100) {
-            $findings[] = new SystemHealthFindingView('warning', 'Backlog is growing', \sprintf('%d messages are queued in the Fluxx transport.', $backlogCount));
+            $findings[] = new SystemHealthFindingView('warning', new TranslatableMessage('system_health.finding.backlog_growing.title', [], 'fluxx'), new TranslatableMessage('system_health.finding.backlog.message', ['%count%' => $backlogCount], 'fluxx'));
         }
 
         if (null !== $oldestPendingAgeMs) {
             if ($oldestPendingAgeMs >= 300000) {
-                $findings[] = new SystemHealthFindingView('critical', 'Pending messages are too old', \sprintf('The oldest pending message has been waiting for %d seconds.', (int) floor($oldestPendingAgeMs / 1000)));
+                $findings[] = new SystemHealthFindingView('critical', new TranslatableMessage('system_health.finding.pending_too_old.title', [], 'fluxx'), new TranslatableMessage('system_health.finding.pending.message', ['%seconds%' => (int) floor($oldestPendingAgeMs / 1000)], 'fluxx'));
             } elseif ($oldestPendingAgeMs >= 60000) {
-                $findings[] = new SystemHealthFindingView('warning', 'Pending messages are aging', \sprintf('The oldest pending message has been waiting for %d seconds.', (int) floor($oldestPendingAgeMs / 1000)));
+                $findings[] = new SystemHealthFindingView('warning', new TranslatableMessage('system_health.finding.pending_aging.title', [], 'fluxx'), new TranslatableMessage('system_health.finding.pending.message', ['%seconds%' => (int) floor($oldestPendingAgeMs / 1000)], 'fluxx'));
             }
         }
 
@@ -106,8 +106,8 @@ final readonly class SystemHealth
             if ('stopped' === $workerState) {
                 $findings[] = new SystemHealthFindingView(
                     'critical',
-                    'A worker is stopped',
-                    \sprintf('Worker "%s" is marked as stopped.', (string) ($worker['name'] ?? 'unknown')),
+                    new TranslatableMessage('system_health.finding.worker_stopped.title', [], 'fluxx'),
+                    new TranslatableMessage('system_health.finding.worker_stopped.message', ['%name%' => (string) ($worker['name'] ?? '-')], 'fluxx'),
                 );
             }
         }
@@ -124,14 +124,14 @@ final readonly class SystemHealth
             if ($ageSeconds >= 1800) {
                 $findings[] = new SystemHealthFindingView(
                     'critical',
-                    'A lock is held for too long',
-                    \sprintf('Lock "%s" has been held for %d minutes.', (string) ($lock['lockKey'] ?? 'unknown'), (int) floor($ageSeconds / 60)),
+                    new TranslatableMessage('system_health.finding.lock_too_long.title', [], 'fluxx'),
+                    new TranslatableMessage('system_health.finding.lock.message', ['%key%' => (string) ($lock['lockKey'] ?? '-'), '%minutes%' => (int) floor($ageSeconds / 60)], 'fluxx'),
                 );
             } elseif ($ageSeconds >= 600) {
                 $findings[] = new SystemHealthFindingView(
                     'warning',
-                    'A lock is older than expected',
-                    \sprintf('Lock "%s" has been held for %d minutes.', (string) ($lock['lockKey'] ?? 'unknown'), (int) floor($ageSeconds / 60)),
+                    new TranslatableMessage('system_health.finding.lock_old.title', [], 'fluxx'),
+                    new TranslatableMessage('system_health.finding.lock.message', ['%key%' => (string) ($lock['lockKey'] ?? '-'), '%minutes%' => (int) floor($ageSeconds / 60)], 'fluxx'),
                 );
             }
         }
@@ -139,8 +139,8 @@ final readonly class SystemHealth
         if ($activeLockCount > 0 && [] === $findings) {
             $findings[] = new SystemHealthFindingView(
                 'warning',
-                'Active locks present',
-                \sprintf('%d active workflow lock(s) are currently held.', $activeLockCount),
+                new TranslatableMessage('system_health.finding.active_locks.title', [], 'fluxx'),
+                new TranslatableMessage('system_health.finding.active_locks.message', ['%count%' => $activeLockCount], 'fluxx'),
             );
         }
 
@@ -295,36 +295,36 @@ final readonly class SystemHealth
             new SystemHealthCheckView(
                 'system_health.check_snapshot',
                 $snapshotOk ? 'healthy' : 'critical',
-                $snapshotOk ? 'The runtime snapshot is available.' : 'The runtime snapshot could not be produced.',
+                $snapshotOk ? new TranslatableMessage('system_health.detail.snapshot_ok', [], 'fluxx') : new TranslatableMessage('system_health.detail.snapshot_failed', [], 'fluxx'),
             ),
             new SystemHealthCheckView(
                 'system_health.check_workers',
                 0 === $consumerCount ? (($backlogCount > 0 || $inFlightCount > 0) ? 'critical' : 'warning') : (($stoppedWorkers > 0 || $staleWorkers > 0) ? 'warning' : 'healthy'),
                 0 === $consumerCount
-                    ? 'No active worker is currently visible.'
-                    : \sprintf('%d consumer(s), %d stopped, %d stale heartbeat(s).', $consumerCount, $stoppedWorkers, $staleWorkers),
+                    ? new TranslatableMessage('system_health.detail.workers_none', [], 'fluxx')
+                    : new TranslatableMessage('system_health.detail.workers', ['%consumers%' => $consumerCount, '%stopped%' => $stoppedWorkers, '%stale%' => $staleWorkers], 'fluxx'),
             ),
             new SystemHealthCheckView(
                 'system_health.check_queue_pressure',
                 $backlogCount >= 500 ? 'critical' : ($backlogCount >= 100 ? 'warning' : 'healthy'),
-                \sprintf('%d queued message(s) are waiting in the transport.', $backlogCount),
+                new TranslatableMessage('system_health.detail.queue', ['%count%' => $backlogCount], 'fluxx'),
             ),
             new SystemHealthCheckView(
                 'system_health.check_queue_latency',
                 null !== $oldestPendingAgeMs && $oldestPendingAgeMs >= 300000 ? 'critical' : (null !== $oldestPendingAgeMs && $oldestPendingAgeMs >= 60000 ? 'warning' : 'healthy'),
                 null === $oldestPendingAgeMs
-                    ? 'No pending message age is currently available.'
-                    : \sprintf('Oldest pending message age: %s.', $this->formatDuration($oldestPendingAgeMs)),
+                    ? new TranslatableMessage('system_health.detail.latency_none', [], 'fluxx')
+                    : new TranslatableMessage('system_health.detail.latency', ['%age%' => $this->formatDuration($oldestPendingAgeMs)], 'fluxx'),
             ),
             new SystemHealthCheckView(
                 'system_health.check_locks',
                 $oldLocks > 0 ? 'warning' : 'healthy',
-                \sprintf('%d active lock(s), %d older than 10 minutes.', \count($activeLocks), $oldLocks),
+                new TranslatableMessage('system_health.detail.locks', ['%count%' => \count($activeLocks), '%old%' => $oldLocks], 'fluxx'),
             ),
             new SystemHealthCheckView(
                 'system_health.check_alerts',
                 $this->alertsState($findings),
-                \sprintf('%d warning(s), %d critical alert(s).', $this->countFindings($findings, 'warning'), $this->countFindings($findings, 'critical')),
+                new TranslatableMessage('system_health.detail.alerts', ['%warnings%' => $this->countFindings($findings, 'warning'), '%critical%' => $this->countFindings($findings, 'critical')], 'fluxx'),
             ),
         ];
     }

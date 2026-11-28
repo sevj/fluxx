@@ -27,7 +27,7 @@
 <div class="sy-checks">
 {% for check in health.checks %}
 {% set tone = state_tones[check.state] ?? 'ok' %}
-<div class="sy-check-row{{ tone != 'ok' ? ' ' ~ tone : '' }}"><span class="sy-dot {{ tone }}"></span><span class="n">{{ check.labelKey|trans }}</span><span{% if tone == 'ok' %} class="sy-mu"{% endif %}>{{ check.detail }}</span>{{ status.badge(state_statuses[check.state] ?? 'completed', ('system_health.state_' ~ check.state)|trans) }}</div>
+<div class="sy-check-row{{ tone != 'ok' ? ' ' ~ tone : '' }}"><span class="sy-dot {{ tone }}"></span><span class="n">{{ check.labelKey|trans }}</span><span{% if tone == 'ok' %} class="sy-mu"{% endif %}>{{ check.detail|trans }}</span>{{ status.badge(state_statuses[check.state] ?? 'completed', ('system_health.state_' ~ check.state)|trans) }}</div>
 {% endfor %}
 </div>
 </section>
@@ -37,7 +37,7 @@
 <div class="sy-checks">
 {% for finding in health.findings %}
 {% set tone = state_tones[finding.state] ?? 'warning' %}
-<div class="sy-check-row {{ tone }}"><span class="sy-dot {{ tone }}"></span><span class="n">{{ finding.title }}</span><span>{{ finding.message }}</span>{{ status.badge(state_statuses[finding.state] ?? 'warning', ('system_health.state_' ~ finding.state)|trans) }}</div>
+<div class="sy-check-row {{ tone }}"><span class="sy-dot {{ tone }}"></span><span class="n">{{ finding.title|trans }}</span><span>{{ finding.message|trans }}</span>{{ status.badge(state_statuses[finding.state] ?? 'warning', ('system_health.state_' ~ finding.state)|trans) }}</div>
 {% else %}
 <div class="sy-check-row fx-check-empty"><span class="sy-dot ok"></span><span class="sy-mu">{{ 'system_health.findings_empty'|trans }}</span></div>
 {% endfor %}
