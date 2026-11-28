@@ -450,6 +450,31 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
+    public function aWordedHealthFactIsShownInThePagesLanguage(): void
+    {
+        $html = $this->twig(admin: true, locale: 'fr')->render('@Fluxx/runtime/health.html.twig', [
+            'health' => new SystemHealthView(
+                ok: true,
+                overallState: 'healthy',
+                refreshedAt: new \DateTimeImmutable('2026-11-28 14:05:12'),
+                summary: [],
+                facts: [
+                    new SystemHealthFactView('system_health.fact_opcache', 'disabled', 'warning', new TranslatableMessage('system_health.opcache_disabled', [], 'fluxx')),
+                    new SystemHealthFactView('system_health.fact_disk', '12.0 GB free (40% used)', wording: new TranslatableMessage('system_health.disk_usage', ['%free%' => '12.0 GB', '%used%' => 40], 'fluxx')),
+                ],
+                metrics: [],
+                checks: [],
+                findings: [],
+                workers: [],
+                activeLocks: [],
+            ),
+        ]);
+
+        self::assertStringContainsString('<dd class="warning fx-tone">désactivé</dd>', $html);
+        self::assertStringContainsString('<dd>12.0 GB libres (40 % utilisés)</dd>', $html);
+    }
+
+    #[Test]
     public function theConfigurationPageKeepsBothFormsAndHidesTheInactiveTab(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/configuration/index.html.twig', [

@@ -828,6 +828,9 @@ system_health:
     fact_logs: Logs
     fact_disk: Disk
     fact_migrations: Migrations
+    opcache_enabled: enabled
+    opcache_disabled: disabled
+    disk_usage: '%free% free (%used%% used)'
     check_snapshot: Snapshot availability
     check_workers: Worker health
     check_queue_pressure: Queue pressure
