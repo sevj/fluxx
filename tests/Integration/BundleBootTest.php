@@ -128,6 +128,23 @@ final class BundleBootTest extends TestCase
     }
 
     #[Test]
+    public function fluxxsLoginIsTheSuitesPageWithFluxxsMarkAndPostsBackToFluxx(): void
+    {
+        $this->exceptionHandler = self::currentExceptionHandler();
+        $_SERVER['MESSENGER_TRANSPORT_FLUXX_DSN'] = 'in-memory://';
+        $this->kernel = new BootKernel('test', false, withKit: true);
+
+        $response = $this->kernel->handle(Request::create('/switchyard/fluxx/login'));
+        $html = (string) $response->getContent();
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('<form class="sy-login" method="post" action="/switchyard/fluxx/login">', $html);
+        self::assertStringContainsString('<span>fluxx</span>', $html);
+        self::assertStringContainsString('name="_username"', $html);
+        self::assertStringContainsString('name="_csrf_token"', $html);
+    }
+
+    #[Test]
     public function withoutSwitchyardKitTheFluxxProviderStaysFluxxsOwn(): void
     {
         $this->exceptionHandler = self::currentExceptionHandler();
@@ -217,6 +234,8 @@ final class BootKernel extends Kernel
             'secret' => 'test',
             'test' => true,
             'mailer' => ['dsn' => 'null://null'],
+            'csrf_protection' => true,
+            'session' => ['storage_factory_id' => 'session.storage.factory.mock_file'],
             'messenger' => [
                 'transports' => ['fluxx' => '%env(MESSENGER_TRANSPORT_FLUXX_DSN)%'],
                 'routing' => [RunWorkflowStepMessage::class => 'fluxx'],

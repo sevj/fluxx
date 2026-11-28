@@ -547,7 +547,7 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function flashesAreTranslatedAndTheStandalonePageDeclaresTheRequestLocale(): void
+    public function flashesAreTranslated(): void
     {
         $html = $this->twig(admin: true, locale: 'fr_FR', flashes: [
             'success' => [new TranslatableMessage('flash.run_cancelled', ['%runId%' => 'abc'], 'fluxx')],
@@ -556,7 +556,6 @@ final class TemplateRenderingTest extends TestCase
 
         self::assertStringContainsString('Exécution abc annulée.', $html);
         self::assertStringContainsString('An untranslated service error', $html);
-        self::assertStringContainsString('<html lang="fr-FR"', $this->twig(admin: true, locale: 'fr_FR')->render('@Fluxx/standalone.html.twig'));
     }
 
     #[Test]
@@ -564,12 +563,9 @@ final class TemplateRenderingTest extends TestCase
     {
         $version = (new AssetVersion())->current();
         $html = $this->twig(admin: true)->render('@Fluxx/base.html.twig');
-        $standalone = $this->twig(admin: true)->render('@Fluxx/security/login.html.twig', ['last_username' => '', 'error' => null]);
 
         self::assertStringContainsString('fluxx_workflow_stylesheet?v='.$version, $html);
         self::assertStringContainsString('fluxx_favicon_asset?v='.$version, $html);
-        self::assertStringContainsString('fluxx_script_asset?v='.$version, $standalone);
-        self::assertStringContainsString('fluxx_favicon_asset?v='.$version, $standalone);
     }
 
     /**
