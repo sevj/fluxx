@@ -128,7 +128,7 @@ final class TemplateRenderingTest extends TestCase
 
         self::assertStringContainsString('id="checks"', $html);
         self::assertStringContainsString('Companies present', $html);
-        self::assertStringContainsString('status-badge-failed', $html);
+        self::assertStringContainsString('sy-badge bad', $html);
         self::assertStringContainsString('k-2', $html);
         self::assertStringNotContainsString('id="checks"', $plain);
     }

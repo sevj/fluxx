@@ -4191,4 +4191,14 @@ a.run-report-check-cell.is-deviation:focus-visible {
 .fx-run-tabs {
     margin-bottom: 0;
 }
+
+/* Step run detail */
+
+.fx-operation-form {
+    padding: 0;
+}
+
+.sy-head .sub .sy-chip {
+    margin: 0 2px;
+}
 }
