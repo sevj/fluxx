@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [Unreleased]
+
+### Changed
+- Fluxx's users are the Switchyard suite's (switchyard-kit's user management): one login, one user screen
+  (`/switchyard/users`) and a My account page for every installed product. With `fluxx.security.enabled`
+  (the default) Fluxx turns them on and keeps its `fluxx_users` provider, so the host's firewall
+  configuration keeps working: the provider reads the suite's users and copies a Fluxx user into them on
+  their first sign-in, password hash, display name and state included. A Fluxx admin (`ROLE_ADMIN`) becomes
+  an admin of the suite, any other user a viewer of Fluxx.
+- Fluxx's own user screens are removed: `/switchyard/fluxx/users/...` redirects to `/switchyard/users`, and
+  the side menu links Users (for suite admins) and My account, when the host imports switchyard-kit's
+  routes.
+- `fluxx:user:create` creates a user of the suite (a suite admin with `--admin`, else a viewer of Fluxx).
+- The health page shows OPcache's state and the disk's free space in the page's language.
+
+### Added
+- `fluxx:user:migrate` copies every Fluxx user into the suite's users at once (users the suite already
+  knows are left as they are).
+
+### Upgrade notes
+- Import switchyard-kit's routes (`config/routes/switchyard.yaml`: `resource: .`, `type: switchyard`) to get
+  the user screens and My account, and allow `^/switchyard/users` to `ROLE_SWITCHYARD_ADMIN` in
+  `access_control` (see README, Security). Without the import, signing in keeps working but nobody can
+  manage the users from the back office.
+- Run `bin/console fluxx:user:migrate` once (or let users be copied as they sign in). It creates the suite's
+  `switchyard_user` table when missing; `switchyard:user:setup --dump-sql` gives its SQL for a migration.
+- The `fluxx_user` table and the `Fluxx\Entity\User` entity stay until 3.0, so a schema diff does not drop
+  them before the users are copied. Drop the table yourself once every user signs in through the suite.
+
 ## [2.0.0] - 2026-11-28
 
 Fluxx joins the Switchyard suite: its back office is redrawn with the suite's shared components inside

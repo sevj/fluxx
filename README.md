@@ -84,15 +84,27 @@ Messages already queued by 1.21 still run: they carry no iteration, which only s
 
 ## Security
 
-When `fluxx.security.enabled` is `true` (default) the bundle prepends a password
-hasher, an entity user provider backed by `Fluxx\Entity\User`, and a
-`ROLE_ADMIN -> ROLE_FLUXX_USER` hierarchy. It does **not** register a firewall or
-`access_control`: those belong to the host application.
+Fluxx's users are the Switchyard suite's: switchyard-kit keeps them (table `switchyard_user`), with one
+login, one user screen (`/switchyard/users`) and a My account page for every installed product. Each user
+is, product by product, a viewer or an operator, or a suite admin (see switchyard-kit's README). Fluxx
+checks three permissions: `FLUXX_VIEW` (every screen), `FLUXX_OPERATE` (relaunch, cancel, rebuild a report)
+and `FLUXX_ADMIN` (runtime, health, configuration).
 
-To make the login flow and `ROLE_ADMIN` gates work, declare a firewall for the
-`/switchyard` area in `config/packages/security.yaml`:
+When `fluxx.security.enabled` is `true` (default), Fluxx turns the suite's users on
+(`switchyard.security.enabled`) and registers the `fluxx_users` provider: it reads the suite's users and
+copies a user of Fluxx 1.x or 2.0 into them the first time they sign in (password hash kept, `ROLE_ADMIN`
+becomes a suite admin, any other user a viewer of Fluxx). `bin/console fluxx:user:migrate` copies them all at
+once. Fluxx does **not** register a firewall or `access_control`: those belong to the host application.
 
 ```yaml
+# config/routes/switchyard.yaml: the suite's pages, including the users and My account
+switchyard:
+    resource: .
+    type: switchyard
+```
+
+```yaml
+# config/packages/security.yaml
 security:
     firewalls:
         fluxx:
@@ -107,13 +119,18 @@ security:
 
     access_control:
         - { path: ^/switchyard/fluxx/login, roles: PUBLIC_ACCESS }
+        - { path: ^/switchyard/(fluxx|tollbooth)/assets, roles: PUBLIC_ACCESS }
+        - { path: ^/switchyard/users, roles: ROLE_SWITCHYARD_ADMIN }
         - { path: ^/switchyard/fluxx, roles: ROLE_FLUXX_USER }
+        - { path: ^/switchyard, roles: ROLE_USER }
 ```
 
-Set `fluxx.security.enabled` to `false` and register your own provider/firewall
-when the host application already manages authentication. In that case the
-`ROLE_ADMIN` guards on relaunch, cancel and user management actions rely on
-whatever roles your provider assigns.
+With several Switchyard products, the suite's own login (`switchyard_login`, provider `switchyard_users`)
+does the same job; `fluxx_users` keeps working for the hosts that use it.
+
+Set `fluxx.security.enabled` to `false` when the host application manages authentication itself: grant
+`ROLE_FLUXX_VIEWER`, `ROLE_FLUXX_OPERATOR` and `ROLE_SWITCHYARD_ADMIN` (or Fluxx's `ROLE_FLUXX_USER` and
+`ROLE_ADMIN`) from your own provider.
 
 ## Error classification
 
@@ -596,6 +613,7 @@ The main runtime extension points are:
 Main operational commands:
 
 ```text
+fluxx:user:migrate
 fluxx:user:create
 fluxx:workflow:run
 fluxx:workflow:relaunch
