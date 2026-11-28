@@ -4024,3 +4024,27 @@ a.run-report-check-cell.is-deviation:focus-visible {
 .fx-form-intro { margin: 0; font-size: 13px; color: var(--sy-muted); line-height: 1.5; }
 .fx-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px 24px; align-items: start; }
 }
+
+/* Admin screens: runtime (rows drawn by runtime-monitor.js). */
+@layer fluxx-ui {
+.fx-live-time { color: var(--sy-muted); }
+[data-runtime-poll-toggle][aria-pressed=true] .fx-when-off, [data-runtime-poll-toggle][aria-pressed=false] .fx-when-on { display: none; }
+[data-runtime-poll-toggle] .fx-when-on, [data-runtime-poll-toggle] .fx-when-off { display: inline-flex; }
+.fx-rows { display: contents; }
+.fx-span { grid-column: 1 / -1; }
+.fx-span .sy-empty { border-bottom: 1px solid var(--sy-line-soft); text-align: center; }
+.fx-load-more { display: flex; justify-content: center; padding: 12px 20px; border-bottom: 1px solid var(--sy-line-soft); }
+.sy-tr > .fx-span-rest { grid-column: span 4; }
+.fx-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.fx-note { font-size: 11px; color: var(--sy-faint); overflow-wrap: anywhere; }
+.fx-break { overflow-wrap: anywhere; }
+.fx-chip-wrap { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.fx-error { color: var(--sy-bad); overflow-wrap: anywhere; }
+.fx-step-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fx-grow { flex: 1; }
+.fx-progress { width: 100%; max-width: 320px; font-size: 11px; color: var(--sy-muted); }
+.fx-track.warning span { background: var(--sy-warn); }
+.fx-track.bad span { background: var(--sy-bad); }
+.fx-inline-form { display: inline-flex; margin: 0; }
+.fx-runtime-queue { margin: 0; padding: 16px 20px; }
+}

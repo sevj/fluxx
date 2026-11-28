@@ -469,6 +469,24 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
+    public function theRuntimeSkeletonGivesTheMonitorItsTargetsLabelsAndMaintenanceForms(): void
+    {
+        $html = $this->twig(admin: true)->render('@Fluxx/runtime/index.html.twig');
+
+        foreach (['prune_workers', 'purge_dead_consumers', 'reclaim_pending', 'release_stale_locks', 'finish_orphan_runs'] as $action) {
+            self::assertStringContainsString('<input type="hidden" name="action" value="'.$action.'">', $html);
+        }
+        self::assertSame(5, substr_count($html, '<input type="hidden" name="_redirect" value="fluxx_runtime_index">'));
+
+        foreach (['data-runtime-summary', 'data-runtime-queue', 'data-runtime-ratelimit-section', 'data-runtime-ratelimit', 'data-runtime-locks', 'data-runtime-workers', 'data-runtime-messages', 'data-runtime-state', 'data-runtime-refresh', 'data-runtime-error', 'data-runtime-loader', 'data-runtime-poll-toggle', 'data-runtime-live', 'data-runtime-dot'] as $target) {
+            self::assertStringContainsString($target, $html);
+        }
+        self::assertStringContainsString('data-runtime-lock-release-url="fluxx_runtime_lock_release?runId=__RUN_ID__"', $html);
+        self::assertStringContainsString('data-runtime-label-release-lock-confirm="Release the active lock for this run? Downstream runs blocked by it will be able to proceed."', $html);
+        self::assertStringContainsString('data-runtime-label-message-delivery="Delivery"', $html);
+    }
+
+    #[Test]
     public function theRunCatalogSearchesAndFiltersThroughASingleForm(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/runs/index.html.twig', [
