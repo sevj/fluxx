@@ -5,147 +5,86 @@
 {% block title %}{{ workflow.name }} - {{ 'workflow_show.title'|trans }}{% endblock %}
 
 {% block scripts %}
-    <script defer src="{{ path('fluxx_script_asset', {'script': 'workflow-detail', v: fluxx_asset_version()}) }}"></script>
+<script defer src="{{ path('fluxx_script_asset', {'script': 'workflow-detail', v: fluxx_asset_version()}) }}"></script>
 {% endblock %}
 
+{% block crumbs %}<a href="{{ path('fluxx_workflow_index') }}">{{ 'workflow_index.heading'|trans|lower }}</a> <span class="slash">/</span> <span class="here">{{ workflow.code }}</span>{% endblock %}
+
 {% block content %}
-    <div class="page-stack">
-        <header class="header">
-            <div>
-                <h1 class="title">{{ workflow.name }}</h1>
-                <div class="item-code item-code-hero">{{ workflow.code }}</div>
-                {% if workflow.category %}
-                    <div class="workflow-category-chip">{{ workflow.category }}</div>
-                {% endif %}
-                {% if workflow.description %}
-                    <p class="workflow-description workflow-description-hero">{{ workflow.description }}</p>
-                {% endif %}
-            </div>
-            <div class="header-tools">
-                <a href="{{ path('fluxx_workflow_index') }}" class="secondary-button">
-                    <span class="button-icon" aria-hidden="true">{{ icons.icon('arrow-left') }}</span>
-                    <span class="button-label">{{ 'workflow_show.back'|trans }}</span>
-                </a>
-                <div class="polling-controls polling-controls-inline" data-executions-polling hidden>
-                    <span class="status-badge status-badge-pending" data-executions-state>{{ 'workflow_show.loading'|trans }}</span>
-                    <button
-                        type="button"
-                        class="secondary-button"
-                        data-executions-poll-toggle
-                        aria-pressed="true"
-                    >
-                        <span class="button-icon button-icon-toggle" aria-hidden="true">
-                            <span class="icon-when-active">{{ icons.icon('pause') }}</span>
-                            <span class="icon-when-inactive">{{ icons.icon('play') }}</span>
-                        </span>
-                        <span class="button-label" data-button-label>{{ 'workflow_show.pause_polling'|trans }}</span>
-                    </button>
-                    <span class="polling-indicator" data-executions-poll-loader hidden>
-                        <span class="polling-spinner" aria-hidden="true"></span>
-                        <span>{{ 'workflow_show.polling'|trans }}</span>
-                    </span>
-                    <span class="runtime-refresh" data-executions-refresh>{{ 'workflow_show.waiting'|trans }}</span>
-                </div>
-            </div>
-        </header>
+<header class="sy-head">
+<div>
+<h1>{{ workflow.name }}</h1>
+<div class="sub">{{ workflow.code }}{% if workflow.category %} · <span class="sy-chip">{{ workflow.category }}</span>{% endif %}</div>
+{% if workflow.description %}<p class="fx-lead">{{ workflow.description }}</p>{% endif %}
+</div>
+<div class="sy-actions">
+<span class="sy-live" data-executions-polling hidden>
+<span class="sy-badge neutral" data-executions-state>{{ 'workflow_show.loading'|trans }}</span>
+<span class="sy-spinner" data-executions-poll-loader hidden aria-hidden="true"></span>
+<span data-executions-refresh>{{ 'workflow_show.waiting'|trans }}</span>
+<button type="button" class="sy-btn sm" data-executions-poll-toggle aria-pressed="true">
+<span class="fx-when-on" aria-hidden="true">{{ icons.icon('pause') }}</span><span class="fx-when-off" aria-hidden="true">{{ icons.icon('play') }}</span>
+<span data-button-label>{{ 'workflow_show.pause_polling'|trans }}</span>
+</button>
+</span>
+<a href="{{ path('fluxx_workflow_index') }}" class="sy-btn">{{ icons.icon('arrow-left') }}{{ 'workflow_show.back'|trans }}</a>
+</div>
+</header>
 
-        <section class="section-card">
-            <div class="section-heading">
-                <div>
-                    <h2 class="section-title">{{ 'workflow_show.definition_title'|trans }}</h2>
-                </div>
-            </div>
+<div class="sy-kpis" aria-label="{{ 'workflow_show.definition_title'|trans }}">
+<div class="sy-kpi">
+<div class="sy-th">{{ 'workflow_show.systems_group'|trans }}</div>
+<div class="value fx-systems"><span class="sy-chip" title="{{ 'workflow_show.source_system'|trans }}">{{ workflow.sourceSystem }}</span><span class="sy-mu" aria-hidden="true">→</span><span class="sy-chip" title="{{ 'workflow_show.target_system'|trans }}">{{ workflow.targetSystem }}</span><span class="sy-sr">{{ 'workflow_show.source_system'|trans }} {{ workflow.sourceSystem }}, {{ 'workflow_show.target_system'|trans }} {{ workflow.targetSystem }}</span></div>
+</div>
+<div class="sy-kpi">
+<div class="sy-th">{{ 'workflow_show.execution_count'|trans }}</div>
+<div class="value"><strong>{{ workflow.executionCount|sy_number }}</strong></div>
+</div>
+<div class="sy-kpi">
+<div class="sy-th">{{ 'workflow_show.error_count'|trans }}</div>
+<div class="value"><strong{% if workflow.errorCount > 0 %} class="fx-bad"{% endif %}>{{ workflow.errorCount|sy_number }}</strong></div>
+</div>
+<div class="sy-kpi">
+<div class="sy-th">{{ 'workflow_show.last_execution'|trans }}</div>
+<div class="value fx-date">{% if workflow.lastExecutionAt %}{{ workflow.lastExecutionAt|date('Y-m-d H:i') }}{% else %}<span class="sy-mu">{{ 'workflow_show.never'|trans }}</span>{% endif %}</div>
+</div>
+<div class="sy-kpi">
+<div class="sy-th">{{ 'workflow_show.last_error'|trans }}</div>
+<div class="value fx-date">{% if workflow.lastErrorAt %}<span class="fx-bad">{{ workflow.lastErrorAt|date('Y-m-d H:i') }}</span>{% else %}<span class="sy-mu">{{ 'workflow_show.no_error'|trans }}</span>{% endif %}</div>
+</div>
+</div>
 
-            <div class="workflow-definition-groups workflow-definition-summary">
-                <section class="definition-block definition-block-compact">
-                    <div class="definition-label">{{ 'workflow_show.systems_group'|trans }}</div>
-                    <div class="definition-inline-list">
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'workflow_show.source_system'|trans }}</span>
-                            <span class="system-chip system-chip-source">{{ workflow.sourceSystem }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'workflow_show.target_system'|trans }}</span>
-                            <span class="system-chip system-chip-target">{{ workflow.targetSystem }}</span>
-                        </div>
-                    </div>
-                </section>
+<section class="sy-panel">
+<nav
+    class="sy-tabs"
+    role="tablist"
+    aria-label="{{ 'workflow_show.tabs_label'|trans }}"
+    data-fx-tabs
+    data-tab-base-url="{{ path('fluxx_workflow_tab_show', {'code': workflow.code, 'tab': '__tab__'}) }}"
+    data-tab-loading-label="{{ 'workflow_show.tab_loading'|trans }}"
+    data-tab-error-label="{{ 'workflow_show.tab_error'|trans }}"
+    data-tab-poll-pause-label="{{ 'workflow_show.pause_polling'|trans }}"
+    data-tab-poll-resume-label="{{ 'workflow_show.resume_polling'|trans }}"
+    data-tab-poll-loading-label="{{ 'workflow_show.polling'|trans }}"
+    data-tab-poll-state-live-label="{{ 'workflow_show.state_live'|trans }}"
+    data-tab-poll-state-error-label="{{ 'workflow_show.state_error'|trans }}"
+    data-tab-poll-state-offline-label="{{ 'workflow_show.state_offline'|trans }}"
+    data-tab-poll-refresh-failed-label="{{ 'workflow_show.refresh_failed'|trans }}"
+    data-tab-initial="{{ app.request.query.get('tab', 'steps') }}"
+>
+<button type="button" role="tab" data-tab-button="steps" aria-selected="true" aria-controls="workflow-tab-steps">{{ 'workflow_show.tab_steps'|trans }}</button>
+<button type="button" role="tab" data-tab-button="executions" aria-selected="false" aria-controls="workflow-tab-executions">{{ 'workflow_show.tab_executions'|trans }}</button>
+<button type="button" role="tab" data-tab-button="statistics" aria-selected="false" aria-controls="workflow-tab-statistics">{{ 'workflow_show.tab_statistics'|trans }}</button>
+</nav>
 
-                <section class="definition-block definition-block-compact">
-                    <div class="definition-label">{{ 'workflow_show.executions_group'|trans }}</div>
-                    <div class="definition-inline-list">
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'workflow_show.execution_count'|trans }}</span>
-                            <span class="definition-inline-value">{{ workflow.executionCount }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'workflow_show.error_count'|trans }}</span>
-                            <span class="definition-inline-value{% if workflow.errorCount > 0 %} metric-error{% endif %}">{{ workflow.errorCount }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'workflow_show.last_execution'|trans }}</span>
-                            {% if workflow.lastExecutionAt %}
-                                <span class="definition-inline-value">{{ workflow.lastExecutionAt|date('Y-m-d H:i') }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'workflow_show.never'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'workflow_show.last_error'|trans }}</span>
-                            {% if workflow.lastErrorAt %}
-                                <span class="definition-inline-value metric-error">{{ workflow.lastErrorAt|date('Y-m-d H:i') }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'workflow_show.no_error'|trans }}</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </section>
-
-        <nav
-            class="section-tabs"
-            aria-label="{{ 'workflow_show.tabs_label'|trans }}"
-            data-tabs
-            data-tab-base-url="{{ path('fluxx_workflow_tab_show', {'code': workflow.code, 'tab': '__tab__'}) }}"
-            data-tab-loading-label="{{ 'workflow_show.tab_loading'|trans }}"
-            data-tab-error-label="{{ 'workflow_show.tab_error'|trans }}"
-            data-tab-poll-pause-label="{{ 'workflow_show.pause_polling'|trans }}"
-            data-tab-poll-resume-label="{{ 'workflow_show.resume_polling'|trans }}"
-            data-tab-poll-loading-label="{{ 'workflow_show.polling'|trans }}"
-            data-tab-poll-state-live-label="{{ 'workflow_show.state_live'|trans }}"
-            data-tab-poll-state-error-label="{{ 'workflow_show.state_error'|trans }}"
-            data-tab-poll-state-offline-label="{{ 'workflow_show.state_offline'|trans }}"
-            data-tab-poll-refresh-failed-label="{{ 'workflow_show.refresh_failed'|trans }}"
-            data-tab-initial="{{ app.request.query.get('tab', 'steps') }}"
-        >
-            <button type="button" class="section-tab is-active" data-tab-button="steps" aria-selected="true" aria-controls="workflow-tab-steps">
-                <span class="button-label">{{ 'workflow_show.tab_steps'|trans }}</span>
-            </button>
-            <button type="button" class="section-tab" data-tab-button="executions" aria-selected="false" aria-controls="workflow-tab-executions">
-                <span class="button-label">{{ 'workflow_show.tab_executions'|trans }}</span>
-            </button>
-            <button type="button" class="section-tab" data-tab-button="statistics" aria-selected="false" aria-controls="workflow-tab-statistics">
-                <span class="button-label">{{ 'workflow_show.tab_statistics'|trans }}</span>
-            </button>
-        </nav>
-
-        <section id="workflow-tab-steps" class="section-card" data-tab-panel="steps">
-            <div data-tab-content="steps">
-                <section class="empty">{{ 'workflow_show.tab_loading'|trans }}</section>
-            </div>
-        </section>
-
-        <section id="workflow-tab-executions" class="section-card" data-tab-panel="executions" hidden>
-            <div data-tab-content="executions">
-                <section class="empty">{{ 'workflow_show.tab_loading'|trans }}</section>
-            </div>
-        </section>
-
-        <section id="workflow-tab-statistics" class="section-card" data-tab-panel="statistics" hidden>
-            <div data-tab-content="statistics">
-                <section class="empty">{{ 'workflow_show.tab_loading'|trans }}</section>
-            </div>
-        </section>
-    </div>
+<div id="workflow-tab-steps" role="tabpanel" class="fx-tab" data-tab-panel="steps">
+<div data-tab-content="steps"><div class="sy-empty">{{ 'workflow_show.tab_loading'|trans }}</div></div>
+</div>
+<div id="workflow-tab-executions" role="tabpanel" class="fx-tab" data-tab-panel="executions" hidden>
+<div data-tab-content="executions"><div class="sy-empty">{{ 'workflow_show.tab_loading'|trans }}</div></div>
+</div>
+<div id="workflow-tab-statistics" role="tabpanel" class="fx-tab" data-tab-panel="statistics" hidden>
+<div data-tab-content="statistics"><div class="sy-empty">{{ 'workflow_show.tab_loading'|trans }}</div></div>
+</div>
+</section>
 {% endblock %}

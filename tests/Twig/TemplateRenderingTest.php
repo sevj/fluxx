@@ -477,7 +477,7 @@ final class TemplateRenderingTest extends TestCase
         ]];
         yield 'runtime' => ['@Fluxx/runtime/index.html.twig', 'data-runtime-poll-toggle', []];
         yield 'workflow' => ['@Fluxx/workflow/show.html.twig', 'data-executions-poll-toggle', [
-            'workflow' => ['code' => 'contacts', 'name' => 'Contacts'],
+            'workflow' => ['code' => 'contacts', 'name' => 'Contacts', 'executionCount' => 0, 'errorCount' => 0],
         ]];
     }
 

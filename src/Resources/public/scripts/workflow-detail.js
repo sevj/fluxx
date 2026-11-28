@@ -1,7 +1,7 @@
 (function () {
     document.addEventListener('DOMContentLoaded', function () {
         const workflowTabStorageKey = 'fluxx-workflow-detail-tab';
-        const tabs = document.querySelector('[data-tabs]');
+        const tabs = document.querySelector('[data-fx-tabs]');
 
         if (!tabs) {
             return;
@@ -68,7 +68,7 @@
                 return;
             }
 
-            executionStateTarget.className = 'status-badge ' + state;
+            executionStateTarget.className = 'sy-badge ' + state;
             executionStateTarget.textContent = label;
         };
 
@@ -149,7 +149,7 @@
             syncExecutionPollingUi();
 
             if (!state.loaded) {
-                renderTabState(tabName, '<section class="empty">' + loadingLabel + '</section>');
+                renderTabState(tabName, '<div class="sy-empty">' + loadingLabel + '</div>');
             }
 
             try {
@@ -169,18 +169,18 @@
                 state.loaded = true;
 
                 if (tabName === 'executions') {
-                    setExecutionState('status-badge-completed', executionLiveLabel);
+                    setExecutionState('ok', executionLiveLabel);
                     setExecutionRefresh(new Date().toLocaleTimeString());
                 }
             } catch (error) {
                 if (!state.loaded || config.force) {
-                    renderTabState(tabName, '<section class="empty">' + errorLabel + '</section>');
+                    renderTabState(tabName, '<div class="sy-empty">' + errorLabel + '</div>');
                 }
 
                 if (tabName === 'executions') {
                     const executionStateLabel = error instanceof TypeError ? executionOfflineStateLabel : executionErrorStateLabel;
 
-                    setExecutionState('status-badge-failed', executionStateLabel);
+                    setExecutionState(error instanceof TypeError ? 'warning' : 'bad', executionStateLabel);
                     setExecutionRefresh(executionRefreshFailedLabel);
                 }
             } finally {
