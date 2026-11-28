@@ -3,7 +3,7 @@
 
 {% block title %}{{ 'statistics_index.title'|trans }}{% endblock %}
 
-{% block crumbs %}<span class="here">{{ 'navigation.statistics'|trans }}</span>{% endblock %}
+{% block crumbs %}<span class="here">{{ 'navigation.statistics'|trans|lower }}</span>{% endblock %}
 
 {% block content %}
 {% set range_params = globalStatistics.workflowCode ? {'workflow': globalStatistics.workflowCode} : {} %}

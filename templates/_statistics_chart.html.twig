@@ -17,7 +17,7 @@
 <div class="sy-kpi"><div class="sy-th">{{ 'statistics_chart.errors_total'|trans }}</div><div class="value"><strong class="{{ statistics.errorTotal > 0 ? 'bad fx-tone' : '' }}">{{ statistics.errorTotal|sy_number }}</strong></div></div>
 </div>
 {% if statistics.metrics is not empty %}
-<div class="sy-kpis" style="grid-template-columns: repeat(auto-fit, minmax(max(190px, 30%), 1fr))">
+<div class="sy-kpis fx-metrics">
 {% for metric in statistics.metrics %}
 {% set tone = metric_tones[metric.tone] ?? null %}
 <div class="sy-kpi"><div class="sy-th">{{ metric.labelKey|trans }}</div><div class="value"><strong{% if tone %} class="{{ tone }} fx-tone"{% endif %}>{{ metric.value }}</strong></div></div>
@@ -35,7 +35,7 @@
 {% set count = statistics.points|length %}
 {% set slot = 100 / count %}
 {% set gap = slot * 0.15 %}
-<div class="sy-chart fx-chart" style="padding-left: 52px">
+<div class="sy-chart fx-chart">
 <svg role="img" aria-label="{{ 'statistics_chart.chart_label'|trans({'%executions%': statistics.executionTotal, '%errors%': statistics.errorTotal}) }}">
 <g class="grid">
 {% for tick in statistics.yAxisTicks %}
