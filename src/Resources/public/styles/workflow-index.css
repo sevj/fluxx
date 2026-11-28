@@ -3931,3 +3931,9 @@ a.run-report-check-cell.is-deviation:focus-visible {
     gap: 8px;
     margin-top: 8px;
 }
+
+.active-run-loop-idle {
+    padding: 1px 6px;
+    border: 1px dashed var(--blue);
+    color: var(--blue);
+}

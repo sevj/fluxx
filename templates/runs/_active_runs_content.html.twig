@@ -63,6 +63,9 @@
                                                 {% for busy in loop_state.inFlight %}<span class="active-run-loop-chip" title="{{ busy.name }}">{{ busy.code }} <b>{{ busy.iterations }}</b></span>{% endfor %}
                                             </span>
                                         {% endif %}
+                                        {% if loop_state.waitingForWork %}
+                                            <span class="active-run-loop-idle" title="{{ 'runs_active.loop_idle_help'|trans }}">{{ 'runs_active.loop_idle'|trans }}</span>
+                                        {% endif %}
                                         {% if loop_state.failedIteration %}
                                             <span class="active-run-loop-failed">{{ 'runs_active.loop_failed'|trans({'%iteration%': loop_state.failedIteration}) }}</span>
                                         {% endif %}

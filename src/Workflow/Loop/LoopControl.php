@@ -17,7 +17,32 @@ final readonly class LoopControl
     private function __construct(
         private ?array $cursor,
         private ?int $total,
+        private ?int $idleSeconds = null,
     ) {
+    }
+
+    /**
+     * Nothing to read right now, but batches in flight may add work: the driver is asked again for the same
+     * batch in $seconds, with the same cursor. The loop ends once the driver still finds nothing while no other
+     * batch is in flight, twice in a row.
+     */
+    public static function idle(int $seconds): self
+    {
+        if ($seconds < 1) {
+            throw new InvalidArgumentException('A loop idle delay must be positive.');
+        }
+
+        return new self(null, null, $seconds);
+    }
+
+    public function isIdle(): bool
+    {
+        return $this->idleSeconds !== null;
+    }
+
+    public function idleSeconds(): ?int
+    {
+        return $this->idleSeconds;
     }
 
     /**

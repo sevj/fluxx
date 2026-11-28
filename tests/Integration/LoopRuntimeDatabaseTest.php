@@ -205,6 +205,108 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function a_join_that_forwards_records_passes_on_the_records_of_its_branches_within_each_batch(): void
+    {
+        $read = new LoopCallbackStep(static function (WorkflowStepInput $input): WorkflowStepResult {
+            $page = $input->loopCursor()['page'] ?? 1;
+
+            return new WorkflowStepResult(
+                records: [['page' => $page]],
+                loop: $page < 3 ? LoopControl::next(['page' => $page + 1]) : LoopControl::done(),
+            );
+        });
+        $branch = static fn (string $label): LoopCallbackStep => new LoopCallbackStep(static fn (WorkflowStepInput $input): WorkflowStepResult => new WorkflowStepResult(
+            records: [['from' => $label, 'page' => $input->mergedRecords()[0]['page']]],
+        ));
+        $link = new LoopCallbackStep(function (WorkflowStepInput $input): WorkflowStepResult {
+            $records = $input->mergedRecords();
+            usort($records, static fn (array $left, array $right): int => $left['from'] <=> $right['from']);
+            $this->written[] = sprintf('%d:%s', $input->iteration(), implode(',', array_map(static fn (array $record): string => $record['from'] . $record['page'], $records)));
+
+            return new WorkflowStepResult();
+        });
+        $definition = new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
+            WorkflowStepDefinition::loop('batches', 'Batches', maxIterations: 10, maxInFlight: 3, steps: [
+                new WorkflowStepDefinition('read_batch', 'Read', WorkflowStepType::Read, $read),
+                new WorkflowStepDefinition('write_a', 'Write A', WorkflowStepType::Write, $branch('a'), ['read_batch']),
+                new WorkflowStepDefinition('write_b', 'Write B', WorkflowStepType::Write, $branch('b'), ['read_batch']),
+                WorkflowStepDefinition::join('writes_done', 'Writes done', ['write_a', 'write_b'], forwardRecords: true),
+                new WorkflowStepDefinition('link', 'Link', WorkflowStepType::Linker, $link, ['writes_done']),
+            ]),
+        ]);
+
+        $this->drive($definition, 'random');
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        $written = $this->written;
+        sort($written);
+        self::assertSame(['1:a1,b1', '2:a2,b2', '3:a3,b3'], $written);
+    }
+
+    #[Test]
+    #[DataProvider('workerOrders')]
+    public function an_idle_loop_waits_for_the_work_its_batches_add_then_ends(string $order): void
+    {
+        // A snowball queue: each item processed below 4 adds two more, as discovered relations would.
+        $queue = [1];
+        $read = new LoopCallbackStep(static function (WorkflowStepInput $input) use (&$queue): WorkflowStepResult {
+            if ($queue === []) {
+                return new WorkflowStepResult(loop: LoopControl::idle(1));
+            }
+
+            return new WorkflowStepResult(records: [['item' => array_shift($queue)]], loop: LoopControl::next([]));
+        });
+        $write = new LoopCallbackStep(function (WorkflowStepInput $input) use (&$queue): WorkflowStepResult {
+            foreach ($input->mergedRecords() as $record) {
+                $this->written[] = $record['item'];
+
+                if ($record['item'] < 4) {
+                    $queue[] = $record['item'] * 2;
+                    $queue[] = $record['item'] * 2 + 1;
+                }
+            }
+
+            return new WorkflowStepResult();
+        });
+        $definition = new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
+            WorkflowStepDefinition::loop('batches', 'Batches', maxIterations: 50, maxInFlight: 3, steps: [
+                new WorkflowStepDefinition('read_batch', 'Read', WorkflowStepType::Read, $read),
+                new WorkflowStepDefinition('write', 'Write', WorkflowStepType::Write, $write, ['read_batch']),
+            ]),
+        ]);
+
+        $this->drive($definition, $order);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        $written = $this->written;
+        sort($written);
+        self::assertSame([1, 2, 3, 4, 5, 6, 7], $written, 'Every item the batches added is processed.');
+        self::assertSame(WorkflowLoopRunStatus::Completed, $this->loopRun()->status());
+        self::assertSame(8, $this->loopRun()->lastIteration(), 'The last batch is the one whose driver found nothing left.');
+    }
+
+    #[Test]
+    public function an_idle_loop_with_nothing_in_flight_ends_after_asking_twice(): void
+    {
+        $asked = 0;
+        $definition = new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
+            WorkflowStepDefinition::loop('batches', 'Batches', maxIterations: 50, steps: [
+                new WorkflowStepDefinition('read_batch', 'Read', WorkflowStepType::Read, new LoopCallbackStep(static function () use (&$asked): WorkflowStepResult {
+                    ++$asked;
+
+                    return new WorkflowStepResult(loop: LoopControl::idle(1));
+                })),
+            ]),
+        ]);
+
+        $this->drive($definition, 'fifo');
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        self::assertSame(2, $asked);
+        self::assertSame(1, $this->stepRun('read_batch', 1)->pollAttempts());
+    }
+
+    #[Test]
     public function a_sequential_loop_never_opens_an_iteration_before_the_previous_one_completed(): void
     {
         $opened = [];
@@ -541,7 +643,15 @@ final class LoopRuntimeDatabaseTest extends TestCase
         mt_srand(7);
         $failures = 0;
 
-        for ($guard = 0; $queue !== [] && $guard < 500; ++$guard) {
+        $delayed = [];
+
+        for ($guard = 0; ($queue !== [] || $delayed !== []) && $guard < 500; ++$guard) {
+            // Time passes only when nothing is due right now: delayed messages wait for the others.
+            if ($queue === []) {
+                $queue = $delayed;
+                $delayed = [];
+            }
+
             $index = match ($order) {
                 'fifo' => 0,
                 'lifo' => count($queue) - 1,
@@ -567,11 +677,15 @@ final class LoopRuntimeDatabaseTest extends TestCase
                     continue;
                 }
 
-                $queue[] = $step;
+                if (($step['delay_ms'] ?? 0) > 0) {
+                    $delayed[] = $step;
+                } else {
+                    $queue[] = $step;
+                }
             }
         }
 
-        self::assertSame([], $queue, 'The run did not settle.');
+        self::assertSame([], [...$queue, ...$delayed], 'The run did not settle.');
 
         return $failures;
     }

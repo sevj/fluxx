@@ -23,6 +23,7 @@ use Fluxx\Workflow\Error\WorkflowDeferralInterface;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\Loop\LoopAdvance;
+use Fluxx\Workflow\Loop\LoopControl;
 use Fluxx\Workflow\Loop\LoopScheduler;
 use Fluxx\Workflow\Message\BuildRunReportMessage;
 use Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface;
@@ -183,6 +184,30 @@ final class FluxxRuntime
                 }
             }
 
+            $loopControl = $result->loop();
+
+            if ($loop !== null && $loopControl?->isIdle() === true) {
+                $othersInFlight = $this->loopHasOtherStepsInFlight($workflowRun, $definition, $loop->code(), $stepRun);
+                $quietBefore = ($stepRun->metadata()['loop_idle']['quiet'] ?? false) === true;
+
+                // Nothing to read, and no batch in flight that could add work, at two checks in a row: the loop is over.
+                if ($othersInFlight || !$quietBefore) {
+                    return $this->waitBeforeAskingAgain(
+                        $workflowRun,
+                        $definition,
+                        $stepDefinition,
+                        $stepRun,
+                        (new DateTimeImmutable())->modify(sprintf('+%d seconds', (int) $loopControl->idleSeconds())),
+                        null,
+                        $result,
+                        $stepStartedAt,
+                        ['loop_idle' => ['quiet' => !$othersInFlight, 'seconds' => $loopControl->idleSeconds()]],
+                    );
+                }
+
+                $loopControl = LoopControl::done();
+            }
+
             $stepRun->replaceMetadata($result->metadata());
             $stepRun->replaceReport($checkReport?->toArray() ?? $result->report()?->toArray());
             $this->idempotenceResolver->applyKey($stepDefinition, $stepRun, $context, $input);
@@ -256,7 +281,7 @@ final class FluxxRuntime
                 return [];
             }
 
-            $loopAdvance = $loop === null ? null : $this->advanceLoop($workflowRun, $definition, $stepRun, $result);
+            $loopAdvance = $loop === null ? null : $this->advanceLoop($workflowRun, $definition, $stepRun, $loopControl);
             $completed = $this->finalizeWorkflowRunState($workflowRun, $definition);
             $this->entityManager->flush();
             $this->entityManager->commit();
@@ -395,19 +420,44 @@ final class FluxxRuntime
     /**
      * Called in the transaction that saves the outcome of an inner step, once that outcome is flushed.
      */
-    private function advanceLoop(WorkflowRun $workflowRun, WorkflowDefinition $definition, WorkflowStepRun $stepRun, ?WorkflowStepResult $result): LoopAdvance
+    private function advanceLoop(WorkflowRun $workflowRun, WorkflowDefinition $definition, WorkflowStepRun $stepRun, ?LoopControl $control): LoopAdvance
     {
         $this->entityManager->flush();
         $advance = $this->loopScheduler->advance(
             $workflowRun,
             $definition,
             $stepRun,
-            $result?->loop(),
+            $control,
             $this->workflowStepRunRepository->lockRunAndFindStepRunsOrdered($workflowRun),
         );
         $this->entityManager->flush();
 
         return $advance;
+    }
+
+    /**
+     * Whether another batch of the loop is still in flight: claimed, running, retrying or waiting. Read fresh, so that
+     * a batch another worker finished in the meantime counts as done.
+     */
+    private function loopHasOtherStepsInFlight(WorkflowRun $workflowRun, WorkflowDefinition $definition, string $loopCode, WorkflowStepRun $stepRun): bool
+    {
+        $innerCodes = [];
+
+        foreach ($definition->step($loopCode)->loopConfiguration()?->steps() ?? [] as $innerStep) {
+            $innerCodes[$innerStep->code()] = true;
+        }
+
+        foreach ($this->workflowStepRunRepository->lockRunAndFindStepRunsOrdered($workflowRun) as $other) {
+            if ($other->id() === $stepRun->id() || $other->iteration() === null || !isset($innerCodes[$other->stepName()])) {
+                continue;
+            }
+
+            if (in_array($other->status(), [WorkflowStepRunStatus::Pending, WorkflowStepRunStatus::Running, WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Waiting], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -450,7 +500,37 @@ final class FluxxRuntime
             ), 'poll_timeout');
         }
 
-        $nextAttemptAt = $outcome->retryAt() ?? $now->modify(sprintf('+%d seconds', $configuration->everySeconds()));
+        return $this->waitBeforeAskingAgain(
+            $workflowRun,
+            $definition,
+            $stepDefinition,
+            $stepRun,
+            $outcome->retryAt() ?? $now->modify(sprintf('+%d seconds', $configuration->everySeconds())),
+            $outcome->message(),
+            $result,
+            $stepStartedAt,
+        );
+    }
+
+    /**
+     * The step waits, as `waiting`, and is dispatched again at $nextAttemptAt: a polling step got "not yet",
+     * or the driver of a loop found no work while batches in flight may add some.
+     *
+     * @param array<string, mixed> $extraMetadata kept on the step run next to the metadata of the result
+     * @return list<array{code: string, type: string, iteration: int|null, delay_ms: int}>
+     */
+    private function waitBeforeAskingAgain(
+        WorkflowRun $workflowRun,
+        WorkflowDefinition $definition,
+        WorkflowStepDefinition $stepDefinition,
+        WorkflowStepRun $stepRun,
+        DateTimeImmutable $nextAttemptAt,
+        ?string $message,
+        WorkflowStepResult $result,
+        int $stepStartedAt,
+        array $extraMetadata = [],
+    ): array {
+        $now = new DateTimeImmutable();
         $nextAttemptAt = max($nextAttemptAt, $now->modify('+1 second'));
 
         if (!$stepDefinition->transactional()) {
@@ -458,10 +538,10 @@ final class FluxxRuntime
             $this->entityManager->beginTransaction();
         }
 
-        $stepRun->replaceMetadata($result->metadata());
+        $stepRun->replaceMetadata($extraMetadata + $result->metadata());
         $stepRun->markWaiting(
             nextAttemptAt: $nextAttemptAt,
-            message: $outcome->message(),
+            message: $message,
             durationMs: $this->computeDurationMs($stepStartedAt),
             memoryPeakBytes: $this->measurePeakMemoryBytes(),
         );
@@ -722,7 +802,8 @@ final class FluxxRuntime
     ): WorkflowStepInput {
         $iteration = $existingStepRun?->iteration();
 
-        if ($stepDefinition->typeEnum() === WorkflowStepType::Join) {
+        // A join loads its input only when it forwards the records of its branches.
+        if ($stepDefinition->typeEnum() === WorkflowStepType::Join && !$stepDefinition->forwardsRecords()) {
             return new WorkflowStepInput(iteration: $iteration);
         }
 

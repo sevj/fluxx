@@ -248,6 +248,37 @@ final class WorkflowLoopDefinitionTest extends TestCase
     }
 
     #[Test]
+    public function an_idle_driver_asks_again_after_a_positive_delay(): void
+    {
+        $idle = LoopControl::idle(30);
+
+        self::assertTrue($idle->isIdle());
+        self::assertFalse($idle->hasNext());
+        self::assertSame(30, $idle->idleSeconds());
+        self::assertFalse(LoopControl::done()->isIdle());
+
+        $this->expectException(InvalidArgumentException::class);
+        LoopControl::idle(0);
+    }
+
+    #[Test]
+    public function a_join_forwards_the_records_of_its_branches_only_when_asked(): void
+    {
+        $forwarding = WorkflowStepDefinition::join('done', 'Done', ['a', 'b'], forwardRecords: true);
+        $silent = WorkflowStepDefinition::join('done', 'Done', ['a', 'b']);
+        $input = new \Fluxx\Workflow\Step\WorkflowStepInput([
+            new \Fluxx\Workflow\Step\WorkflowStepInputPayload('a', 'done', [['id' => 1]], [], []),
+            new \Fluxx\Workflow\Step\WorkflowStepInputPayload('b', 'done', [['id' => 2]], [], []),
+        ]);
+        $context = (new \ReflectionClass(\Fluxx\Workflow\Context\WorkflowContext::class))->newInstanceWithoutConstructor();
+
+        self::assertTrue($forwarding->forwardsRecords());
+        self::assertFalse($silent->forwardsRecords());
+        self::assertSame([['id' => 1], ['id' => 2]], $forwarding->handler()->execute($context, $input)->records());
+        self::assertSame([], $silent->handler()->execute($context, $input)->records());
+    }
+
+    #[Test]
     public function loop_control_and_poll_outcome_say_what_follows(): void
     {
         $next = LoopControl::next(['offset' => 2000], total: 120);

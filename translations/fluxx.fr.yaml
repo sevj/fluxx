@@ -318,6 +318,8 @@ runs_active:
     loop_done: '%count% terminé(s)'
     loop_in_flight_help: 'Étapes internes occupées en ce moment, avec les lots qu''elles traitent'
     loop_failed: 'lot %iteration% en échec : plus aucun lot ne s''ouvre'
+    loop_idle: 'en attente de travail'
+    loop_idle_help: 'Rien à lire pour l''instant : la boucle redemande plus tard, car les lots en vol peuvent ajouter du travail. Elle se termine quand il ne reste rien et qu''aucun lot n''est en vol.'
     poll_attempts: '%count% essais'
     poll_next: 'prochain à %time%'
     orphaned: Orphelin

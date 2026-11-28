@@ -120,11 +120,22 @@ final readonly class WorkflowStepDefinition
      * Virtual step that does no work: it only joins several branches, so that
      * what follows starts once they have all completed.
      *
+     * With $forwardRecords, the records its branches send it flow on to the steps after it, merged in
+     * the order of the branches; otherwise it loads no input and produces no records.
+     *
      * @param list<string> $dependsOn
      */
-    public static function join(string $code, string $name, array $dependsOn): self
+    public static function join(string $code, string $name, array $dependsOn, bool $forwardRecords = false): self
     {
-        return new self($code, $name, WorkflowStepType::Join, new JoinStep($code, $name), $dependsOn);
+        return new self($code, $name, WorkflowStepType::Join, new JoinStep($code, $name, $forwardRecords), $dependsOn);
+    }
+
+    /**
+     * Whether this join passes the records of its branches on.
+     */
+    public function forwardsRecords(): bool
+    {
+        return $this->handler instanceof JoinStep && $this->handler->forwardsRecords();
     }
 
     public function code(): string

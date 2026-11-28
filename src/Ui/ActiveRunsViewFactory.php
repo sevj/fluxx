@@ -201,6 +201,10 @@ final readonly class ActiveRunsViewFactory
             openedIterations: $loopRun?->openedCount() ?? $opened,
             inFlight: $inFlight,
             failedIteration: $loopRun?->failedIteration(),
+            waitingForWork: array_filter(
+                $latest[$definition->loopDriver($loopCode)->code()] ?? [],
+                static fn (WorkflowStepRun $stepRun): bool => $stepRun->status() === WorkflowStepRunStatus::Waiting,
+            ) !== [],
         );
     }
 

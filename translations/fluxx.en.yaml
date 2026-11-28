@@ -318,6 +318,8 @@ runs_active:
     loop_done: '%count% done'
     loop_in_flight_help: 'Inner steps busy right now, with the batches they work on'
     loop_failed: 'batch %iteration% failed: no new batch opens'
+    loop_idle: 'waiting for work'
+    loop_idle_help: 'Nothing to read for now: the loop asks again later, as batches in flight may add work. It ends once nothing is left and no batch is in flight.'
     poll_attempts: '%count% attempts so far'
     poll_next: 'next at %time%'
     orphaned: Orphaned

@@ -19,7 +19,16 @@ final readonly class ActiveRunLoopView
         private int $openedIterations,
         private array $inFlight,
         private ?int $failedIteration = null,
+        private bool $waitingForWork = false,
     ) {
+    }
+
+    /**
+     * The driver found nothing to read and waits for the batches in flight to add work.
+     */
+    public function isWaitingForWork(): bool
+    {
+        return $this->waitingForWork;
     }
 
     public function completedIterations(): int
