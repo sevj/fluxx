@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [1.23.3] - 2026-11-28
+
+### Fixed
+- Two batches of a loop storing the same payload content at the same moment, on two workers, failed with a
+  unique violation on `uniq_fluxx_payload_content_run_hash`: neither saw the row the other had not committed
+  yet. Shared content is now keyed by the step run that produced it, which stores it in one transaction; the
+  branches of one step still share one content row.
+- A step whose save failed at flush closed the worker's entity manager. Its loop then stayed `running`
+  although the run had failed, and the worker died on its next write. The loop now fails with its run, and
+  the worker reopens a closed entity manager once the message has failed.
+- A loop step whose worker was killed mid-step (SIGKILL, out of memory) stayed `running` forever and held a
+  batch slot, so the loop could stop opening batches. Self-healing now runs such a step again, as a retry,
+  once no live worker has been on it for the stale lock timeout, even while other batches of the run go on.
+- The active runs page, and the self-healing that finishes orphaned runs, loaded every finished batch of
+  active loops (thousands of step runs, tens of MB per refresh). They now load the steps of the workflow
+  graph and the unfinished batches only, and read the last activity of a run in SQL.
+- The refresh indicator of a run page only showed during each request; it now shows while polling is on,
+  as on the other pages.
+
 ## [1.23.2] - 2026-11-28
 
 ### Changed
