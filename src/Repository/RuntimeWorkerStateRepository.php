@@ -73,6 +73,30 @@ final class RuntimeWorkerStateRepository extends ServiceEntityRepository impleme
      * @param list<string> $runIds
      * @return list<string>
      */
+    /**
+     * Workers recorded as processing a message of one of these runs, live or not.
+     *
+     * @param list<string> $runIds
+     * @return list<RuntimeWorkerState>
+     */
+    public function findProcessingByRunIds(array $runIds): array
+    {
+        if ($runIds === []) {
+            return [];
+        }
+
+        /** @var list<RuntimeWorkerState> $workerStates */
+        $workerStates = $this->createQueryBuilder('runtime_worker_state')
+            ->andWhere('runtime_worker_state.runId IN (:runIds)')
+            ->andWhere('runtime_worker_state.status = :status')
+            ->setParameter('runIds', array_values(array_unique($runIds)))
+            ->setParameter('status', 'processing')
+            ->getQuery()
+            ->getResult();
+
+        return $workerStates;
+    }
+
     public function findProcessingRunIds(
         array $runIds,
         DateTimeImmutable $heartbeatThreshold,

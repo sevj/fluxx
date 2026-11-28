@@ -26,10 +26,11 @@
             // Ignore storage failures and keep polling enabled.
         }
 
-        var syncUi = function (loading) {
+        // As on the other pages that refresh: the indicator shows while polling is on, not only during a request.
+        var syncUi = function () {
             toggleLabel.textContent = pollingEnabled ? labels.runDetailPauseLabel : labels.runDetailResumeLabel;
             toggle.setAttribute('aria-pressed', String(pollingEnabled));
-            loader.hidden = !loading;
+            loader.hidden = !pollingEnabled;
         };
 
         var setState = function (state, label) {
@@ -83,7 +84,7 @@
         };
 
         var refresh = async function () {
-            syncUi(true);
+            syncUi();
 
             try {
                 var response = await fetch(window.location.href, {
@@ -115,7 +116,7 @@
                 refreshTarget.textContent = labels.runDetailRefreshFailedLabel;
             }
 
-            syncUi(false);
+            syncUi();
         };
 
         var schedule = function () {
@@ -140,13 +141,13 @@
                 // Ignore storage failures.
             }
 
-            syncUi(false);
+            syncUi();
             schedule();
         });
 
         actions.addEventListener('submit', stop);
 
-        syncUi(false);
+        syncUi();
         schedule();
     });
 }());

@@ -7,6 +7,7 @@ namespace Fluxx\Workflow\Runtime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\ORM\EntityManagerInterface;
+use Fluxx\Entity\Enum\WorkflowLoopRunStatus;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
@@ -377,6 +378,8 @@ final class FluxxRuntime
                 durationMs: $durationMs,
                 memoryPeakBytes: $memoryPeakBytes,
                 report: $report,
+                loopCode: $definition->loopOf($stepRun->stepName())?->code(),
+                iteration: $stepRun->iteration(),
             );
 
             throw $errorHandlingThrowable;
@@ -670,6 +673,8 @@ final class FluxxRuntime
         ?int $durationMs,
         ?int $memoryPeakBytes,
         ?array $report = null,
+        ?string $loopCode = null,
+        ?int $iteration = null,
     ): void {
         $workflowRunId = $workflowRun->id();
 
@@ -716,6 +721,34 @@ final class FluxxRuntime
                     'workflow_run_id' => $workflowRunId,
                 ],
             );
+
+            // The run ended: its loop, which the step belonged to, ends with it instead of staying open.
+            if ($loopCode !== null) {
+                $finishedAt = (new DateTimeImmutable())->format('Y-m-d H:i:s');
+                $connection->executeStatement(
+                    'UPDATE fluxx_workflow_loop_run SET status = :failed, failed_iteration = COALESCE(failed_iteration, :iteration), finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND loop_code = :loop_code AND status = :running',
+                    [
+                        'failed' => WorkflowLoopRunStatus::Failed->value,
+                        'iteration' => $iteration,
+                        'finished_at' => $finishedAt,
+                        'workflow_run_id' => $workflowRunId,
+                        'loop_code' => $loopCode,
+                        'running' => WorkflowLoopRunStatus::Running->value,
+                    ],
+                );
+                $connection->executeStatement(
+                    'UPDATE fluxx_workflow_step_run SET status = :failed, error_message = :error_message, finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND step_name = :loop_code AND iteration IS NULL AND status IN (:running, :pending)',
+                    [
+                        'failed' => WorkflowStepRunStatus::Failed->value,
+                        'error_message' => $message,
+                        'finished_at' => $finishedAt,
+                        'workflow_run_id' => $workflowRunId,
+                        'loop_code' => $loopCode,
+                        'running' => WorkflowStepRunStatus::Running->value,
+                        'pending' => WorkflowStepRunStatus::Pending->value,
+                    ],
+                );
+            }
 
             $this->workflowExecutionLockManager->releaseForRun($workflowRun, $hasCompletedStepRun ? 'partially_failed' : 'failed');
         } catch (Throwable) {

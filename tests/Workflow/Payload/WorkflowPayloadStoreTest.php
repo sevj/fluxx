@@ -86,13 +86,14 @@ final class WorkflowPayloadStoreTest extends TestCase
         self::assertSame('database', $stored->storageMode());
         self::assertSame(2, $stored->recordCount());
         self::assertSame($metadata, $stored->metadata());
-        self::assertSame(hash('sha256', json_encode([
+        // The content hash is scoped to the step run that produced it.
+        self::assertSame(hash('sha256', $this->sourceStepRun->id() . "\0" . hash('sha256', json_encode([
             'version' => 1,
             'workflow_code' => 'sync_contacts',
             'run_id' => 'run-1',
             'records' => $records,
             'metadata' => $metadata,
-        ], JSON_THROW_ON_ERROR)), $stored->contentHash());
+        ], JSON_THROW_ON_ERROR))), $stored->contentHash());
         self::assertGreaterThan(0, $stored->rawSize());
         self::assertNotSame($stored->rawSize(), $stored->storedSize());
 

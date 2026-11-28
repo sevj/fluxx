@@ -87,6 +87,11 @@ final readonly class WorkflowPayloadStore implements WorkflowPayloadStoreInterfa
     ): WorkflowPayloadContent {
         $this->entityManager->flush();
 
+        // Content is shared among the payloads one step run sends to its next steps, which it stores in a single
+        // transaction. Keying it by step run keeps two step runs (two batches of a loop on two workers) from
+        // inserting the same key at once, where neither sees the other's uncommitted row.
+        $contentHash = hash('sha256', $sourceStepRun->id() . "\0" . $contentHash);
+
         $existing = $this->entityManager->getRepository(WorkflowPayloadContent::class)
             ->findOneBy([
                 'workflowRun' => $workflowRun,

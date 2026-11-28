@@ -41,6 +41,9 @@ final readonly class ActiveRunsViewFactory
     /**
      * @param array<string, StepProgress> $stepProgress live progress indexed by step code
      * @param array<string, WorkflowLoopRun> $loopRuns loop runs of the run, by loop code
+     * @param list<WorkflowStepRun> $stepRuns the steps of the workflow graph, and at least the unfinished batches of loops
+     * @param DateTimeImmutable|null $lastStepActivityAt when a step of the run last did something, finished batches
+     *                                                   included; computed from $stepRuns when not given
      */
     public function row(
         WorkflowRun $run,
@@ -51,6 +54,7 @@ final readonly class ActiveRunsViewFactory
         DateTimeImmutable $now,
         array $stepProgress = [],
         array $loopRuns = [],
+        ?DateTimeImmutable $lastStepActivityAt = null,
     ): ActiveRunRowView {
         $definition = $this->registry->has($run->workflowName())
             ? $this->registry->get($run->workflowName())->definition()
@@ -92,8 +96,10 @@ final readonly class ActiveRunsViewFactory
             : 0.0;
         $completedSteps = (int) floor($completedSteps);
 
+        $lastActivityAt = $this->resolveLastActivityAt($run, $stepRuns);
+        $lastActivityAt = $lastStepActivityAt !== null && $lastStepActivityAt > $lastActivityAt ? $lastStepActivityAt : $lastActivityAt;
         $isOrphaned = !$hasLiveWorker
-            && $this->resolveLastActivityAt($run, $stepRuns) < $now->modify(sprintf('-%d seconds', max($staleSeconds, 1)));
+            && $lastActivityAt < $now->modify(sprintf('-%d seconds', max($staleSeconds, 1)));
 
         return new ActiveRunRowView(
             runId: $run->runId(),

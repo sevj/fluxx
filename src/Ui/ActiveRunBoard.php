@@ -37,7 +37,9 @@ final readonly class ActiveRunBoard
     {
         $now = new DateTimeImmutable();
         $runs = $this->workflowRunRepository->findStartedActiveRuns(self::MAX_ACTIVE_RUNS);
-        $stepRunsByRunId = $this->workflowStepRunRepository->findByWorkflowRunsGrouped($runs);
+        // Finished batches of loops are never shown here, and a long loop keeps thousands of them.
+        $stepRunsByRunId = $this->workflowStepRunRepository->findOuterAndUnfinishedByWorkflowRunsGrouped($runs);
+        $lastActivityByRunId = $this->workflowStepRunRepository->findLastStepActivityByWorkflowRuns($runs);
         $loopRunsByRunId = $this->workflowLoopRunRepository->findByWorkflowRunsGrouped($runs);
         $recentStepRuns = $this->workflowStepRunRepository->findRecentActivity(self::MAX_ACTIVITY);
         $workerStates = $this->runtimeWorkerStateRepository->findIndexedByTransportName($this->transportName);
@@ -60,6 +62,7 @@ final readonly class ActiveRunBoard
                 now: $now,
                 stepProgress: $this->stepProgressStore->forRun($run->runId()),
                 loopRuns: $loopRunsByRunId[$run->runId()] ?? [],
+                lastStepActivityAt: $lastActivityByRunId[$run->runId()] ?? null,
             );
 
             $rows[] = $row;

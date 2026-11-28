@@ -82,9 +82,13 @@ final readonly class OrphanRunFinisher
                 continue;
             }
 
-            $stepRuns = $this->workflowStepRunRepository->findByWorkflowRunsGrouped([$run])[$run->runId()] ?? [];
+            // Finished batches of loops matter only through the last activity they bring, read without loading them.
+            $stepRuns = $this->workflowStepRunRepository->findOuterAndUnfinishedByWorkflowRunsGrouped([$run])[$run->runId()] ?? [];
+            $lastStepActivityAt = $this->workflowStepRunRepository->findLastStepActivityByWorkflowRuns([$run])[$run->runId()] ?? null;
 
-            if ($run->lastActivityAt($stepRuns) >= $staleThreshold) {
+            $lastActivityAt = $run->lastActivityAt($stepRuns);
+
+            if (($lastStepActivityAt !== null && $lastStepActivityAt > $lastActivityAt ? $lastStepActivityAt : $lastActivityAt) >= $staleThreshold) {
                 continue;
             }
 

@@ -340,6 +340,19 @@ class WorkflowStepRun
     /**
      * @param array<string, mixed>|null $errorPayload
      */
+    /**
+     * The worker running this step died before saving its outcome: the step is retried, as after a technical error.
+     */
+    public function markInterrupted(DateTimeImmutable $interruptedAt, string $reason): void
+    {
+        ++$this->retryCount;
+        $this->lastRetryAt = $interruptedAt;
+        $this->nextRetryAt = $interruptedAt;
+        $this->status = WorkflowStepRunStatus::Retrying;
+        $this->finishedAt = null;
+        $this->errorMessage = $reason;
+    }
+
     public function scheduleDeferral(
         DateTimeImmutable $deferredAt,
         DateTimeImmutable $nextRetryAt,

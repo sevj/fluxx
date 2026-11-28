@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fluxx\Repository;
 
+use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\Query;
@@ -165,6 +166,85 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         }
 
         return $grouped;
+    }
+
+    /**
+     * The step runs a view of active runs needs: every step of the workflow graph, and only the batches of loops
+     * that are not finished. A long loop keeps thousands of finished batches that such a view never shows.
+     *
+     * @param list<WorkflowRun> $workflowRuns
+     * @return array<string, list<WorkflowStepRun>> by run id
+     */
+    public function findOuterAndUnfinishedByWorkflowRunsGrouped(array $workflowRuns): array
+    {
+        if ($workflowRuns === []) {
+            return [];
+        }
+
+        /** @var list<WorkflowStepRun> $stepRuns */
+        $stepRuns = $this->createQueryBuilder('workflow_step_run')
+            ->andWhere('workflow_step_run.workflowRun IN (:workflowRuns)')
+            ->andWhere('workflow_step_run.iteration IS NULL OR workflow_step_run.status IN (:unfinished)')
+            ->setParameter('workflowRuns', $workflowRuns)
+            ->setParameter('unfinished', [
+                WorkflowStepRunStatus::Pending,
+                WorkflowStepRunStatus::Relaunched,
+                WorkflowStepRunStatus::Retrying,
+                WorkflowStepRunStatus::Waiting,
+                WorkflowStepRunStatus::Running,
+            ])
+            ->orderBy('workflow_step_run.position', SortDirection::Ascending)
+            ->addOrderBy('workflow_step_run.id', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        $grouped = [];
+
+        foreach ($stepRuns as $stepRun) {
+            $grouped[$stepRun->workflowRun()->runId()][] = $stepRun;
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * When something last happened in each run, over all its step runs, without loading them.
+     *
+     * @param list<WorkflowRun> $workflowRuns
+     * @return array<string, DateTimeImmutable> by run id
+     */
+    public function findLastStepActivityByWorkflowRuns(array $workflowRuns): array
+    {
+        if ($workflowRuns === []) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('workflow_step_run')
+            ->select('IDENTITY(workflow_step_run.workflowRun) AS workflow_run_id')
+            ->addSelect('MAX(COALESCE(workflow_step_run.finishedAt, workflow_step_run.startedAt, workflow_step_run.createdAt)) AS last_activity_at')
+            ->andWhere('workflow_step_run.workflowRun IN (:workflowRuns)')
+            ->setParameter('workflowRuns', $workflowRuns)
+            ->groupBy('workflow_step_run.workflowRun')
+            ->getQuery()
+            ->getArrayResult();
+
+        $runIdsById = [];
+
+        foreach ($workflowRuns as $workflowRun) {
+            $runIdsById[$workflowRun->id()] = $workflowRun->runId();
+        }
+
+        $lastActivity = [];
+
+        foreach ($rows as $row) {
+            $runId = $runIdsById[(int) $row['workflow_run_id']] ?? null;
+
+            if ($runId !== null && $row['last_activity_at'] !== null) {
+                $lastActivity[$runId] = new DateTimeImmutable((string) $row['last_activity_at']);
+            }
+        }
+
+        return $lastActivity;
     }
 
     /**

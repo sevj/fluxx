@@ -520,6 +520,52 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function a_batch_step_left_running_by_a_killed_worker_is_run_again_by_self_healing(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 4, maxInFlight: 2);
+        $this->drive($definition, 'fifo', lose: static fn (array $step): bool => $step['code'] === 'map' && ($step['iteration'] ?? null) === 2);
+        // The worker took the message, marked the step running, then was killed (SIGKILL) before saving anything.
+        $this->connection->executeStatement(
+            "UPDATE fluxx_workflow_step_run SET status = 'running', started_at = :startedAt WHERE step_name = 'map' AND iteration = 2",
+            ['startedAt' => (new \DateTimeImmutable('-1 hour'))->format('Y-m-d H:i:s')],
+        );
+
+        $dispatched = [];
+        $messageBus = $this->createStub(MessageBusInterface::class);
+        $messageBus->method('dispatch')->willReturnCallback(static function (object $message) use (&$dispatched): Envelope {
+            $envelope = $message instanceof Envelope ? $message : new Envelope($message);
+            $inner = $envelope->getMessage();
+
+            if ($inner instanceof RunWorkflowStepMessage) {
+                $dispatched[] = ['code' => $inner->stepCode(), 'iteration' => $inner->iteration()];
+            }
+
+            return $envelope;
+        });
+        $registry = $this->registry();
+        $settings = $this->createStub(FluxxSettingLookupInterface::class);
+        $settings->method('findValue')->willReturn(null);
+        $this->entityManager->clear();
+
+        $redispatched = (new LostStepRedispatcher(
+            new WorkflowRunRepository($registry),
+            new WorkflowStepRunRepository($registry),
+            new RuntimeWorkerStateRepository($registry),
+            new RuntimeSettingsManager($settings, 1800, 120, 60, 300, 10),
+            $messageBus,
+            $this->entityManager,
+        ))->redispatch(staleSeconds: 60);
+
+        self::assertSame([['runId' => 'run-1', 'workflowCode' => 'contacts', 'stepCode' => 'map', 'iteration' => 2]], $redispatched);
+        self::assertSame('retrying', $this->connection->fetchOne("SELECT status FROM fluxx_workflow_step_run WHERE step_name = 'map' AND iteration = 2"));
+        $this->entityManager->clear();
+        $this->drive($definition, 'fifo', 'run-1', $dispatched);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        self::assertSame(1, $this->stepRun('map', 2)->retryCount());
+    }
+
+    #[Test]
     public function the_active_runs_board_shows_a_run_held_in_its_loop(): void
     {
         $definition = $this->contactsWorkflow(pages: 4, maxInFlight: 2);
@@ -581,6 +627,39 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertSame(3, $batch->iteration());
         self::assertSame('batches', $batch->loopCode());
         self::assertSame('{"page":3}', $batch->loopCursorJson());
+    }
+
+    #[Test]
+    public function a_batch_whose_flush_closes_the_entity_manager_still_fails_its_loop(): void
+    {
+        $entityManager = $this->entityManager;
+        $definition = new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
+            WorkflowStepDefinition::loop('batches', 'Batches', maxIterations: 5, steps: [
+                new WorkflowStepDefinition('read_batch', 'Read', WorkflowStepType::Read, new LoopCallbackStep(static function () use ($entityManager): WorkflowStepResult {
+                    // A second loop run for the same loop: its insert breaks a unique key when the step is saved.
+                    $run = $entityManager->getRepository(WorkflowRun::class)->findOneBy(['runId' => 'run-1']);
+                    $entityManager->persist(new WorkflowLoopRun($run, 'batches', 5, 1));
+
+                    return new WorkflowStepResult(records: [['id' => 1]], loop: LoopControl::done());
+                })),
+            ]),
+        ]);
+        $runtime = $this->runtime($definition);
+        $this->startRun($definition);
+        $next = $runtime->runStep('run-1', 'batches');
+
+        try {
+            $runtime->runStep('run-1', $next[0]['code'], $next[0]['iteration']);
+            self::fail('The step must fail.');
+        } catch (\Throwable $exception) {
+            self::assertFalse($this->entityManager->isOpen(), sprintf('The failed flush closed the entity manager (%s).', $exception->getMessage()));
+        }
+
+        $connection = $this->connection;
+        self::assertSame('failed', $connection->fetchOne("SELECT status FROM fluxx_workflow_run WHERE run_id = 'run-1'"));
+        self::assertSame('failed', $connection->fetchOne("SELECT status FROM fluxx_workflow_loop_run WHERE loop_code = 'batches'"), 'The loop does not stay running.');
+        self::assertSame(1, (int) $connection->fetchOne("SELECT failed_iteration FROM fluxx_workflow_loop_run WHERE loop_code = 'batches'"));
+        self::assertSame('failed', $connection->fetchOne("SELECT status FROM fluxx_workflow_step_run WHERE step_name = 'batches' AND iteration IS NULL"));
     }
 
     #[Test]

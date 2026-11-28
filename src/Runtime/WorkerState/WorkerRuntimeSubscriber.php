@@ -18,6 +18,7 @@ final readonly class WorkerRuntimeSubscriber implements EventSubscriberInterface
     public function __construct(
         private RuntimeWorkerStateRecorder $workerStateRecorder,
         private FluxxTransports $transports,
+        private EntityManagerReopener $entityManagerReopener = new EntityManagerReopener(),
     ) {
     }
 
@@ -71,6 +72,9 @@ final readonly class WorkerRuntimeSubscriber implements EventSubscriberInterface
 
     public function onMessageFailed(WorkerMessageFailedEvent $event): void
     {
+        // A failed flush closed the entity manager: reopen it before writing, or this listener stops the worker.
+        $this->entityManagerReopener->reopenClosedManagers();
+
         if (!$this->transports->isFluxxTransport($event->getReceiverName())) {
             return;
         }
