@@ -197,6 +197,10 @@ statistics_chart:
     range_month: Last 30 days
     range_year: Last 12 months
     point_tooltip: "%label%: %executions% execution(s), %errors% error(s)"
+    range_label: Period
+    chart_label: "Executions per period: %executions% in total, %errors% with errors"
+    legend_succeeded: Without errors
+    legend_errors: With errors
     label_weekday: "%weekday% %month% %day%"
     label_day: "%month% %day%, %year%"
     label_month: "%month% %year%"
@@ -781,6 +785,11 @@ runtime_index:
         reclaim_pending: Reclaim pending
         release_stale_locks: Release stale locks
         finish_orphan_runs: Close orphaned runs
+        confirm_prune_workers: 'Delete the stopped workers and mark as stopped those without a heartbeat for 2 minutes?'
+        confirm_purge_dead_consumers: 'Remove from the Redis group the consumers idle for at least 60 seconds?'
+        confirm_reclaim_pending: 'Hand over to a live consumer up to 100 messages pending for at least 60 seconds?'
+        confirm_release_stale_locks: 'Release the workflow locks whose heartbeat is older than 2 minutes? Runs waiting on them will start.'
+        confirm_finish_orphan_runs: 'Send lost loop steps and overdue waits again, then close the runs no worker is handling any more?'
     lock_actions: Actions
     release_lock: Release
     release_lock_confirm: 'Release the active lock for this run? Downstream runs blocked by it will be able to proceed.'
@@ -800,6 +809,7 @@ system_health:
     subtitle: Application health metrics for Fluxx workers, queue pressure, and execution locks.
     back_to_runtime: Back to runtime
     checks_title: Health checks
+    facts_title: System
     findings_title: Findings
     findings_empty: No warning or critical finding is currently detected.
     state_healthy: Healthy

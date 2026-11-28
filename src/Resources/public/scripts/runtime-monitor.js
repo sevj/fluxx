@@ -54,6 +54,14 @@
             loadMoreMessages: runtimeMonitor.dataset.runtimeLabelLoadMoreMessages || 'Load %count% more messages',
             pausePolling: runtimeMonitor.dataset.runtimeLabelPausePolling || 'Pause polling',
             resumePolling: runtimeMonitor.dataset.runtimeLabelResumePolling || 'Resume polling',
+            lockActions: runtimeMonitor.dataset.runtimeLabelLockActions || 'Actions',
+            messageRun: runtimeMonitor.dataset.runtimeLabelMessageRun || 'Run',
+            messageState: runtimeMonitor.dataset.runtimeLabelMessageState || 'State',
+            messageWorkflow: runtimeMonitor.dataset.runtimeLabelMessageWorkflow || 'Workflow',
+            messageStep: runtimeMonitor.dataset.runtimeLabelMessageStep || 'Step',
+            messageConsumer: runtimeMonitor.dataset.runtimeLabelMessageConsumer || 'Consumer',
+            messageDelivery: runtimeMonitor.dataset.runtimeLabelMessageDelivery || 'Delivery',
+            messageAge: runtimeMonitor.dataset.runtimeLabelMessageAge || 'Age',
         };
         const summaryTarget = runtimeMonitor.querySelector('[data-runtime-summary]');
         const queueTarget = runtimeMonitor.querySelector('[data-runtime-queue]');
@@ -91,25 +99,7 @@
             // Ignore storage failures and keep polling enabled by default.
         }
 
-        runtimeMonitor.addEventListener('submit', function (event) {
-            const form = event.target instanceof HTMLFormElement
-                ? event.target
-                : event.target.closest('form');
-
-            if (!form) {
-                return;
-            }
-
-            const confirmMessage = form.getAttribute('data-lock-release-confirm');
-            if (!confirmMessage) {
-                return;
-            }
-
-            if (!window.confirm(confirmMessage)) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-        });
+        // The lock release forms carry data-confirm: switchyard.js asks before they are sent.
 
         const escapeHtml = function (value) {
             return String(value)
@@ -125,7 +115,7 @@
                 return '-';
             }
 
-            return new Date(value).toLocaleString();
+            return new Date(value).toLocaleString(locale);
         };
 
         const formatDuration = function (milliseconds) {
@@ -160,13 +150,40 @@
             return (bytes / 1048576).toFixed(1) + ' MB';
         };
 
+        const liveTarget = runtimeMonitor.querySelector('[data-runtime-live]');
+        const dotTarget = runtimeMonitor.querySelector('[data-runtime-dot]');
+        const locale = document.documentElement.lang || undefined;
+        let liveState = 'loading';
+
+        const formatTime = function (value) {
+            return value ? new Date(value).toLocaleTimeString(locale) : '-';
+        };
+
+        // The live indicator: a spinner until the first snapshot, then a dot toned by state
+        // (pulsing while polling is on), the state's label and the last refresh time.
         const setState = function (state, label) {
-            if (!stateTarget) {
+            liveState = state;
+
+            if (stateTarget) {
+                stateTarget.textContent = label;
+            }
+
+            if (liveTarget) {
+                liveTarget.className = 'sy-live' + (state === 'error' ? ' error' : state === 'offline' ? ' offline' : '');
+            }
+
+            syncLiveDot();
+        };
+
+        const syncLiveDot = function () {
+            if (!dotTarget) {
                 return;
             }
 
-            stateTarget.className = 'status-badge ' + state;
-            stateTarget.textContent = label;
+            const tones = { live: 'running', error: 'bad', offline: 'warning' };
+            dotTarget.hidden = liveState === 'loading';
+            dotTarget.className = 'sy-dot ' + (runtimePollingEnabled ? tones[liveState] || 'neutral' : 'off')
+                + (runtimePollingEnabled && liveState === 'live' ? ' pulse' : '');
         };
 
         const setError = function (message) {
@@ -181,7 +198,7 @@
             }
 
             errorTarget.hidden = false;
-            errorTarget.textContent = message;
+            errorTarget.innerHTML = '<span class="sy-dot bad"></span><div>' + escapeHtml(message) + '</div>';
         };
 
         const setRuntimeLoading = function (loading) {
@@ -189,7 +206,8 @@
                 return;
             }
 
-            runtimeLoader.hidden = !loading;
+            runtimeLoader.hidden = !(loading && liveState === 'loading');
+            syncLiveDot();
         };
 
         const syncRuntimePollingUi = function () {
@@ -208,6 +226,44 @@
             }
         };
 
+        // Table helpers: rows are display:contents inside the .sy-table grid; every cell carries
+        // its column label, shown when the table is narrow enough to turn into cards.
+        const cell = function (label, content, className) {
+            return '<span role="cell"' + (className ? ' class="' + className + '"' : '') + '>'
+                + '<span class="sy-cell-label">' + escapeHtml(label) + '</span>' + content + '</span>';
+        };
+        const stack = function (label, lines) {
+            return cell(label, '<span class="fx-stack">' + lines.filter(Boolean).join('') + '</span>');
+        };
+        const line = function (value, className) {
+            return '<span' + (className ? ' class="' + className + '"' : '') + '>' + escapeHtml(value) + '</span>';
+        };
+        const note = function (value) {
+            return line(value, 'fx-note');
+        };
+        const row = function (cells, className) {
+            return '<div class="sy-tr' + (className ? ' ' + className : '') + '" role="row">' + cells.join('') + '</div>';
+        };
+        const fullRow = function (content) {
+            return '<div class="fx-span" role="row">' + content + '</div>';
+        };
+        const empty = function (message) {
+            return fullRow('<div class="sy-empty">' + escapeHtml(message) + '</div>');
+        };
+        const loadMore = function (attribute, label, hiddenCount) {
+            return fullRow('<div class="fx-load-more"><button type="button" class="sy-btn sm" ' + attribute + '>'
+                + escapeHtml(label.replace('%count%', String(Math.min(hiddenCount, LOAD_MORE_PAGE_SIZE))))
+                + '</button></div>');
+        };
+        const badge = function (tone, label) {
+            return '<span class="sy-badge ' + tone + '">' + escapeHtml(label) + '</span>';
+        };
+        // A step type pill: Fluxx's own types by class, a host's hex colour through --step-tone.
+        const stepPill = function (tone, toneStyle, label) {
+            return '<span class="sy-step ' + escapeHtml(tone || 'custom') + '"'
+                + (toneStyle ? ' style="' + escapeHtml(toneStyle) + '"' : '') + '><i></i>' + escapeHtml(label) + '</span>';
+        };
+
         const renderSummary = function (summary) {
             if (!summaryTarget) {
                 return;
@@ -220,10 +276,10 @@
                 [labels.activeLocks, summary.activeLockCount],
                 [labels.oldestPending, formatDuration(summary.oldestPendingAgeMs)],
             ].map(function (item) {
-                return '<article class="runtime-overview-card">'
-                    + '<div class="runtime-overview-label">' + escapeHtml(item[0]) + '</div>'
-                    + '<div class="runtime-overview-value">' + escapeHtml(item[1]) + '</div>'
-                    + '</article>';
+                return '<div class="sy-kpi">'
+                    + '<div class="sy-th">' + escapeHtml(item[0]) + '</div>'
+                    + '<div class="value"><strong>' + escapeHtml(item[1] ?? '-') + '</strong></div>'
+                    + '</div>';
             }).join('');
         };
 
@@ -236,7 +292,7 @@
 
             if (!locks.length) {
                 locksVisibleCount = LOAD_MORE_PAGE_SIZE;
-                locksTarget.innerHTML = '<tr><td colspan="6" class="runtime-table-empty">' + escapeHtml(labels.noLocks) + '</td></tr>';
+                locksTarget.innerHTML = empty(labels.noLocks);
                 return;
             }
 
@@ -245,38 +301,28 @@
             const visibleLocks = locks.slice(0, locksVisibleCount);
             const hiddenLockCount = locks.length - visibleLocks.length;
             let lockRows = visibleLocks.map(function (lock) {
-                const workflow = escapeHtml(lock.workflowName || lock.workflowCode || '-')
-                    + '<div class="item-code">' + escapeHtml(lock.workflowCode || '-') + '</div>';
-                const runStatus = lock.status
-                    ? '<div class="table-note table-note-compact">' + escapeHtml(lock.status) + '</div>'
-                    : '';
-                const scope = escapeHtml(lock.scope || '-');
                 const runId = lock.runId || '';
                 const releaseUrl = lockReleaseUrlTemplate.replace('__RUN_ID__', encodeURIComponent(runId));
                 const releaseAction = runId && lockReleaseUrlTemplate
-                    ? '<form method="post" action="' + escapeHtml(releaseUrl) + '" class="inline-form" data-lock-release-confirm="' + escapeHtml(labels.releaseLockConfirm) + '">'
+                    ? '<form method="post" action="' + escapeHtml(releaseUrl) + '" class="fx-inline-form" data-confirm="' + escapeHtml(labels.releaseLockConfirm) + '">'
                         + '<input type="hidden" name="_token" value="' + escapeHtml(lockReleaseToken) + '">'
                         + '<input type="hidden" name="_redirect" value="' + escapeHtml(window.location.pathname) + '">'
-                        + '<button type="submit" class="danger-button danger-button-compact"><span class="button-label">' + escapeHtml(labels.releaseLock) + '</span></button>'
+                        + '<button type="submit" class="sy-btn sm dng">' + escapeHtml(labels.releaseLock) + '</button>'
                         + '</form>'
                     : '';
 
-                return '<tr>'
-                    + '<td data-label="' + escapeHtml(labels.lockWorkflow) + '">' + workflow + '</td>'
-                    + '<td data-label="' + escapeHtml(labels.lockRun) + '"><span class="run-id">' + escapeHtml(runId || '-') + '</span>' + runStatus + '</td>'
-                    + '<td data-label="' + escapeHtml(labels.lockScope) + '"><span class="system-chip">' + scope + '</span></td>'
-                    + '<td data-label="' + escapeHtml(labels.lockKey) + '"><span class="item-code">' + escapeHtml(lock.lockKey || '-') + '</span>'
-                    + (lock.businessPartitionKey ? '<div class="table-note table-note-compact">' + escapeHtml(lock.businessPartitionKey) + '</div>' : '')
-                    + '</td>'
-                    + '<td data-label="' + escapeHtml(labels.lockAcquired) + '"><span class="metric-value">' + escapeHtml(formatDateTime(lock.acquiredAt)) + '</span></td>'
-                    + '<td data-label="' + escapeHtml(labels.releaseLock) + '">' + releaseAction + '</td>'
-                    + '</tr>';
+                return row([
+                    stack(labels.lockWorkflow, [line(lock.workflowName || lock.workflowCode || '-', 'strong'), note(lock.workflowCode || '-')]),
+                    stack(labels.lockRun, [line(runId || '-', 'sy-m'), lock.status ? note(lock.status) : '']),
+                    cell(labels.lockScope, '<span class="sy-chip fx-chip-wrap">' + escapeHtml(lock.scope || '-') + '</span>'),
+                    stack(labels.lockKey, [line(lock.lockKey || '-', 'fx-break'), lock.businessPartitionKey ? note(lock.businessPartitionKey) : '']),
+                    cell(labels.lockAcquired, escapeHtml(formatDateTime(lock.acquiredAt))),
+                    cell(labels.lockActions, releaseAction, 'r'),
+                ]);
             }).join('');
 
             if (hiddenLockCount > 0) {
-                lockRows += '<tr><td colspan="6" class="runtime-table-empty"><button type="button" class="secondary-button" data-runtime-load-more-locks>'
-                    + escapeHtml(labels.loadMoreLocks.replace('%count%', String(Math.min(hiddenLockCount, LOAD_MORE_PAGE_SIZE))))
-                    + '</button></td></tr>';
+                lockRows += loadMore('data-runtime-load-more-locks', labels.loadMoreLocks, hiddenLockCount);
             }
 
             locksTarget.innerHTML = lockRows;
@@ -299,45 +345,37 @@
             rateLimitSection.hidden = false;
 
             if (monitoringFailed) {
-                rateLimitTarget.innerHTML = '<tr><td colspan="5" class="runtime-table-empty">'
-                    + escapeHtml(rateLimiters.error || labels.rateLimitError)
-                    + '</td></tr>';
+                rateLimitTarget.innerHTML = empty((rateLimiters && rateLimiters.error) || labels.rateLimitError);
                 return;
             }
 
             rateLimitTarget.innerHTML = rows.map(function (limiter) {
                 if (!limiter.ok) {
-                    return '<tr>'
-                        + '<td data-label="' + escapeHtml(labels.rateLimitName) + '"><span class="run-id">' + escapeHtml(limiter.name) + '</span></td>'
-                        + '<td colspan="4" data-label="' + escapeHtml(labels.rateLimitUsage) + '"><div class="table-note metric-error">' + escapeHtml(limiter.error || labels.rateLimitError) + '</div></td>'
-                        + '</tr>';
+                    return row([
+                        cell(labels.rateLimitName, line(limiter.name, 'strong')),
+                        cell(labels.rateLimitUsage, line(limiter.error || labels.rateLimitError, 'fx-error'), 'fx-span-rest'),
+                    ], 'bad');
                 }
 
                 const remaining = limiter.remaining ?? 0;
                 const limit = limiter.limit ?? 0;
                 const used = Math.min(Math.max(limiter.usedPercent ?? 0, 0), 100);
-                const toneClass = used >= 90 ? ' runtime-limiter-fill-danger' : used >= 70 ? ' runtime-limiter-fill-warn' : '';
-                const usage = '<div class="active-run-progress">'
-                    + '<div class="active-run-progress-bar"><div class="active-run-progress-fill' + toneClass + '" style="width: ' + used + '%;"></div></div>'
-                    + '<span class="active-run-progress-label metric-value">' + used + '%</span>'
-                    + '</div>';
+                const tone = used >= 90 ? 'bad' : used >= 70 ? 'warning' : 'ok';
+                const usage = '<span class="sy-quota fx-grow"><span class="sy-bar-track fx-track ' + tone + '"><span style="width: ' + used + '%"></span></span><span>' + escapeHtml(used + '%') + '</span></span>';
                 const retry = limiter.accepted
                     ? '-'
-                    : '<span class="metric-value">' + escapeHtml(formatDuration(limiter.retryAfterMs)) + '</span>'
-                        + '<div class="table-note table-note-compact">' + escapeHtml(formatDateTime(limiter.retryAfterAt)) + '</div>';
-
+                    : '<span class="fx-stack">' + line(formatDuration(limiter.retryAfterMs)) + note(formatDateTime(limiter.retryAfterAt)) + '</span>';
                 const reset = limiter.resetMs === null || limiter.resetMs === undefined
                     ? '-'
-                    : '<span class="metric-value">' + escapeHtml(formatDuration(limiter.resetMs)) + '</span>'
-                        + '<div class="table-note table-note-compact">' + escapeHtml(formatDateTime(limiter.resetAt)) + '</div>';
+                    : '<span class="fx-stack">' + line(formatDuration(limiter.resetMs)) + note(formatDateTime(limiter.resetAt)) + '</span>';
 
-                return '<tr>'
-                    + '<td data-label="' + escapeHtml(labels.rateLimitName) + '"><span class="run-id">' + escapeHtml(limiter.name) + '</span></td>'
-                    + '<td data-label="' + escapeHtml(labels.rateLimitRemaining) + '"><span class="metric-value">' + escapeHtml(remaining + ' / ' + limit) + '</span></td>'
-                    + '<td data-label="' + escapeHtml(labels.rateLimitUsage) + '">' + usage + '</td>'
-                    + '<td data-label="' + escapeHtml(labels.rateLimitRetry) + '">' + retry + '</td>'
-                    + '<td data-label="' + escapeHtml(labels.rateLimitReset) + '">' + reset + '</td>'
-                    + '</tr>';
+                return row([
+                    cell(labels.rateLimitName, line(limiter.name, 'strong')),
+                    cell(labels.rateLimitRemaining, escapeHtml(remaining + ' / ' + limit), 'r'),
+                    cell(labels.rateLimitUsage, usage),
+                    cell(labels.rateLimitRetry, retry),
+                    cell(labels.rateLimitReset, reset),
+                ]);
             }).join('');
         };
 
@@ -355,19 +393,13 @@
                 };
             }
 
-            queueTarget.innerHTML = ''
-                + '<section class="definition-block definition-block-compact">'
-                + '<div class="definition-label">' + escapeHtml(labels.transport) + '</div>'
-                + '<div class="definition-inline-list"><div class="definition-inline-item"><span class="definition-inline-value">' + escapeHtml(queue.name || '-') + '</span></div></div>'
-                + '</section>'
-                + '<section class="definition-block definition-block-compact">'
-                + '<div class="definition-label">' + escapeHtml(labels.stream) + '</div>'
-                + '<div class="definition-inline-list"><div class="definition-inline-item"><span class="definition-inline-value">' + escapeHtml(queue.stream || '-') + '</span></div></div>'
-                + '</section>'
-                + '<section class="definition-block definition-block-compact">'
-                + '<div class="definition-label">' + escapeHtml(labels.group) + '</div>'
-                + '<div class="definition-inline-list"><div class="definition-inline-item"><span class="definition-inline-value">' + escapeHtml(queue.group || '-') + '</span></div></div>'
-                + '</section>';
+            queueTarget.innerHTML = [
+                [labels.transport, queue.name],
+                [labels.stream, queue.stream],
+                [labels.group, queue.group],
+            ].map(function (item) {
+                return '<dt>' + escapeHtml(item[0]) + '</dt><dd>' + escapeHtml(item[1] || '-') + '</dd>';
+            }).join('');
         };
 
         const renderWorkers = function (workers) {
@@ -380,74 +412,60 @@
             });
 
             if (!visibleWorkers.length) {
-                workersTarget.innerHTML = '<tr><td colspan="6" class="runtime-table-empty">' + escapeHtml(labels.noWorkers) + '</td></tr>';
+                workersTarget.innerHTML = empty(labels.noWorkers);
                 return;
             }
 
+            const stateLabelMap = {
+                processing: labels.workerStateProcessing,
+                active: labels.workerStateActive,
+                idle: labels.workerStateIdle,
+                offline: labels.stateOffline,
+                stopped: labels.workerStateStopped,
+            };
+            const stateToneMap = {
+                processing: 'running',
+                active: 'running',
+                idle: 'neutral',
+                offline: 'bad',
+                stopped: 'bad',
+            };
+
             workersTarget.innerHTML = visibleWorkers.map(function (worker) {
-                const stateLabelMap = {
-                    processing: labels.workerStateProcessing,
-                    active: labels.workerStateActive,
-                    idle: labels.workerStateIdle,
-                    offline: labels.stateOffline,
-                    stopped: labels.workerStateStopped,
-                };
-                const statusClassMap = {
-                    processing: 'status-badge-running',
-                    active: 'status-badge-running',
-                    idle: 'status-badge-pending',
-                    offline: 'status-badge-failed',
-                    stopped: 'status-badge-failed',
-                };
-                const statusClass = statusClassMap[worker.state] || 'status-badge-pending';
                 const workerMeta = [];
-                const currentToneStyle = worker.stepTypeToneStyle ? ' style="' + escapeHtml(worker.stepTypeToneStyle) + '"' : '';
+                const progress = worker.stepProgress
+                    ? '<span class="sy-quota fx-progress"><span class="sy-bar-track fx-track" role="progressbar" aria-valuenow="' + escapeHtml(worker.stepProgress.percent) + '" aria-valuemin="0" aria-valuemax="100"><span style="width: ' + escapeHtml(worker.stepProgress.percent) + '%"></span></span>'
+                        + (worker.stepProgress.label ? '<span>' + escapeHtml(worker.stepProgress.label) + '</span>' : '')
+                        + '<span>' + escapeHtml(worker.stepProgress.done) + ' / ' + escapeHtml(worker.stepProgress.total) + '</span></span>'
+                    : '';
                 const currentMessage = worker.currentMessageClass
-                    ? '<div class="runtime-step-cell step-tone-' + escapeHtml(worker.stepTypeTone || 'custom') + ' step-tone-surface"' + currentToneStyle + '>'
-                        + (worker.stepTypeLabel
-                            ? '<span class="step-tone-pill">' + escapeHtml(worker.stepTypeLabel) + '</span>'
-                            : '')
-                        + '<div class="runtime-step-name">' + escapeHtml(worker.stepName || worker.stepCode || labels.workerMessage) + '</div>'
-                        + (worker.stepProgress
-                            ? '<div class="active-run-step-progress">'
-                                + '<span class="active-run-step-progress-bar" role="progressbar" aria-valuenow="' + escapeHtml(worker.stepProgress.percent) + '" aria-valuemin="0" aria-valuemax="100"><span class="active-run-step-progress-fill" style="width: ' + escapeHtml(worker.stepProgress.percent) + '%"></span></span>'
-                                + (worker.stepProgress.label ? '<span>' + escapeHtml(worker.stepProgress.label) + '</span>' : '')
-                                + '<span>' + escapeHtml(worker.stepProgress.done) + ' / ' + escapeHtml(worker.stepProgress.total) + '</span>'
-                                + '</div>'
-                            : '')
-                        + (worker.workflowName || worker.workflowCode
-                            ? '<div class="table-note table-note-compact">' + escapeHtml(worker.workflowName || worker.workflowCode || '-') + '</div>'
-                            : '')
-                        + (worker.runId
-                            ? '<div class="item-code">Run ' + escapeHtml(worker.runId) + '</div>'
-                            : '')
-                        + (worker.currentTransportMessageId
-                            ? '<div class="item-code">' + escapeHtml(worker.currentTransportMessageId) + '</div>'
-                            : '')
-                        + '<div class="table-note table-note-compact">' + escapeHtml(worker.currentMessageClass) + '</div>'
-                    + '</div>'
-                    : '<div class="runtime-worker-empty">' + escapeHtml(labels.workerCurrentEmpty) + '</div>';
+                    ? '<span class="fx-stack">'
+                        + '<span class="fx-step-line">' + (worker.stepTypeLabel ? stepPill(worker.stepTypeTone, worker.stepTypeToneStyle, worker.stepTypeLabel) : '')
+                        + line(worker.stepName || worker.stepCode || labels.workerMessage, 'strong') + '</span>'
+                        + progress
+                        + (worker.workflowName || worker.workflowCode ? note(worker.workflowName || worker.workflowCode) : '')
+                        + (worker.runId ? note(labels.lockRun + ' ' + worker.runId) : '')
+                        + (worker.currentTransportMessageId ? note(worker.currentTransportMessageId) : '')
+                        + note(worker.currentMessageClass)
+                        + '</span>'
+                    : line(labels.workerCurrentEmpty, 'sy-mu');
 
                 if (worker.host) {
-                    workerMeta.push(escapeHtml(worker.host));
+                    workerMeta.push(worker.host);
                 }
 
                 if (worker.pid) {
-                    workerMeta.push('PID ' + escapeHtml(worker.pid));
+                    workerMeta.push('PID ' + worker.pid);
                 }
 
-                return '<tr>'
-                    + '<td data-label="' + escapeHtml(labels.workerName) + '"><span class="run-id">' + escapeHtml(worker.name) + '</span>'
-                    + (workerMeta.length ? '<div class="table-note table-note-compact">' + workerMeta.join(' / ') + '</div>' : '')
-                    + '</td>'
-                    + '<td data-label="' + escapeHtml(labels.workerState) + '"><span class="status-badge ' + statusClass + '">' + escapeHtml(stateLabelMap[worker.state] || worker.state || '-') + '</span></td>'
-                    + '<td data-label="' + escapeHtml(labels.workerPending) + '"><span class="metric-value">' + escapeHtml(worker.pendingCount) + '</span></td>'
-                    + '<td data-label="' + escapeHtml(labels.workerCurrent) + '">' + currentMessage + '</td>'
-                    + '<td data-label="' + escapeHtml(labels.workerRuntime) + '"><span class="metric-value">' + escapeHtml(formatDuration(worker.processingDurationMs)) + '</span>'
-                    + '<div class="table-note table-note-compact">' + escapeHtml(formatMemory(worker.memoryBytes)) + '</div></td>'
-                    + '<td data-label="' + escapeHtml(labels.workerLastSeen) + '"><span class="metric-value">' + escapeHtml(formatDateTime(worker.lastSeenAt)) + '</span>'
-                    + '<div class="table-note table-note-compact">' + escapeHtml(formatDuration(worker.idleMs)) + '</div></td>'
-                    + '</tr>';
+                return row([
+                    stack(labels.workerName, [line(worker.name, 'strong'), workerMeta.length ? note(workerMeta.join(' / ')) : '']),
+                    cell(labels.workerState, badge(stateToneMap[worker.state] || 'neutral', stateLabelMap[worker.state] || worker.state || '-')),
+                    cell(labels.workerPending, escapeHtml(worker.pendingCount ?? '-'), 'r'),
+                    cell(labels.workerCurrent, currentMessage),
+                    stack(labels.workerRuntime, [line(formatDuration(worker.processingDurationMs)), note(formatMemory(worker.memoryBytes))]),
+                    stack(labels.workerLastSeen, [line(formatDateTime(worker.lastSeenAt)), note(formatDuration(worker.idleMs))]),
+                ]);
             }).join('');
         };
 
@@ -460,46 +478,38 @@
 
             if (!messages.length) {
                 messagesVisibleCount = LOAD_MORE_PAGE_SIZE;
-                messagesTarget.innerHTML = '<tr><td colspan="7" class="runtime-table-empty">' + escapeHtml(labels.noMessages) + '</td></tr>';
+                messagesTarget.innerHTML = empty(labels.noMessages);
                 return;
             }
 
             const visibleMessages = messages.slice(0, messagesVisibleCount);
             const hiddenMessageCount = messages.length - visibleMessages.length;
             let messageRows = visibleMessages.map(function (message) {
-                const stateClass = message.state === 'in_flight' ? 'status-badge-running' : 'status-badge-pending';
-                const consumer = message.consumerName || '-';
-                const delivery = message.deliveryCount === null ? '-' : message.deliveryCount;
-                const workflow = escapeHtml(message.workflowName || message.workflowCode || '-') + '<div class="item-code">' + escapeHtml(message.workflowCode || '-') + '</div>';
+                const inFlight = message.state === 'in_flight';
+                const delivery = message.deliveryCount === null || message.deliveryCount === undefined ? '-' : message.deliveryCount;
                 const runtime = message.durationMs !== null || message.memoryPeakBytes !== null
-                    ? '<div class="table-note table-note-compact">' + escapeHtml(formatDuration(message.durationMs)) + ' / ' + escapeHtml(formatMemory(message.memoryPeakBytes)) + '</div>'
+                    ? note(formatDuration(message.durationMs) + ' / ' + formatMemory(message.memoryPeakBytes))
                     : '';
-                const error = message.errorMessage
-                    ? '<div class="table-note metric-error">' + escapeHtml(message.errorMessage) + '</div>'
-                    : '';
-                const toneStyle = message.stepTypeToneStyle ? ' style="' + escapeHtml(message.stepTypeToneStyle) + '"' : '';
 
-                return '<tr>'
-                    + '<td><span class="run-id">' + escapeHtml(message.runId) + '</span><div class="item-code">' + escapeHtml(message.id) + '</div></td>'
-                    + '<td><span class="status-badge ' + stateClass + '">' + escapeHtml(message.state === 'in_flight' ? labels.inFlightState : labels.queued) + '</span></td>'
-                    + '<td>' + workflow + '</td>'
-                    + '<td><div class="runtime-step-cell step-tone-' + escapeHtml(message.stepTypeTone || 'custom') + ' step-tone-surface"' + toneStyle + '>'
-                    + '<span class="step-tone-pill">' + escapeHtml(message.stepTypeLabel || message.stepType || '-') + '</span>'
-                    + '<div class="runtime-step-name">' + escapeHtml(message.stepName || message.stepCode || '-') + '</div>'
-                    + '<div class="item-code">' + escapeHtml(message.stepCode || '-') + '</div>'
-                    + runtime
-                    + error
-                    + '</div></td>'
-                    + '<td><span class="run-id">' + escapeHtml(consumer) + '</span></td>'
-                    + '<td><span class="metric-value">' + escapeHtml(delivery) + '</span></td>'
-                    + '<td><span class="metric-value">' + escapeHtml(formatDuration(message.ageMs)) + '</span><div class="table-note table-note-compact">' + escapeHtml(formatDateTime(message.enqueuedAt)) + '</div></td>'
-                    + '</tr>';
+                return row([
+                    stack(labels.messageRun, [line(message.runId, 'sy-m'), note(message.id)]),
+                    cell(labels.messageState, badge(inFlight ? 'running' : 'neutral', inFlight ? labels.inFlightState : labels.queued)),
+                    stack(labels.messageWorkflow, [line(message.workflowName || message.workflowCode || '-', 'strong'), note(message.workflowCode || '-')]),
+                    cell(labels.messageStep, '<span class="fx-stack">'
+                        + '<span class="fx-step-line">' + stepPill(message.stepTypeTone, message.stepTypeToneStyle, message.stepTypeLabel || message.stepType || '-')
+                        + line(message.stepName || message.stepCode || '-', 'strong') + '</span>'
+                        + note(message.stepCode || '-')
+                        + runtime
+                        + (message.errorMessage ? line(message.errorMessage, 'fx-error') : '')
+                        + '</span>'),
+                    cell(labels.messageConsumer, escapeHtml(message.consumerName || '-')),
+                    cell(labels.messageDelivery, escapeHtml(delivery), 'r'),
+                    stack(labels.messageAge, [line(formatDuration(message.ageMs)), note(formatDateTime(message.enqueuedAt))]),
+                ], message.errorMessage ? 'bad' : '');
             }).join('');
 
             if (hiddenMessageCount > 0) {
-                messageRows += '<tr><td colspan="7" class="runtime-table-empty"><button type="button" class="secondary-button" data-runtime-load-more-messages>'
-                    + escapeHtml(labels.loadMoreMessages.replace('%count%', String(Math.min(hiddenMessageCount, LOAD_MORE_PAGE_SIZE))))
-                    + '</button></td></tr>';
+                messageRows += loadMore('data-runtime-load-more-messages', labels.loadMoreMessages, hiddenMessageCount);
             }
 
             messagesTarget.innerHTML = messageRows;
@@ -514,24 +524,25 @@
             renderMessages(snapshot.messages || []);
 
             if (refreshTarget) {
-                refreshTarget.textContent = snapshot.refreshedAt ? new Date(snapshot.refreshedAt).toLocaleTimeString() : '-';
+                refreshTarget.textContent = formatTime(snapshot.refreshedAt);
             }
 
             if (snapshot.ok) {
                 setError(null);
-                setState('status-badge-completed', labels.stateLive);
+                setState('live', labels.stateLive);
             } else {
                 setError(snapshot.error || labels.refreshFailed);
-                setState('status-badge-failed', labels.stateError);
+                setState('error', labels.stateError);
             }
         };
 
-        const refreshSnapshot = async function (generation) {
+        // once: a single snapshot while polling is paused, so a page opened paused still shows data.
+        const refreshSnapshot = async function (generation, once) {
             if (!snapshotUrl || requestInFlight) {
                 return;
             }
 
-            if (!runtimePollingEnabled || generation !== runtimePollingGeneration) {
+            if (!once && (!runtimePollingEnabled || generation !== runtimePollingGeneration)) {
                 syncRuntimePollingUi();
 
                 return;
@@ -553,22 +564,23 @@
                 renderSnapshot(snapshot);
             } catch (error) {
                 setError(labels.refreshFailed);
-                setState('status-badge-failed', labels.stateOffline);
+                setState('offline', labels.stateOffline);
 
                 if (refreshTarget) {
                     refreshTarget.textContent = labels.refreshFailed;
                 }
             } finally {
                 requestInFlight = false;
-                if (generation !== runtimePollingGeneration || !runtimePollingEnabled) {
-                    syncRuntimePollingUi();
-                    return;
-                }
-
                 syncRuntimePollingUi();
-                runtimeRefreshTimer = window.setTimeout(function () {
-                    refreshSnapshot(generation);
-                }, 1000);
+
+                // Polling may have been resumed while this request was running: keep one chain going
+                // with the current generation.
+                if (runtimePollingEnabled && runtimeRefreshTimer === null) {
+                    runtimeRefreshTimer = window.setTimeout(function () {
+                        runtimeRefreshTimer = null;
+                        refreshSnapshot(runtimePollingGeneration);
+                    }, 1000);
+                }
             }
         };
 
@@ -615,6 +627,6 @@
         }
 
         syncRuntimePollingUi();
-        refreshSnapshot(runtimePollingGeneration);
+        refreshSnapshot(runtimePollingGeneration, !runtimePollingEnabled);
     });
 }());

@@ -14,6 +14,10 @@ use Fluxx\Ui\AssetVersion;
 use Fluxx\Ui\RunReportView;
 use Fluxx\Ui\RunTimelineStepView;
 use Fluxx\Ui\RunTimelineView;
+use Fluxx\Ui\SystemHealthCheckView;
+use Fluxx\Ui\SystemHealthFactView;
+use Fluxx\Ui\SystemHealthFindingView;
+use Fluxx\Ui\SystemHealthView;
 use Fluxx\Ui\WorkflowChoiceView;
 use Fluxx\Ui\WorkflowStatisticsPointView;
 use Fluxx\Ui\WorkflowStatisticsRangeView;
@@ -24,6 +28,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Ui\Asset\AssetPackages;
+use Switchyard\Ui\Asset\AssetRoutes;
 use Switchyard\Ui\Twig\UiExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Component\Routing\Generator\UrlGenerator;
@@ -374,7 +379,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('name="range" value="week"', $html);
         self::assertMatchesRegularExpression('/value="contacts" selected/', $html);
         self::assertDoesNotMatchRegularExpression('/value="orders" selected/', $html);
-        self::assertStringContainsString('class="empty"', $html);
+        self::assertStringContainsString('class="sy-empty"', $html);
     }
 
     #[Test]
@@ -399,13 +404,89 @@ final class TemplateRenderingTest extends TestCase
             'range_params' => [],
         ]);
 
-        self::assertSame(1, substr_count($html, 'statistics-bar-executions'));
-        self::assertSame(1, substr_count($html, 'statistics-bar-errors'));
-        self::assertSame(1, substr_count($html, 'statistics-axis-label'));
-        self::assertStringContainsString('<span style="bottom: 100%;">8</span>', $html);
-        self::assertStringContainsString('<span style="bottom: 50%;">4</span>', $html);
-        self::assertStringContainsString('<span style="bottom: 0%;">0</span>', $html);
-        self::assertSame(2, substr_count($html, 'statistics-gridline'));
+        // 8 executions on a scale of 8 fill the 144 px plot (6 to 150): 6 without errors on top of 2 errors.
+        self::assertSame(1, substr_count($html, 'class="b-ok"'));
+        self::assertSame(1, substr_count($html, 'class="b-bad"'));
+        self::assertStringContainsString('class="b-ok" x="3.75%" y="6" width="42.5%" height="108"', $html);
+        self::assertStringContainsString('class="b-bad" x="3.75%" y="114" width="42.5%" height="36"', $html);
+        self::assertSame(1, substr_count($html, 'text-anchor="middle"'));
+        self::assertStringContainsString('y="9" text-anchor="end">8</text>', $html);
+        self::assertStringContainsString('y="81" text-anchor="end">4</text>', $html);
+        self::assertStringContainsString('y="153" text-anchor="end">0</text>', $html);
+        self::assertSame(3, substr_count($html, '<line '));
+    }
+
+    #[Test]
+    public function theHealthPageTonesEachCheckAndFactByItsState(): void
+    {
+        $html = $this->twig(admin: true)->render('@Fluxx/runtime/health.html.twig', [
+            'health' => new SystemHealthView(
+                ok: false,
+                overallState: 'critical',
+                refreshedAt: new \DateTimeImmutable('2026-11-28 14:05:12'),
+                summary: [],
+                facts: [new SystemHealthFactView('system_health.fact_php', '8.4.28'), new SystemHealthFactView('system_health.fact_opcache', 'disabled', 'warning')],
+                metrics: [],
+                checks: [
+                    new SystemHealthCheckView('system_health.check_workers', 'critical', 'No active worker.'),
+                    new SystemHealthCheckView('system_health.check_locks', 'warning', 'One old lock.'),
+                    new SystemHealthCheckView('system_health.check_alerts', 'healthy', 'No alert.'),
+                ],
+                findings: [new SystemHealthFindingView('critical', 'No active worker detected', 'Messages are waiting and no worker reads them.')],
+                workers: [],
+                activeLocks: [],
+            ),
+        ]);
+
+        self::assertStringContainsString('<div class="sy-check-row bad"><span class="sy-dot bad"></span><span class="n">Worker health</span><span>No active worker.</span>', $html);
+        self::assertStringContainsString('<div class="sy-check-row warning"><span class="sy-dot warning"></span>', $html);
+        self::assertStringContainsString('<div class="sy-check-row"><span class="sy-dot ok"></span><span class="n">Active alerts</span><span class="sy-mu">No alert.</span>', $html);
+        self::assertStringContainsString('<dd class="warning fx-tone">disabled</dd>', $html);
+        self::assertStringContainsString('<dd>8.4.28</dd>', $html);
+        self::assertStringContainsString('Last refresh 14:05:12', $html);
+        self::assertStringContainsString('fluxx_runtime_index', $html);
+        self::assertStringContainsString('<div class="sy-check-row bad"><span class="sy-dot bad"></span><span class="n">No active worker detected</span><span>Messages are waiting and no worker reads them.</span>', $html);
+    }
+
+    #[Test]
+    public function theConfigurationPageKeepsBothFormsAndHidesTheInactiveTab(): void
+    {
+        $html = $this->twig(admin: true)->render('@Fluxx/configuration/index.html.twig', [
+            'activeTab' => 'daily_recap',
+            'runtimeSettings' => ['staleLockTimeoutSeconds' => 1800, 'workerHeartbeatTimeoutSeconds' => 120, 'healthWarningThresholdSeconds' => 60, 'healthCriticalThresholdSeconds' => 300, 'maxGlobalRetries' => 10],
+            'dailyRecapSettings' => ['enabled' => false, 'sendEmptyReport' => true, 'recipients' => ['ops@example.com', 'dev@example.com'], 'sender' => 'fluxx@example.com', 'subjectPrefix' => '[Fluxx]', 'timezone' => 'Europe/Paris'],
+        ]);
+
+        self::assertSame(2, substr_count($html, '<form method="post"'));
+        self::assertStringContainsString('id="configuration-runtime" class="sy-panel" role="tabpanel" aria-labelledby="configuration-runtime-title" hidden>', $html);
+        self::assertStringContainsString('id="configuration-daily-recap" class="sy-panel" role="tabpanel" aria-labelledby="configuration-daily-recap-title">', $html);
+        self::assertStringContainsString('fluxx_configuration_index?tab=daily_recap" aria-controls="configuration-daily-recap" aria-selected="true"', $html);
+        self::assertStringContainsString('name="stale_lock_timeout_seconds" value="1800" min="1" max="86400"', $html);
+        self::assertStringContainsString('name="max_global_retries" value="10" min="0" max="100"', $html);
+        self::assertStringContainsString('name="enabled" value="1"><span class="knob">', $html);
+        self::assertStringContainsString('name="send_empty_report" value="1" checked>', $html);
+        self::assertStringContainsString(">ops@example.com\ndev@example.com</textarea>", $html);
+        self::assertSame(2, substr_count($html, 'name="_token" value="token"'));
+    }
+
+    #[Test]
+    public function theRuntimeSkeletonGivesTheMonitorItsTargetsLabelsAndMaintenanceForms(): void
+    {
+        $html = $this->twig(admin: true)->render('@Fluxx/runtime/index.html.twig');
+
+        foreach (['prune_workers', 'purge_dead_consumers', 'reclaim_pending', 'release_stale_locks', 'finish_orphan_runs'] as $action) {
+            self::assertStringContainsString('<input type="hidden" name="action" value="'.$action.'">', $html);
+        }
+        self::assertSame(5, substr_count($html, '<input type="hidden" name="_redirect" value="fluxx_runtime_index">'));
+        self::assertSame(5, substr_count($html, '<form method="post" action="fluxx_runtime_self_heal" data-confirm="'));
+        self::assertStringContainsString('data-confirm="Release the workflow locks whose heartbeat is older than 2 minutes? Runs waiting on them will start."', $html);
+
+        foreach (['data-runtime-summary', 'data-runtime-queue', 'data-runtime-ratelimit-section', 'data-runtime-ratelimit', 'data-runtime-locks', 'data-runtime-workers', 'data-runtime-messages', 'data-runtime-state', 'data-runtime-refresh', 'data-runtime-error', 'data-runtime-loader', 'data-runtime-poll-toggle', 'data-runtime-live', 'data-runtime-dot'] as $target) {
+            self::assertStringContainsString($target, $html);
+        }
+        self::assertStringContainsString('data-runtime-lock-release-url="fluxx_runtime_lock_release?runId=__RUN_ID__"', $html);
+        self::assertStringContainsString('data-runtime-label-release-lock-confirm="Release the active lock for this run? Downstream runs blocked by it will be able to proceed."', $html);
+        self::assertStringContainsString('data-runtime-label-message-delivery="Delivery"', $html);
     }
 
     #[Test]
@@ -497,6 +578,17 @@ final class TemplateRenderingTest extends TestCase
     }
 
     /**
+     * The asset route, so that sy_icon() and sy_asset() can build their URLs.
+     */
+    private static function uiRoutes(): RouteCollection
+    {
+        $routes = new RouteCollection();
+        AssetRoutes::add($routes, '/switchyard');
+
+        return $routes;
+    }
+
+    /**
      * @param array<string, list<mixed>> $flashes
      */
     private function twig(bool $admin, string $locale = 'en', array $flashes = []): Environment
@@ -516,7 +608,7 @@ final class TemplateRenderingTest extends TestCase
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
         $twig->addExtension(new AssetExtension(new AssetVersion()));
-        $twig->addExtension(new UiExtension(new AssetPackages(['ui' => __DIR__.'/../../vendor/sevj/switchyard-ui/public']), new UrlGenerator(new RouteCollection(), new RequestContext())));
+        $twig->addExtension(new UiExtension(new AssetPackages(['ui' => __DIR__.'/../../vendor/sevj/switchyard-ui/public']), new UrlGenerator(self::uiRoutes(), new RequestContext())));
         $twig->addFunction(new TwigFunction('path', static function (string $route, array $parameters = []): string {
             $query = isset($parameters['v']) ? ['v' => $parameters['v']] : $parameters;
 
