@@ -4010,3 +4010,8 @@ a.run-report-check-cell.is-deviation:focus-visible {
 .fx-chart g:focus { outline: none; }
 .fx-chart g:hover .b-ok, .fx-chart g:focus-visible .b-ok { fill: var(--sy-accent); }
 }
+
+/* Admin screens: system health. */
+@layer fluxx-ui {
+.fx-health-facts { margin: 0; padding: 16px 20px; }
+}

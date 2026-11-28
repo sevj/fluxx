@@ -14,6 +14,9 @@ use Fluxx\Ui\AssetVersion;
 use Fluxx\Ui\RunReportView;
 use Fluxx\Ui\RunTimelineStepView;
 use Fluxx\Ui\RunTimelineView;
+use Fluxx\Ui\SystemHealthCheckView;
+use Fluxx\Ui\SystemHealthFactView;
+use Fluxx\Ui\SystemHealthView;
 use Fluxx\Ui\WorkflowChoiceView;
 use Fluxx\Ui\WorkflowStatisticsPointView;
 use Fluxx\Ui\WorkflowStatisticsRangeView;
@@ -24,6 +27,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Ui\Asset\AssetPackages;
+use Switchyard\Ui\Asset\AssetRoutes;
 use Switchyard\Ui\Twig\UiExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Component\Routing\Generator\UrlGenerator;
@@ -411,6 +415,37 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
+    public function theHealthPageTonesEachCheckAndFactByItsState(): void
+    {
+        $html = $this->twig(admin: true)->render('@Fluxx/runtime/health.html.twig', [
+            'health' => new SystemHealthView(
+                ok: false,
+                overallState: 'critical',
+                refreshedAt: new \DateTimeImmutable('2026-11-28 14:05:12'),
+                summary: [],
+                facts: [new SystemHealthFactView('system_health.fact_php', '8.4.28'), new SystemHealthFactView('system_health.fact_opcache', 'disabled', 'warning')],
+                metrics: [],
+                checks: [
+                    new SystemHealthCheckView('system_health.check_workers', 'critical', 'No active worker.'),
+                    new SystemHealthCheckView('system_health.check_locks', 'warning', 'One old lock.'),
+                    new SystemHealthCheckView('system_health.check_alerts', 'healthy', 'No alert.'),
+                ],
+                findings: [],
+                workers: [],
+                activeLocks: [],
+            ),
+        ]);
+
+        self::assertStringContainsString('<div class="sy-check-row bad"><span class="sy-dot bad"></span><span class="n">Worker health</span><span>No active worker.</span>', $html);
+        self::assertStringContainsString('<div class="sy-check-row warning"><span class="sy-dot warning"></span>', $html);
+        self::assertStringContainsString('<div class="sy-check-row"><span class="sy-dot ok"></span><span class="n">Active alerts</span><span class="sy-mu">No alert.</span>', $html);
+        self::assertStringContainsString('<dd class="warning fx-tone">disabled</dd>', $html);
+        self::assertStringContainsString('<dd>8.4.28</dd>', $html);
+        self::assertStringContainsString('Last refresh 14:05:12', $html);
+        self::assertStringContainsString('fluxx_runtime_index', $html);
+    }
+
+    #[Test]
     public function theRunCatalogSearchesAndFiltersThroughASingleForm(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/runs/index.html.twig', [
@@ -499,6 +534,17 @@ final class TemplateRenderingTest extends TestCase
     }
 
     /**
+     * The asset route, so that sy_icon() and sy_asset() can build their URLs.
+     */
+    private static function uiRoutes(): RouteCollection
+    {
+        $routes = new RouteCollection();
+        AssetRoutes::add($routes, '/switchyard');
+
+        return $routes;
+    }
+
+    /**
      * @param array<string, list<mixed>> $flashes
      */
     private function twig(bool $admin, string $locale = 'en', array $flashes = []): Environment
@@ -518,7 +564,7 @@ final class TemplateRenderingTest extends TestCase
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
         $twig->addExtension(new AssetExtension(new AssetVersion()));
-        $twig->addExtension(new UiExtension(new AssetPackages(['ui' => __DIR__.'/../../vendor/sevj/switchyard-ui/public']), new UrlGenerator(new RouteCollection(), new RequestContext())));
+        $twig->addExtension(new UiExtension(new AssetPackages(['ui' => __DIR__.'/../../vendor/sevj/switchyard-ui/public']), new UrlGenerator(self::uiRoutes(), new RequestContext())));
         $twig->addFunction(new TwigFunction('path', static function (string $route, array $parameters = []): string {
             $query = isset($parameters['v']) ? ['v' => $parameters['v']] : $parameters;
 

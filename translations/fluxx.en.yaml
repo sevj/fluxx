@@ -803,6 +803,7 @@ system_health:
     subtitle: Application health metrics for Fluxx workers, queue pressure, and execution locks.
     back_to_runtime: Back to runtime
     checks_title: Health checks
+    facts_title: System
     findings_title: Findings
     findings_empty: No warning or critical finding is currently detected.
     state_healthy: Healthy

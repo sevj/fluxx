@@ -1,59 +1,47 @@
 {% extends '@Fluxx/base.html.twig' %}
 {% trans_default_domain 'fluxx' %}
-{% import '@Fluxx/_icons.html.twig' as icons %}
 
 {% block title %}{{ 'system_health.title'|trans }}{% endblock %}
 
-{% block page_class %} page-runtime{% endblock %}
+{% block crumbs %}<span class="here">{{ 'navigation.health'|trans|lower }}</span>{% endblock %}
 
 {% block content %}
-    <header class="header">
-        <div>
-            <h1 class="title">{{ 'system_health.heading'|trans }}</h1>
-        </div>
-        <div class="header-tools">
-            <span class="status-badge status-badge-{{ health.overallState == 'critical' ? 'failed' : (health.overallState == 'warning' ? 'warning' : 'completed') }}">
-                {{ ('system_health.state_' ~ health.overallState)|trans }}
-            </span>
-            <a href="{{ path('fluxx_runtime_index') }}" class="secondary-button">
-                <span class="button-icon" aria-hidden="true">{{ icons.icon('arrow-left') }}</span>
-                <span class="button-label">{{ 'system_health.back_to_runtime'|trans }}</span>
-            </a>
-        </div>
-    </header>
+{% import '@Fluxx/_status.html.twig' as status %}
+{% set state_statuses = {'healthy': 'completed', 'warning': 'warning', 'critical': 'failed'} %}
+{% set state_tones = {'healthy': 'ok', 'warning': 'warning', 'critical': 'bad'} %}
+<header class="sy-head">
+<div>
+<h1>{{ 'system_health.heading'|trans }}</h1>
+<div class="sub">{{ 'system_health.subtitle'|trans }} · {{ 'system_health.last_refresh'|trans }} {{ health.refreshedAt|date('H:i:s') }}</div>
+</div>
+<div class="sy-actions">
+{{ status.badge(state_statuses[health.overallState] ?? 'completed', ('system_health.state_' ~ health.overallState)|trans, 'lg') }}
+<a class="sy-btn" href="{{ path('fluxx_runtime_index') }}">{{ sy_icon('cpu') }}{{ 'system_health.back_to_runtime'|trans }}</a>
+</div>
+</header>
 
-    <section class="health-layout">
-        <section class="section-card health-panel health-panel-left">
-            <div class="health-fact-list">
-                {% for fact in health.facts %}
-                    <article class="health-fact-row health-fact-row-{{ fact.tone }}">
-                        <span class="health-fact-label">{{ fact.labelKey|trans }}</span>
-                        <span class="health-fact-value">{{ fact.value }}</span>
-                    </article>
-                {% endfor %}
-            </div>
-        </section>
+<div class="sy-cols">
+<div class="sy-col" style="flex: 1.6 1 560px">
+<section class="sy-panel" aria-labelledby="health-checks-title">
+<div class="sy-ph"><h2 id="health-checks-title">{{ 'system_health.checks_title'|trans }}<small>{{ health.checks|length }}</small></h2></div>
+<div class="sy-checks">
+{% for check in health.checks %}
+{% set tone = state_tones[check.state] ?? 'ok' %}
+<div class="sy-check-row{{ tone != 'ok' ? ' ' ~ tone : '' }}"><span class="sy-dot {{ tone }}"></span><span class="n">{{ check.labelKey|trans }}</span><span{% if tone == 'ok' %} class="sy-mu"{% endif %}>{{ check.detail }}</span>{{ status.badge(state_statuses[check.state] ?? 'completed', ('system_health.state_' ~ check.state)|trans) }}</div>
+{% endfor %}
+</div>
+</section>
+</div>
 
-        <section class="section-card health-panel health-panel-right">
-            <div class="section-heading">
-                <div>
-                    <h2 class="section-title">{{ 'system_health.checks_title'|trans }}</h2>
-                </div>
-            </div>
-
-            <div class="health-check-grid">
-                {% for check in health.checks %}
-                    <article class="health-check health-check-{{ check.state }}">
-                        <div class="health-check-head">
-                            <span class="status-badge status-badge-{{ check.state == 'critical' ? 'failed' : (check.state == 'warning' ? 'warning' : 'completed') }}">
-                                {{ ('system_health.state_' ~ check.state)|trans }}
-                            </span>
-                            <h3 class="health-check-title">{{ check.labelKey|trans }}</h3>
-                        </div>
-                        <p class="health-check-message">{{ check.detail }}</p>
-                    </article>
-                {% endfor %}
-            </div>
-        </section>
-    </section>
+<div class="sy-col" style="flex: 1 1 320px">
+<section class="sy-panel" aria-labelledby="health-facts-title">
+<div class="sy-ph"><h2 id="health-facts-title">{{ 'system_health.facts_title'|trans }}</h2></div>
+<dl class="sy-kv fx-health-facts">
+{% for fact in health.facts %}
+<dt>{{ fact.labelKey|trans }}</dt><dd{% if fact.tone == 'warning' %} class="warning fx-tone"{% endif %}>{{ fact.value }}</dd>
+{% endfor %}
+</dl>
+</section>
+</div>
+</div>
 {% endblock %}

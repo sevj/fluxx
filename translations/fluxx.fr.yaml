@@ -803,6 +803,7 @@ system_health:
     subtitle: Métriques de santé applicative des workers Fluxx, de la pression de file et des verrous d'exécution.
     back_to_runtime: Retour au runtime
     checks_title: Contrôles de santé
+    facts_title: Système
     findings_title: Constats
     findings_empty: Aucun constat d'alerte ou critique n'est actuellement détecté.
     state_healthy: Sain
