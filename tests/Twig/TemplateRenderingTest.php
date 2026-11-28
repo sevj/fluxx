@@ -544,7 +544,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('fluxx_workflow_stylesheet?v='.$version, $html);
         self::assertStringContainsString('fluxx_favicon_asset?v='.$version, $html);
         self::assertStringContainsString('fluxx_script_asset?v='.$version, $standalone);
-        self::assertStringContainsString('fluxx_logo_asset?v='.$version, $standalone);
+        self::assertStringContainsString('fluxx_favicon_asset?v='.$version, $standalone);
     }
 
     /**
