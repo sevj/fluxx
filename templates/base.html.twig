@@ -8,16 +8,11 @@
 {% block body %}
 <div class="page{% block page_class %}{% endblock %}"{% block main_attributes %}{% endblock %}>
 {% block flashes %}
-{% set flash_groups = app.flashes %}
-{% if flash_groups is not empty %}
-<div class="flash-list">
-{% for type, messages in flash_groups %}
+{% for type, messages in app.flashes %}
 {% for message in messages %}
-<div class="flash flash-{{ type }}">{{ message|trans }}</div>
+<div class="sy-notice {{ type == 'error' ? 'bad' : (type == 'success' ? 'ok' : 'warning') }}" role="{{ type == 'error' ? 'alert' : 'status' }}"><span class="sy-dot {{ type == 'error' ? 'bad' : (type == 'success' ? 'ok' : 'warning') }}" aria-hidden="true"></span>{{ message|trans }}</div>
 {% endfor %}
 {% endfor %}
-</div>
-{% endif %}
 {% endblock %}
 {% block content %}{% endblock %}
 </div>
