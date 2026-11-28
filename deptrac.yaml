@@ -1,0 +1,97 @@
+deptrac:
+  paths:
+    - ./src
+  layers:
+    - name: Bundle
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\FluxxBundle$
+    - name: Command
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Command\\.*
+    - name: Controller
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Controller\\.*
+    - name: DependencyInjection
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\DependencyInjection\\.*
+    - name: Entity
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Entity\\.*
+    - name: Http
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Http\\.*
+    - name: Mapper
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Mapper\\.*
+    - name: Observer
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Observer\\.*
+    - name: Operations
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Operations\\.*
+    - name: Reporting
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Reporting\\.*
+    - name: Repository
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Repository\\.*
+    - name: Runtime
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Runtime\\.*
+    - name: Settings
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Settings\\.*
+    - name: StepType
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\StepType\\.*
+    - name: Twig
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Twig\\.*
+    - name: Ui
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Ui\\.*
+    - name: User
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\User\\.*
+    - name: Workflow
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Workflow\\.*
+  # Baseline of the dependencies that exist in 1.23.3: a new dependency between layers fails the check.
+  # Tighten it when a layer is cleaned up (e.g. Repository -> Ui, the Workflow <-> Runtime cycle).
+  ruleset:
+    Bundle: ~
+    Command: [Entity, Observer, Operations, Reporting, Repository, Runtime, Settings, User, Workflow]
+    Controller: [Http, Operations, Repository, Runtime, Settings, Ui, User, Workflow]
+    DependencyInjection: [Workflow]
+    Entity: [Repository, Workflow]
+    Http: ~
+    Mapper: ~
+    Observer: [Entity, Repository, Ui, Workflow]
+    Operations: [Entity, Repository, Runtime, Settings, Ui, Workflow]
+    Reporting: [Entity, Repository, Settings, Workflow]
+    Repository: [Entity, Ui]
+    Runtime: [Entity, Operations, Reporting, Repository, Settings, StepType, Workflow]
+    Settings: [Repository]
+    StepType: [Entity]
+    Twig: [Ui]
+    Ui: [Entity, Operations, Reporting, Repository, Settings, StepType, Workflow]
+    User: [Entity, Repository]
+    Workflow: [Entity, Mapper, Repository, Runtime, Settings]

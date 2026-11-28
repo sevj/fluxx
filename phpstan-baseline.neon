@@ -1,0 +1,3283 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Command/BuildRunReportCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Command/CancelWorkflowRunCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/Command/CreateUserCommand.php
+
+		-
+			message: '#^Parameter \$displayName of method Fluxx\\User\\UserManager\:\:create\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/CreateUserCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 34
+			path: src/Command/InspectRuntimeCommand.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: array\{string, string, string, string, string, string\} given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Command/InspectRuntimeCommand.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: array\{string, string, string, string, string\} given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Command/InspectRuntimeCommand.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Binary operation "\." between '' for workflow "'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method Fluxx\\Entity\\Enum\\WorkflowRunStatus\:\:tryFrom\(\) expects int\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Parameter \#2 \$workflowCode of method Fluxx\\Repository\\WorkflowPayloadRepository\:\:countBeforeDate\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Parameter \#2 \$workflowCode of method Fluxx\\Repository\\WorkflowPayloadRepository\:\:deleteBeforeDate\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Parameter \#2 \$workflowCode of method Fluxx\\Repository\\WorkflowPayloadRepository\:\:deletePayloadsOfPrunedRunsBeforeDate\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Parameter \#3 \$workflowCode of method Fluxx\\Repository\\WorkflowRunRepository\:\:countRunsBeforeDate\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Parameter \#3 \$workflowCode of method Fluxx\\Repository\\WorkflowRunRepository\:\:markRunsAsPayloadsPruned\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PrunePayloadsCommand.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Command/PruneRunsCommand.php
+
+		-
+			message: '#^Binary operation "\." between '' for workflow "'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Command/PruneRunsCommand.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Command/PruneRunsCommand.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method Fluxx\\Entity\\Enum\\WorkflowRunStatus\:\:tryFrom\(\) expects int\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PruneRunsCommand.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PruneRunsCommand.php
+
+		-
+			message: '#^Parameter \#3 \$workflowCode of method Fluxx\\Repository\\WorkflowRunRepository\:\:countRunsBeforeDate\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PruneRunsCommand.php
+
+		-
+			message: '#^Parameter \#3 \$workflowCode of method Fluxx\\Repository\\WorkflowRunRepository\:\:deleteRunsBeforeDate\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PruneRunsCommand.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Command/PruneWorkersCommand.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Command/PurgeDeadConsumersCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Command/PushToObserverCommand.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/PushToObserverCommand.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Command/ReclaimPendingCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/Command/RelaunchWorkflowCommand.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Command/ReleaseLockCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/Command/ReleaseLockCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/Command/ResetRuntimeCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/Command/ResumeWorkflowRunCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/Command/RetryWorkflowRunCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: src/Command/RetryWorkflowStepCommand.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/Command/RunWorkflowCommand.php
+
+		-
+			message: '#^Parameter \#1 \$messages of method Symfony\\Component\\Console\\Style\\SymfonyStyle\:\:write\(\) expects iterable\|string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/RunWorkflowCommand.php
+
+		-
+			message: '#^Parameter \#1 \$rawParameters of method Fluxx\\Command\\RunWorkflowCommand\:\:parseParameters\(\) expects array\<int, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/RunWorkflowCommand.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 6
+			path: src/Command/SelfHealCommand.php
+
+		-
+			message: '#^Parameter \$recipients of class Fluxx\\Settings\\DailyRecapSettings constructor expects list\<string\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Command/SendDailyWorkflowRecapCommand.php
+
+		-
+			message: '#^Parameter \#1 \$values of method Fluxx\\Operations\\WorkflowRunFilterFactory\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/RunCatalogController.php
+
+		-
+			message: '#^Parameter \#1 \$values of method Fluxx\\Operations\\WorkflowRunFilterFactory\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/RunCatalogPollController.php
+
+		-
+			message: '#^Parameter \#1 \$roles of method Fluxx\\User\\AssignableRoles\:\:sanitize\(\) expects list\<string\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/UserCreateController.php
+
+		-
+			message: '#^Parameter \#1 \$roles of method Fluxx\\User\\AssignableRoles\:\:sanitize\(\) expects list\<string\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/UserEditController.php
+
+		-
+			message: '#^Parameter \#1 \$values of method Fluxx\\Operations\\WorkflowRunFilterFactory\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/WorkflowDetailTabController.php
+
+		-
+			message: '#^Cannot access offset ''business_exception_classes'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''continuation_transport_name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''defaults'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 6
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''enabled'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''health_critical_threshold_seconds'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''health_warning_threshold_seconds'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''max_global_retries'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''max_payload_records'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''stale_lock_timeout_seconds'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''timeout_seconds'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''token'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''transport_name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''url'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot access offset ''worker_heartbeat_timeout_seconds'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Method Fluxx\\DependencyInjection\\FluxxExtension\:\:resolveFluxxConfig\(\) should return array\<string, mixed\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Parameter \#2 \$value of method Symfony\\Component\\DependencyInjection\\Container\:\:setParameter\(\) expects array\|bool\|float\|int\|string\|UnitEnum\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 12
+			path: src/DependencyInjection/FluxxExtension.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\FluxxSetting\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/FluxxSetting.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\RuntimeWorkerState\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/RuntimeWorkerState.php
+
+		-
+			message: '#^Method Fluxx\\Entity\\User\:\:getUserIdentifier\(\) should return non\-empty\-string but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Entity/User.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\User\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/User.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowExecutionLock\:\:\$activeLockKey is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Entity/WorkflowExecutionLock.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowExecutionLock\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/WorkflowExecutionLock.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowLoopRun\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/WorkflowLoopRun.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowPayload\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/WorkflowPayload.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowPayloadContent\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/WorkflowPayloadContent.php
+
+		-
+			message: '#^Method Fluxx\\Entity\\WorkflowRun\:\:cancellationMetadata\(\) should return array\<string, mixed\>\|null but returns array\<mixed, mixed\>\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Entity/WorkflowRun.php
+
+		-
+			message: '#^Method Fluxx\\Entity\\WorkflowRun\:\:errorPayload\(\) should return array\<string, mixed\>\|null but returns array\<mixed, mixed\>\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Entity/WorkflowRun.php
+
+		-
+			message: '#^Method Fluxx\\Entity\\WorkflowRun\:\:launchParameters\(\) should return array\<string, mixed\> but returns array\<mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Entity/WorkflowRun.php
+
+		-
+			message: '#^Method Fluxx\\Entity\\WorkflowRun\:\:relaunchMetadata\(\) should return array\<string, mixed\>\|null but returns array\<mixed, mixed\>\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Entity/WorkflowRun.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowRun\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/WorkflowRun.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowRunReport\:\:\$content \(array\<string, mixed\>\) does not accept array\<mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 2
+			path: src/Entity/WorkflowRunReport.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowRunReport\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/WorkflowRunReport.php
+
+		-
+			message: '#^Method Fluxx\\Entity\\WorkflowStepRun\:\:errorPayload\(\) should return array\<string, mixed\>\|null but returns array\<mixed, mixed\>\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Entity/WorkflowStepRun.php
+
+		-
+			message: '#^Method Fluxx\\Entity\\WorkflowStepRun\:\:scheduleDeferral\(\) has parameter \$errorPayload with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/WorkflowStepRun.php
+
+		-
+			message: '#^Parameter \#1 \$errorPayload of method Fluxx\\Entity\\WorkflowStepRun\:\:storeErrorPayload\(\) expects array\<string, mixed\>\|null, array\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Entity/WorkflowStepRun.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowStepRun\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/WorkflowStepRun.php
+
+		-
+			message: '#^Property Fluxx\\Entity\\WorkflowStepRun\:\:\$report \(array\<string, mixed\>\|null\) does not accept array\<mixed\>\|null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Entity/WorkflowStepRun.php
+
+		-
+			message: '#^Method Fluxx\\Mapper\\MapperInterface\:\:treat\(\) has parameter \$string with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Mapper/MapperInterface.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Observer/ObserverClient.php
+
+		-
+			message: '#^Method Fluxx\\Observer\\ObserverClient\:\:post\(\) should return array\<string, mixed\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Observer/ObserverClient.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Observer/ObserverRunPusher.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Observer/RunReportPayloadFactory.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Operations/DeadConsumerPurger.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/Operations/DeadConsumerPurger.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Operations/PendingMessageReclaimer.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Operations/PendingMessageReclaimer.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/Operations/WorkflowRunFilterFactory.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: src/Reporting/DailyWorkflowRecapBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$stepRuns of method Fluxx\\Reporting\\DailyWorkflowRecapBuilder\:\:erroredRun\(\) expects list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>, list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Reporting/DailyWorkflowRecapBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$stepRuns of method Fluxx\\Reporting\\DailyWorkflowRecapBuilder\:\:warningRun\(\) expects list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>, list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Reporting/DailyWorkflowRecapBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 29
+			path: src/Reporting/WorkflowStepRunStatistics.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 14
+			path: src/Reporting/WorkflowStepRunStatistics.php
+
+		-
+			message: '#^Method Fluxx\\Reporting\\WorkflowStepRunStatistics\:\:findLatestByWorkflowRunsAndStepNamesIndexed\(\) should return array\<string, array\{stepType\: string, status\: string, processedCount\: int, successCount\: int, errorCount\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, idempotenceKey\: string\|null, \.\.\.\}\> but returns array\<non\-falsy\-string, array\{stepType\: string, status\: string, processedCount\: int, successCount\: int, errorCount\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, idempotenceKey\: string\|null, \.\.\.\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Reporting/WorkflowStepRunStatistics.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method Fluxx\\Workflow\\Check\\CheckReport\:\:fromStored\(\) expects array\<string, mixed\>\|null, array\<mixed, mixed\>\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Reporting/WorkflowStepRunStatistics.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\RuntimeWorkerStateRepository\:\:findProcessingRunIds\(\) has parameter \$runIds with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repository/RuntimeWorkerStateRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\RuntimeWorkerStateRepository\:\:findProcessingRunIds\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repository/RuntimeWorkerStateRepository.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_unique expects an array of values castable to string, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/RuntimeWorkerStateRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\UserRepository\:\:findAllOrdered\(\) should return list\<Fluxx\\Entity\\User\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/UserRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\UserRepository\:\:findPaginatedBySearch\(\) should return list\<Fluxx\\Entity\\User\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/UserRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowExecutionLockRepository\:\:findActiveOrdered\(\) should return list\<Fluxx\\Entity\\WorkflowExecutionLock\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowExecutionLockRepository.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Repository/WorkflowPayloadRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowPayloadRepository\:\:findBySourceStepRunOrdered\(\) should return list\<Fluxx\\Entity\\WorkflowPayload\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowPayloadRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowPayloadRepository\:\:findByWorkflowRunAndTargetStepNameOrdered\(\) should return list\<Fluxx\\Entity\\WorkflowPayload\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowPayloadRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowPayloadRepository\:\:findByWorkflowRunAndTargetStepTypeOrdered\(\) should return list\<Fluxx\\Entity\\WorkflowPayload\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowPayloadRepository.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 10
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowRunRepository\:\:findActiveRuns\(\) should return list\<Fluxx\\Entity\\WorkflowRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowRunRepository\:\:findCreatedBetween\(\) should return list\<Fluxx\\Entity\\WorkflowRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowRunRepository\:\:findCreatedSinceByWorkflowName\(\) should return list\<Fluxx\\Entity\\WorkflowRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowRunRepository\:\:findLatestByWorkflowName\(\) should return list\<Fluxx\\Entity\\WorkflowRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowRunRepository\:\:findObservableSince\(\) should return list\<Fluxx\\Entity\\WorkflowRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowRunRepository\:\:findPaginatedByFilters\(\) should return list\<Fluxx\\Entity\\WorkflowRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowRunRepository\:\:findPaginatedByWorkflowName\(\) should return list\<Fluxx\\Entity\\WorkflowRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowRunRepository\:\:findPersistedRunStateByRunId\(\) should return array\{status\: string, metadata\: array\<string, mixed\>, finishedAt\: DateTimeImmutable\|null\}\|null but returns array\{status\: string, metadata\: array\<mixed\>, finishedAt\: DateTimeImmutable\|null\}\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowRunRepository\:\:findStartedActiveRuns\(\) should return list\<Fluxx\\Entity\\WorkflowRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Parameter \#1 \$runIds of method Fluxx\\Repository\\WorkflowRunRepository\:\:findByRunIdsIndexed\(\) expects list\<string\>, list\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: src/Repository/WorkflowRunRepository.php
+
+		-
+			message: '#^Cannot access offset ''last_activity_at'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Repository/WorkflowStepRunRepository.php
+
+		-
+			message: '#^Cannot access offset ''workflow_run_id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Repository/WorkflowStepRunRepository.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Repository/WorkflowStepRunRepository.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Repository/WorkflowStepRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowStepRunRepository\:\:findByWorkflowRunOrdered\(\) should return list\<Fluxx\\Entity\\WorkflowStepRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowStepRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowStepRunRepository\:\:findFailedByWorkflowNames\(\) should return list\<Fluxx\\Entity\\WorkflowStepRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowStepRunRepository.php
+
+		-
+			message: '#^Method Fluxx\\Repository\\WorkflowStepRunRepository\:\:lockRunAndFindStepRunsOrdered\(\) should return list\<Fluxx\\Entity\\WorkflowStepRun\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/WorkflowStepRunRepository.php
+
+		-
+			message: '#^Variable \$stepRuns in PHPDoc tag @var does not exist\.$#'
+			identifier: varTag.variableNotFound
+			count: 1
+			path: src/Repository/WorkflowStepRunRepository.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Binary operation "\+" between mixed and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Cannot call method format\(\) on DateTimeImmutable\|false\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Cannot call method name\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Cannot call method step\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Cannot call method type\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 7
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 8
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Method Fluxx\\Runtime\\FluxxRuntimeSnapshotProvider\:\:normalizeRedisMap\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Offset ''category'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Offset int\<0, max\>\|null might not exist on list\<array\{name\: string, stream\: string, group\: string, backlogCount\: int, inFlightCount\: int, consumerCount\: int\<0, max\>, oldestMessageAgeMs\: int\|null, oldestPendingAgeMs\: int\|null\}\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#1 \$code of method Fluxx\\StepType\\StepTypeRegistry\:\:get\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#1 \$credentials of method Redis\:\:auth\(\) expects array\<string\>\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#1 \$db of method Redis\:\:select\(\) expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#1 \$host of method Redis\:\:connect\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#1 \$messageId of method Fluxx\\Runtime\\FluxxRuntimeSnapshotProvider\:\:formatRedisMessageTimestamp\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#1 \$messageId of method Fluxx\\Runtime\\FluxxRuntimeSnapshotProvider\:\:resolveRedisMessageAge\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#2 \$port of method Redis\:\:connect\(\) expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 2
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type DateTimeImmutable\|false\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Runtime/FluxxRuntimeSnapshotProvider.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Runtime/RateLimiter/RateLimiterSnapshotProvider.php
+
+		-
+			message: '#^Method Fluxx\\Runtime\\RateLimiter\\RateLimiterSnapshotProvider\:\:__construct\(\) has parameter \$limiters with no value type specified in iterable type iterable\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Runtime/RateLimiter/RateLimiterSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#1 \$string1 of function strcasecmp expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/RateLimiter/RateLimiterSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#2 \$limiterFactory of method Fluxx\\Runtime\\RateLimiter\\RateLimiterSnapshotProvider\:\:buildRow\(\) expects Symfony\\Component\\RateLimiter\\RateLimiterFactoryInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/RateLimiter/RateLimiterSnapshotProvider.php
+
+		-
+			message: '#^Parameter \#2 \$string2 of function strcasecmp expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/RateLimiter/RateLimiterSnapshotProvider.php
+
+		-
+			message: '#^Method Fluxx\\Runtime\\RedisReplyNormalizer\:\:map\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Runtime/RedisReplyNormalizer.php
+
+		-
+			message: '#^Parameter \#1 \$names of method Fluxx\\Runtime\\FluxxTransports\:\:includesFluxxTransport\(\) expects list\<string\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/WorkerState/OrphanRunWatchdog.php
+
+		-
+			message: '#^Parameter \$transportMessageId of method Fluxx\\Entity\\RuntimeWorkerState\:\:markProcessing\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Runtime/WorkerState/RuntimeWorkerStateRecorder.php
+
+		-
+			message: '#^Parameter \#1 \$transportNames of method Fluxx\\Runtime\\WorkerState\\WorkerRuntimeSubscriber\:\:handlesFluxxTransport\(\) expects list\<string\>, array given\.$#'
+			identifier: argument.type
+			count: 3
+			path: src/Runtime/WorkerState/WorkerRuntimeSubscriber.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Settings/RuntimeSettingsManager.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\ActiveRunBoardPage\:\:__construct\(\) has parameter \$activities with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/ActiveRunBoardPage.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\ActiveRunBoardPage\:\:__construct\(\) has parameter \$rows with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/ActiveRunBoardPage.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\ActiveRunBoardPage\:\:activities\(\) should return list\<Fluxx\\Ui\\ActiveRunActivityView\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Ui/ActiveRunBoardPage.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\ActiveRunBoardPage\:\:rows\(\) should return list\<Fluxx\\Ui\\ActiveRunRowView\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Ui/ActiveRunBoardPage.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\ActiveRunRowView\:\:__construct\(\) has parameter \$currentSteps with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/ActiveRunRowView.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\ActiveRunRowView\:\:__construct\(\) has parameter \$workerNames with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/ActiveRunRowView.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\ActiveRunRowView\:\:currentSteps\(\) should return list\<Fluxx\\Ui\\ActiveRunStepView\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Ui/ActiveRunRowView.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\ActiveRunRowView\:\:workerNames\(\) should return list\<string\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Ui/ActiveRunRowView.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\ActiveRunsViewFactory\:\:row\(\) has parameter \$workerNames with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/ActiveRunsViewFactory.php
+
+		-
+			message: '#^Parameter \#1 \$stepRuns of method Fluxx\\Ui\\ActiveRunsViewFactory\:\:indexLatestByStepName\(\) expects list\<Fluxx\\Entity\\WorkflowStepRun\>, array\<int\<0, max\>, Fluxx\\Entity\\WorkflowStepRun\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Ui/ActiveRunsViewFactory.php
+
+		-
+			message: '#^Constant Fluxx\\Ui\\RunCatalog\:\:DEFAULT_PER_PAGE is unused\.$#'
+			identifier: classConstant.unused
+			count: 1
+			path: src/Ui/RunCatalog.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<Fluxx\\Ui\\RunRowView\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Ui/RunCatalog.php
+
+		-
+			message: '#^Dead catch \- TypeError is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: src/Ui/RunDetails.php
+
+		-
+			message: '#^Dead catch \- ValueError is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: src/Ui/RunDetails.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\RunDetails\:\:readArray\(\) has parameter \$payload with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/RunDetails.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\RunDetails\:\:readArray\(\) should return array\<string, mixed\>\|null but returns array\<mixed, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Ui/RunDetails.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<Fluxx\\Entity\\WorkflowStepRun\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Ui/RunDetails.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/Ui/RunReportView.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\RunReportView\:\:rows\(\) should return list\<array\<string, mixed\>\> but returns list\<array\<mixed, mixed\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Ui/RunReportView.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{step\: string, message\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Ui/RunReportView.php
+
+		-
+			message: '#^Parameter \#1 \$summary of static method Fluxx\\Ui\\RunReportView\:\:kpis\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Ui/RunReportView.php
+
+		-
+			message: '#^Cannot access offset ''status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/Ui/RunTimeline.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\StepRunDetailView\:\:__construct\(\) has parameter \$loopCursor with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/StepRunDetailView.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\StepRunDetails\:\:readArray\(\) has parameter \$payload with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/StepRunDetails.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\StepRunDetails\:\:readArray\(\) should return array\<string, mixed\>\|null but returns array\<mixed, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Ui/StepRunDetails.php
+
+		-
+			message: '#^Binary operation "\+\=" between \(float\|int\) and mixed results in an error\.$#'
+			identifier: assignOp.invalid
+			count: 1
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Call to function is_int\(\) with false will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot access offset ''acquiredAt'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot access offset ''backlogCount'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot access offset ''consumerCount'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot access offset ''lockKey'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot access offset ''state'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot call method getExtension\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot call method getSize\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot call method isFile\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 23
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 7
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Parameter \#1 \$summary of method Fluxx\\Ui\\SystemHealth\:\:buildChecks\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Parameter \#1 \$summary of method Fluxx\\Ui\\SystemHealth\:\:buildFacts\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Parameter \#1 \$summary of method Fluxx\\Ui\\SystemHealth\:\:buildMetrics\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Parameter \#2 \$workers of method Fluxx\\Ui\\SystemHealth\:\:buildChecks\(\) expects list\<array\<string, mixed\>\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Parameter \#3 \$activeLocks of method Fluxx\\Ui\\SystemHealth\:\:buildChecks\(\) expects list\<array\<string, mixed\>\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Parameter \$activeLocks of class Fluxx\\Ui\\SystemHealthView constructor expects list\<array\<string, mixed\>\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Parameter \$workers of class Fluxx\\Ui\\SystemHealthView constructor expects list\<array\<string, mixed\>\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between '''' and non\-empty\-string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Variable \$executed on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: src/Ui/SystemHealth.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\SystemHealthView\:\:__construct\(\) has parameter \$summary with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/SystemHealthView.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\SystemHealthView\:\:summary\(\) should return array\<string, mixed\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Ui/SystemHealthView.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<Fluxx\\Ui\\WorkflowOverview\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Ui/WorkflowCatalog.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Ui/WorkflowCatalog.php
+
+		-
+			message: '#^Cannot use array destructuring on mixed\.$#'
+			identifier: offsetAccess.nonArray
+			count: 1
+			path: src/Ui/WorkflowDetails.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\WorkflowDetails\:\:laneClaimed\(\) has parameter \$singleClaims with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/WorkflowDetails.php
+
+		-
+			message: '#^Method Fluxx\\Ui\\WorkflowDetails\:\:laneClaimed\(\) has parameter \$spannerWindows with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Ui/WorkflowDetails.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arg1 of function max expects non\-empty\-array, list\<int\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Ui/WorkflowDetails.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arg1 of function min expects non\-empty\-array, list\<int\> given\.$#'
+			identifier: argument.type
+			count: 4
+			path: src/Ui/WorkflowDetails.php
+
+		-
+			message: '#^Instanceof between Fluxx\\Workflow\\Check\\CheckResult and Fluxx\\Workflow\\Check\\CheckResult will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Workflow/Check/CheckReport.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method Fluxx\\Workflow\\Check\\CheckResult\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Check/CheckReport.php
+
+		-
+			message: '#^Call to function is_bool\(\) with float\|int\|string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Workflow/Check/CheckResult.php
+
+		-
+			message: '#^Call to function is_scalar\(\) with float\|int\|string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Workflow/Check/CheckResult.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Workflow/Check/CheckResult.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<float\|int\|string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Workflow/Check/CheckResult.php
+
+		-
+			message: '#^Parameter \#3 \$expected of class Fluxx\\Workflow\\Check\\CheckResult constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Check/CheckResult.php
+
+		-
+			message: '#^Parameter \#4 \$actual of class Fluxx\\Workflow\\Check\\CheckResult constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Check/CheckResult.php
+
+		-
+			message: '#^Parameter \#5 \$samples of class Fluxx\\Workflow\\Check\\CheckResult constructor expects list\<float\|int\|string\>, list\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Check/CheckResult.php
+
+		-
+			message: '#^Parameter \#6 \$subject of class Fluxx\\Workflow\\Check\\CheckResult constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Check/CheckResult.php
+
+		-
+			message: '#^Parameter \#7 \$hint of class Fluxx\\Workflow\\Check\\CheckResult constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Check/CheckResult.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Workflow/Lock/WorkflowExecutionLockManager.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Loop\\LoopScheduler\:\:fail\(\) has parameter \$stepRuns with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Loop/LoopScheduler.php
+
+		-
+			message: '#^Parameter \#1 \$stepRuns of static method Fluxx\\Workflow\\Loop\\LoopScheduler\:\:loopStepRunOf\(\) expects list\<Fluxx\\Entity\\WorkflowStepRun\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Loop/LoopScheduler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Workflow/Progress/RedisStepProgressStore.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Workflow/Progress/RedisStepProgressStore.php
+
+		-
+			message: '#^Parameter \#1 \$runId of method Fluxx\\Workflow\\Progress\\StepProgressStoreInterface\:\:save\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Progress/StepProgressReporter.php
+
+		-
+			message: '#^Parameter \#2 \$stepCode of method Fluxx\\Workflow\\Progress\\StepProgressStoreInterface\:\:save\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Progress/StepProgressReporter.php
+
+		-
+			message: '#^Parameter \$metadata of method Fluxx\\Workflow\\Payload\\WorkflowPayloadStoreInterface\:\:storeStepInput\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Relaunch/WorkflowRelaunchService.php
+
+		-
+			message: '#^Parameter \$records of method Fluxx\\Workflow\\Payload\\WorkflowPayloadStoreInterface\:\:storeStepInput\(\) expects list\<array\<string, mixed\>\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Relaunch/WorkflowRelaunchService.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Workflow/Report/Anomaly.php
+
+		-
+			message: '#^Parameter \$lines of class Fluxx\\Workflow\\Report\\Anomaly constructor expects array\<string, int\|string\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/Anomaly.php
+
+		-
+			message: '#^Cannot call method format\(\) on DateTimeImmutable\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Workflow/Report/CriticalPath.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Report\\MetadataReportFallback\:\:excluded\(\) should return array\<string, int\>\|null but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Report/MetadataReportFallback.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 4
+			path: src/Workflow/Report/ObjectStats.php
+
+		-
+			message: '#^Parameter \$excluded of class Fluxx\\Workflow\\Report\\ObjectStats constructor expects array\<string, int\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/ObjectStats.php
+
+		-
+			message: '#^Parameter \$rejected of class Fluxx\\Workflow\\Report\\ObjectStats constructor expects list\<array\{key\: string, message\: string\}\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/ObjectStats.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{label\: string, detail\?\: string\|null, status\?\: string\|null\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Workflow/Report/ReportSection.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Workflow/Report/ReportSection.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Workflow/Report/ReportSection.php
+
+		-
+			message: '#^Offset ''label'' on array\{label\: string, detail\?\: string\|null, status\?\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Workflow/Report/ReportSection.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{label\: string, detail\?\: string\|null, status\?\: string\|null\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Workflow/Report/ReportSection.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: src/Workflow/Report/ReportSection.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: src/Workflow/Report/ReportSection.php
+
+		-
+			message: '#^Anonymous function should return bool but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Binary operation "\+" between mixed and int results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Binary operation "\+" between mixed and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Binary operation "\+\=" between mixed and int results in an error\.$#'
+			identifier: assignOp.invalid
+			count: 4
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{key\: string, message\: string\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Call to function is_int\(\) with int will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Cannot access an offset on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Cannot access offset ''status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Cannot access offset mixed on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Cannot access offset string on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Cannot call method build\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: preInc.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Report\\RunReportBuilder\:\:buildSections\(\) should return list\<array\<string, mixed\>\> but returns list\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Report\\RunReportBuilder\:\:describeStep\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Report\\RunReportBuilder\:\:stepWithHighest\(\) should return string\|null but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Offset ''key'' on array\{key\: string, message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Offset ''message'' on array\{key\: string, message\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_sum expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$array of function uasort expects array\<int\|string, int\|string\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$string of function substr expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array\<int, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(mixed\)\: bool\)\|null, Closure\(array\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of function in_array expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Parameter \#4 \$steps of method Fluxx\\Workflow\\Report\\RunReportBuilder\:\:summarize\(\) expects list\<array\<string, mixed\>\>, list\<array\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 2
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Right side of \|\| is always true\.$#'
+			identifier: booleanOr.rightAlwaysTrue
+			count: 1
+			path: src/Workflow/Report/RunReportBuilder.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method Fluxx\\Workflow\\Report\\Anomaly\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/StepReport.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method Fluxx\\Workflow\\Report\\ObjectStats\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Report/StepReport.php
+
+		-
+			message: '#^Call to function is_string\(\) with class\-string\<Fluxx\\Workflow\\Report\\RunReportSectionInterface\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Workflow/Report/WorkflowReportConfiguration.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<class\-string\<Fluxx\\Workflow\\Report\\RunReportSectionInterface\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/Workflow/Report/WorkflowReportConfiguration.php
+
+		-
+			message: '#^Cannot access offset ''quiet'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Workflow/Runtime/FluxxRuntime.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Runtime\\FluxxRuntime\:\:extractRecordsFromSnapshot\(\) should return list\<array\<string, mixed\>\> but returns array\<mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Runtime/FluxxRuntime.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Runtime\\FluxxRuntime\:\:extractStepMetadataFromSnapshot\(\) should return array\<string, mixed\> but returns array\<mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Runtime/FluxxRuntime.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Runtime\\FluxxRuntime\:\:recordFailureAgainstConnection\(\) has parameter \$report with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Runtime/FluxxRuntime.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Runtime\\FluxxRuntime\:\:resolveFailureDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Runtime/FluxxRuntime.php
+
+		-
+			message: '#^Parameter \#2 \$length of function array_chunk expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Runtime/FluxxRuntime.php
+
+		-
+			message: '#^Parameter \$errorPayload of method Fluxx\\Entity\\WorkflowRun\:\:markFailed\(\) expects array\<string, mixed\>\|null, array\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Runtime/FluxxRuntime.php
+
+		-
+			message: '#^Parameter \$errorPayload of method Fluxx\\Entity\\WorkflowRun\:\:markPartiallyFailed\(\) expects array\<string, mixed\>\|null, array\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Runtime/FluxxRuntime.php
+
+		-
+			message: '#^Parameter \$metadata of method Fluxx\\Workflow\\Payload\\WorkflowPayloadStoreInterface\:\:storeStepInput\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Runtime/WorkflowIdempotenceResolver.php
+
+		-
+			message: '#^Parameter \$records of method Fluxx\\Workflow\\Payload\\WorkflowPayloadStoreInterface\:\:storeStepInput\(\) expects list\<array\<string, mixed\>\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Runtime/WorkflowIdempotenceResolver.php
+
+		-
+			message: '#^Binary operation "\+" between mixed and 1 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Workflow/Runtime/WorkflowRetryScheduler.php
+
+		-
+			message: '#^Cannot access offset ''count'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Workflow/Runtime/WorkflowRetryScheduler.php
+
+		-
+			message: '#^Instanceof between DateTimeImmutable and DateTimeImmutable will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Workflow/Runtime/WorkflowRetryScheduler.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformStepInterface\:\:applyMapper\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformStepInterface.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformStepInterface\:\:applyMapper\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformStepInterface.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformStepInterface\:\:applyMappers\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformStepInterface.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformStepInterface\:\:applyMappers\(\) has parameter \$mappers with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformStepInterface.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformStepInterface\:\:applyMappers\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformStepInterface.php
+
+		-
+			message: '#^Cannot access offset string on iterable\<string, Fluxx\\Mapper\\MapperInterface\>\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Cannot call method treat\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformerStepAbstract\:\:applyMapper\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformerStepAbstract\:\:applyMapper\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformerStepAbstract\:\:applyMapper\(\) should return array\|string but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformerStepAbstract\:\:applyMappers\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformerStepAbstract\:\:applyMappers\(\) has parameter \$mappers with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformerStepAbstract\:\:applyMappers\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\TransformerStepAbstract\:\:applyMappers\(\) should return array\|string but returns array\|string\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Parameter \#1 \$mapper of method Fluxx\\Workflow\\Step\\TransformerStepAbstract\:\:applyMapper\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/Step/TransformerStepAbstract.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\WorkflowStepInput\:\:__construct\(\) has parameter \$declaredReads with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/WorkflowStepInput.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\WorkflowStepInput\:\:__construct\(\) has parameter \$loopCursor with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/Step/WorkflowStepInput.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\WorkflowStepInput\:\:loopCursor\(\) should return array\<string, mixed\>\|null but returns array\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Step/WorkflowStepInput.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Step\\WorkflowStepInput\:\:recordsFromAncestor\(\) should return list\<array\<string, mixed\>\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/Step/WorkflowStepInput.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\<string, mixed\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: src/Workflow/Step/WorkflowStepInput.php
+
+		-
+			message: '#^Call to function array_is_list\(\) with list\<array\<string, mixed\>\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Workflow/SynchronousFluxxEngine.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\SynchronousFluxxEngine\:\:execute\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/SynchronousFluxxEngine.php
+
+		-
+			message: '#^Parameter \$metadata of class Fluxx\\Entity\\WorkflowRun constructor expects array\<string, mixed\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/SynchronousFluxxEngine.php
+
+		-
+			message: '#^Cannot call method steps\(\) on Fluxx\\Workflow\\Loop\\WorkflowLoopConfiguration\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: src/Workflow/WorkflowDefinition.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Workflow/WorkflowDefinition.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\WorkflowStepDefinition\:\:__construct\(\) has parameter \$reads with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Workflow/WorkflowStepDefinition.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\WorkflowStepDefinition\:\:reads\(\) should return list\<string\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Workflow/WorkflowStepDefinition.php
+
+		-
+			message: '#^Offset ''category'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: tests/Entity/WorkflowErrorMetadataTest.php
+
+		-
+			message: '#^Offset ''original_run_id'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: tests/Entity/WorkflowErrorMetadataTest.php
+
+		-
+			message: '#^Offset ''category'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: tests/Entity/WorkflowStepRunTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Fixture\\StubIdempotentStep\:\:idempotenceKey\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: tests/Fixture/StubIdempotentStep.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: tests/Http/WorkflowRunReportRebuildControllerTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Http/WorkflowRunReportRebuildControllerTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Http\\WorkflowRunReportRebuildControllerTest\:\:flashKeys\(\) should return list\<string\> but returns array\<string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Http/WorkflowRunReportRebuildControllerTest.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(string\|Symfony\\Component\\Translation\\TranslatableMessage\)\: string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Http/WorkflowRunReportRebuildControllerTest.php
+
+		-
+			message: '#^Property Psr\\Log\\AbstractLogger@anonymous/tests/Http/WorkflowRunReportRebuildControllerTest\.php\:240\:\:\$logged is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/Http/WorkflowRunReportRebuildControllerTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/GlobalStatisticsDatabaseTest.php
+
+		-
+			message: '#^Instanceof between Fluxx\\Ui\\WorkflowStatisticsMetricView and Fluxx\\Ui\\WorkflowStatisticsMetricView will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: tests/Integration/GlobalStatisticsDatabaseTest.php
+
+		-
+			message: '#^Binary operation "\*" between mixed and 2 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 2
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Binary operation "\+" between mixed and 1 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 3
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Binary operation "\." between ''https\://erp\.test…'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Binary operation "\." between mixed and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''K_USER 2'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''created'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''iterations'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''line_total'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''lines'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''loop'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''objects'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''processed_count'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''report'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\EntityRepository constructor invoked with 1 parameter, 2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Integration\\LoopCallbackStep\:\:execute\(\) should return Fluxx\\Workflow\\Result\\WorkflowStepResult but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Offset ''delay_ms'' might not exist on array\{code\: ''export_ready'', type\: string, iteration\?\: int\|null, delay_ms\?\: int\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Offset ''iteration'' might not exist on array\{code\: string, type\: string, iteration\?\: int\|null, delay_ms\?\: int\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_filter expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_slice expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$em of class Doctrine\\ORM\\EntityRepository constructor expects Doctrine\\ORM\\EntityManagerInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$string of function strtoupper expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$workflowRun of class Fluxx\\Entity\\WorkflowLoopRun constructor expects Fluxx\\Entity\\WorkflowRun, Fluxx\\Entity\\WorkflowRun\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(mixed\)\: bool\)\|null, Closure\(array\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Property Fluxx\\Tests\\Integration\\LoopRuntimeDatabaseTest\:\:\$written \(list\<string\>\) does not accept non\-empty\-list\<mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 3
+			path: tests/Integration/LoopRuntimeDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''reports'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/ObserverRunPushDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/ObserverRunPushDatabaseTest.php
+
+		-
+			message: '#^Offset ''last_push_at'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: tests/Integration/ObserverRunPushDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_unique expects an array of values castable to string, list\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/ObserverRunPushDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$datetime of class DateTimeImmutable constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/ObserverRunPushDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/ObserverRunPushDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/ObserverRunPushDatabaseTest.php
+
+		-
+			message: '#^Property Fluxx\\Tests\\Integration\\ObserverRunPushDatabaseTest\:\:\$receivedBatches \(list\<list\<array\<string, mixed\>\>\>\) does not accept non\-empty\-list\<mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: tests/Integration/ObserverRunPushDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\EntityRepository constructor invoked with 1 parameter, 2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/PayloadContentRaceDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/PayloadContentRaceDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$em of class Doctrine\\ORM\\EntityRepository constructor expects Doctrine\\ORM\\EntityManagerInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/PayloadContentRaceDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\EntityRepository constructor invoked with 1 parameter, 2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/RelaunchChainDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/RelaunchChainDatabaseTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Integration\\RelaunchChainDatabaseTest\:\:payloadsOf\(\) should return list\<array\{string, string, list\<array\<string, mixed\>\>\}\> but returns list\<array\{string, string, mixed\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Integration/RelaunchChainDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$em of class Doctrine\\ORM\\EntityRepository constructor expects Doctrine\\ORM\\EntityManagerInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/RelaunchChainDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/RunDetailsDatabaseTest.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: tests/Integration/RunFinalizationDatabaseTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: tests/Integration/RunFinalizationDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/RunFinalizationDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''run_id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Cannot access offset ''warning_count'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Integration\\RunReportDatabaseTest\:\:storedContent\(\) should return array\<string, mixed\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$haystack of function str_contains expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Parameter \#5 \$dependsOn of class Fluxx\\Workflow\\WorkflowStepDefinition constructor expects list\<string\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/RunReportDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/RunWarningsDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/StartedActiveRunsDatabaseTest.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 5
+			path: tests/Integration/StepTransactionDatabaseTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: tests/Integration/StepTransactionDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/StepTransactionDatabaseTest.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: tests/Integration/WorkflowExecutionLockDatabaseTest.php
+
+		-
+			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: tests/Integration/WorkflowExecutionLockDatabaseTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Integration\\WorkflowExecutionLockDatabaseTest\:\:lockRow\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Integration/WorkflowExecutionLockDatabaseTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertContains\(\) expects iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Observer/ObserverClientTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: tests/Observer/RunReportPayloadFactoryTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Runtime\\FluxxRuntimeSnapshotProviderTest\:\:buildWorkerRow\(\) has parameter \$redisWorker with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Runtime/FluxxRuntimeSnapshotProviderTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Runtime\\FluxxRuntimeSnapshotProviderTest\:\:buildWorkerRow\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Runtime/FluxxRuntimeSnapshotProviderTest.php
+
+		-
+			message: '#^Parameter \#1 \$redisWorker of method Fluxx\\Runtime\\FluxxRuntimeSnapshotProvider\:\:buildWorkerRow\(\) expects array\<string, mixed\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Runtime/FluxxRuntimeSnapshotProviderTest.php
+
+		-
+			message: '#^Parameter \#3 \$workflowDefinitions of method Fluxx\\Runtime\\FluxxRuntimeSnapshotProvider\:\:buildWorkerRow\(\) expects array\<string, mixed\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Runtime/FluxxRuntimeSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset ''accepted'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset ''error'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset ''limit'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset ''ok'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset ''remaining'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 5
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset ''retryAfterAt'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset ''retryAfterMs'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset ''usedPercent'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot access offset 1 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Runtime/RateLimiterSnapshotProviderTest.php
+
+		-
+			message: '#^Cannot call method getPathname\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: tests/Twig/TemplateRenderingTest.php
+
+		-
+			message: '#^Parameter \#1 \$filename of function file_get_contents expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Twig/TemplateRenderingTest.php
+
+		-
+			message: '#^Parameter \#1 \$string of function substr expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Twig/TemplateRenderingTest.php
+
+		-
+			message: '#^Parameter \#3 \$path of class Twig\\Source constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Twig/TemplateRenderingTest.php
+
+		-
+			message: '#^Parameter \$erroredRuns of class Fluxx\\Reporting\\DailyWorkflowRecap constructor expects list\<array\{runId\: string, workflow\: string, status\: string, createdAt\: DateTimeImmutable, error\: string\|null, steps\: list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>\}\>, array\{array\{runId\: ''run\-f'', workflow\: ''contacts'', status\: ''failed'', createdAt\: DateTimeImmutable, error\: ''x'', steps\: array\{array\{code\: ''verify'', type\: ''check'', status\: string, processed\: 1, success\: 1, errors\: 0, durationMs\: 10, memoryPeakBytes\: null, \.\.\.\}, array\{code\: ''verify'', type\: ''check'', status\: string, processed\: 1, success\: 1, errors\: 0, durationMs\: 10, memoryPeakBytes\: null, \.\.\.\}\}\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Twig/TemplateRenderingTest.php
+
+		-
+			message: '#^Parameter \$warningRuns of class Fluxx\\Reporting\\DailyWorkflowRecap constructor expects list\<array\{runId\: string, workflow\: string, status\: string, createdAt\: DateTimeImmutable, warningCount\: int, steps\: list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>\}\>, array\{array\{runId\: ''run\-w'', workflow\: ''contacts'', status\: ''completed_with…'', createdAt\: DateTimeImmutable, warningCount\: 1, steps\: array\{array\{code\: ''verify'', type\: ''check'', status\: string, processed\: 1, success\: 1, errors\: 0, durationMs\: 10, memoryPeakBytes\: null, \.\.\.\}\}\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Twig/TemplateRenderingTest.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Fluxx\\Workflow\\Progress\\StepProgress\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: tests/Ui/ActiveRunsViewFactoryTest.php
+
+		-
+			message: '#^Cannot access an offset on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Ui/RunReportViewTest.php
+
+		-
+			message: '#^Cannot access offset ''critical_path_ms'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Ui/RunReportViewTest.php
+
+		-
+			message: '#^Cannot access offset ''duration_ms'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Ui/RunReportViewTest.php
+
+		-
+			message: '#^Cannot access offset ''longest_step'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Ui/RunReportViewTest.php
+
+		-
+			message: '#^Cannot access offset ''memory_peak_step'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Ui/RunReportViewTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Ui\\RunReportViewTest\:\:report\(\) has parameter \$content with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Ui/RunReportViewTest.php
+
+		-
+			message: '#^Parameter \#3 \$content of class Fluxx\\Entity\\WorkflowRunReport constructor expects array\<string, mixed\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Ui/RunReportViewTest.php
+
+		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: preInc.type
+			count: 1
+			path: tests/Ui/WorkflowDetailsTabLoadingTest.php
+
+		-
+			message: '#^Parameter \#1 \$name of class Doctrine\\ORM\\Mapping\\ClassMetadata constructor expects class\-string\<T of object\>, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Ui/WorkflowDetailsTabLoadingTest.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 5
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Binary operation "\*" between mixed and 120 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 2
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 1 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 3
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot access offset ''columnCount'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot access offset ''edges'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot access offset ''rowCount'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot access offset ''rows'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot call method code\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot call method nodes\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot call method path\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot call method rowSpan\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot call method rowStart\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot call method step\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Parameter \#3 \$subject of function preg_replace expects array\<float\|int\|string\>\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 3
+			path: tests/Ui/WorkflowGraphLayoutTest.php
+
+		-
+			message: '#^Cannot access offset ''columnCount'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Ui/WorkflowLoopGraphTest.php
+
+		-
+			message: '#^Cannot access offset ''edges'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Ui/WorkflowLoopGraphTest.php
+
+		-
+			message: '#^Cannot access offset ''rowCount'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Ui/WorkflowLoopGraphTest.php
+
+		-
+			message: '#^Cannot access offset ''rows'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Ui/WorkflowLoopGraphTest.php
+
+		-
+			message: '#^Parameter \$graphColumnCount of class Fluxx\\Ui\\WorkflowDetailView constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Ui/WorkflowLoopGraphTest.php
+
+		-
+			message: '#^Parameter \$graphEdges of class Fluxx\\Ui\\WorkflowDetailView constructor expects list\<Fluxx\\Ui\\WorkflowGraphEdgeView\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Ui/WorkflowLoopGraphTest.php
+
+		-
+			message: '#^Parameter \$graphRowCount of class Fluxx\\Ui\\WorkflowDetailView constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Ui/WorkflowLoopGraphTest.php
+
+		-
+			message: '#^Parameter \$stepRows of class Fluxx\\Ui\\WorkflowDetailView constructor expects list\<Fluxx\\Ui\\WorkflowStepRowView\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Ui/WorkflowLoopGraphTest.php
+
+		-
+			message: '#^Parameter \$steps of class Fluxx\\Ui\\WorkflowDetailView constructor expects list\<Fluxx\\Ui\\WorkflowStepDefinitionView\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Ui/WorkflowLoopGraphTest.php
+
+		-
+			message: '#^Offset int\<0, max\>\|null might not exist on list\<Fluxx\\Ui\\WorkflowStatisticsPointView\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: tests/Ui/WorkflowStatisticsViewFactoryTest.php
+
+		-
+			message: '#^Call to new Fluxx\\Workflow\\Check\\CheckReport\(\) on a separate line has no effect\.$#'
+			identifier: new.resultUnused
+			count: 1
+			path: tests/Workflow/Check/CheckReportTest.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method Fluxx\\Workflow\\Check\\CheckReport\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Check/CheckReportTest.php
+
+		-
+			message: '#^Parameter \#1 \$results of class Fluxx\\Workflow\\Check\\CheckReport constructor expects list\<Fluxx\\Workflow\\Check\\CheckResult\>, array\{array\{name\: ''a''\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Check/CheckReportTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Error/WorkflowErrorPayloadFactoryTest.php
+
+		-
+			message: '#^Parameter \$classes of method Fluxx\\Tests\\Workflow\\Error\\WorkflowErrorPayloadFactoryTest\:\:factory\(\) expects list\<class\-string\>, array\{''Fully\\\\Inexistent…''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Error/WorkflowErrorPayloadFactoryTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertIsString\(\) with string will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: tests/Workflow/FluxxEngineTest.php
+
+		-
+			message: '#^Parameter \#1 \$messageBus of static method Fluxx\\Workflow\\MessageHandler\\StepMessageDispatcher\:\:dispatch\(\) expects Symfony\\Component\\Messenger\\MessageBusInterface, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/MessageHandler/ContinuationPriorityTest.php
+
+		-
+			message: '#^Property Fluxx\\Tests\\Workflow\\Payload\\WorkflowPayloadStoreTest\:\:\$contentRepository with generic class Doctrine\\ORM\\EntityRepository does not specify its types\: T$#'
+			identifier: missingType.generics
+			count: 1
+			path: tests/Workflow/Payload/WorkflowPayloadStoreTest.php
+
+		-
+			message: '#^Cannot call method done\(\) on Fluxx\\Workflow\\Progress\\StepProgress\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Workflow/Progress/StepProgressReporterTest.php
+
+		-
+			message: '#^Cannot call method label\(\) on Fluxx\\Workflow\\Progress\\StepProgress\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Workflow/Progress/StepProgressReporterTest.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Progress\\StepProgressStoreInterface@anonymous/tests/Workflow/Progress/StepProgressReporterTest\.php\:79\:\:__construct\(\) has parameter \$calls with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Workflow/Progress/StepProgressReporterTest.php
+
+		-
+			message: '#^Property Fluxx\\Workflow\\Progress\\StepProgressStoreInterface@anonymous/tests/Workflow/Progress/StepProgressReporterTest\.php\:79\:\:\$calls is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/Workflow/Progress/StepProgressReporterTest.php
+
+		-
+			message: '#^Binary operation "\." between mixed and ''\>'' results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 2
+			path: tests/Workflow/Relaunch/WorkflowRelaunchServiceTest.php
+
+		-
+			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 4
+			path: tests/Workflow/Relaunch/WorkflowRelaunchServiceTest.php
+
+		-
+			message: '#^Cannot access offset ''relaunch'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Workflow/Relaunch/WorkflowRelaunchServiceTest.php
+
+		-
+			message: '#^Cannot access offset ''status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Workflow/Relaunch/WorkflowRelaunchServiceTest.php
+
+		-
+			message: '#^Cannot call method stepName\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Workflow/Relaunch/WorkflowRelaunchServiceTest.php
+
+		-
+			message: '#^Match expression does not handle remaining values\: Fluxx\\Entity\\Enum\\WorkflowRunStatus\:\:PayloadsPruned\|Fluxx\\Entity\\Enum\\WorkflowRunStatus\:\:Waiting$#'
+			identifier: match.unhandled
+			count: 1
+			path: tests/Workflow/Relaunch/WorkflowRelaunchServiceTest.php
+
+		-
+			message: '#^Parameter \#2 \$target of method Fluxx\\Tests\\Workflow\\Relaunch\\WorkflowRelaunchServiceTest\:\:payload\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Relaunch/WorkflowRelaunchServiceTest.php
+
+		-
+			message: '#^Cannot access offset ''checks'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''critical'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''critical_path_ms'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''line_total'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''lines'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''links'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''longest_step'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''memory_peak_step'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''message'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''objects'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''rejected'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''rejected_total'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''throughput_per_second'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''workflow_name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset ''written'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset 1 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset 159 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Cannot access offset 2 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Workflow\\Report\\RunReportBuilderTest\:\:builder\(\) has parameter \$sections with generic class Symfony\\Component\\DependencyInjection\\ServiceLocator but does not specify its types\: T$#'
+			identifier: missingType.generics
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 5
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_key_last expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_keys expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Parameter \#1 \$sections of class Fluxx\\Workflow\\Report\\WorkflowReportConfiguration constructor expects list\<class\-string\<Fluxx\\Workflow\\Report\\RunReportSectionInterface\>\>, array\{''stdClass''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Parameter \#2 \$lines of class Fluxx\\Workflow\\Report\\ReportSection constructor expects list\<array\{label\: string, detail\?\: string\|null, status\?\: string\|null\}\>, array\{array\{detail\: ''no label''\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Report/RunReportBuilderTest.php
+
+		-
+			message: '#^Parameter \#5 \$dependsOn of class Fluxx\\Workflow\\WorkflowStepDefinition constructor expects list\<string\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Runtime/AncestorPayloadSelectorTest.php
+
+		-
+			message: '#^Anonymous function has an unused use \$txActive\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Call to an undefined method Doctrine\\DBAL\\Connection\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Call to an undefined method Doctrine\\DBAL\\Connection\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 7
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Cannot call method errorMessage\(\) on Fluxx\\Entity\\WorkflowStepRun\|false\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Cannot call method method\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Cannot call method report\(\) on Fluxx\\Entity\\WorkflowStepRun\|false\.$#'
+			identifier: method.nonObject
+			count: 11
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Cannot call method retryCount\(\) on Fluxx\\Entity\\WorkflowStepRun\|false\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Cannot call method status\(\) on Fluxx\\Entity\\WorkflowStepRun\|false\.$#'
+			identifier: method.nonObject
+			count: 8
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Cannot call method willReturn\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Cannot call method willReturnCallback\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Cannot call method willThrowException\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: preInc.type
+			count: 2
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Match expression does not handle remaining values\: Fluxx\\Entity\\Enum\\WorkflowRunStatus\:\:PayloadsPruned\|Fluxx\\Entity\\Enum\\WorkflowRunStatus\:\:Waiting$#'
+			identifier: match.unhandled
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Workflow\\Runtime\\BusinessStepFailure\:\:workflowErrorCode\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Workflow\\Runtime\\ReportCarryingFailure\:\:workflowErrorCode\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Workflow\\Runtime\\TechnicalStepFailure\:\:workflowErrorCode\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Progress\\StepProgressStoreInterface@anonymous/tests/Workflow/Runtime/FluxxRuntimeTest\.php\:201\:\:__construct\(\) has parameter \$cleared with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Method Fluxx\\Workflow\\Progress\\StepProgressStoreInterface@anonymous/tests/Workflow/Runtime/FluxxRuntimeTest\.php\:201\:\:__construct\(\) has parameter \$saved with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Method Psr\\Log\\AbstractLogger@anonymous/tests/Workflow/Runtime/FluxxRuntimeTest\.php\:432\:\:__construct\(\) has parameter \$logged with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function end expects array\|object, list\<string\>\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Parameter \#1 \$objectOrValue of method ReflectionProperty\:\:setValue\(\) expects object\|null, Fluxx\\Entity\\WorkflowStepRun\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Parameter \$metadata of class Fluxx\\Entity\\WorkflowPayload constructor expects array\<string, mixed\>, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Property Fluxx\\Tests\\Workflow\\Runtime\\FluxxRuntimeTest\:\:\$payloadCalls type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Property Fluxx\\Workflow\\Progress\\StepProgressStoreInterface@anonymous/tests/Workflow/Runtime/FluxxRuntimeTest\.php\:201\:\:\$cleared is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Property Fluxx\\Workflow\\Progress\\StepProgressStoreInterface@anonymous/tests/Workflow/Runtime/FluxxRuntimeTest\.php\:201\:\:\$saved is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Property Psr\\Log\\AbstractLogger@anonymous/tests/Workflow/Runtime/FluxxRuntimeTest\.php\:432\:\:\$logged is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between 1 and 1 will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: tests/Workflow/Runtime/FluxxRuntimeTest.php
+
+		-
+			message: '#^Parameter \$records of class Fluxx\\Workflow\\Result\\WorkflowStepResult constructor expects list\<array\<string, mixed\>\>, array\{item\: array\{siret\: ''21750001600015''\}, hubspotId\: ''2001''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Workflow/SynchronousFluxxEngineTest.php
+
+		-
+			message: '#^Method Fluxx\\Tests\\Workflow\\DummyIdempotentStep\:\:idempotenceKey\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: tests/Workflow/WorkflowDefinitionTest.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Fluxx\\Workflow\\Lock\\WorkflowExecutionLockConfiguration\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: tests/Workflow/WorkflowDefinitionTest.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Fluxx\\Workflow\\Poll\\WorkflowPollConfiguration\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: tests/Workflow/WorkflowLoopDefinitionTest.php

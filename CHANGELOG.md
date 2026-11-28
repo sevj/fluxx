@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [Unreleased]
+
+### Changed
+- Symfony 7.4 is the minimum: every Symfony requirement goes from `^7.3 || ^8.0` to `^7.4 || ^8.0`.
+  Symfony 7.3 is no longer maintained; 7.4 is the long-term support release.
+  Applications on Symfony 7.3 must upgrade to 7.4 before taking this version.
+- The PHP requirement says PHP 8.4, which Fluxx already needed in practice: every DoctrineBundle version
+  it accepts (3.2 and later) requires PHP 8.4, so `^8.3` could not be installed on PHP 8.3.
+- The Composer licence is MIT, as the `LICENSE` file already said (`proprietary` was a leftover).
+- The code follows the `@Symfony` coding style; nothing changes in behaviour.
+
+### Added
+- Development tools shared with the other Switchyard packages: PHPStan at level max, PHP-CS-Fixer and
+  Deptrac, run by `composer qa` with the tests. Existing PHPStan findings are recorded in
+  `phpstan-baseline.neon` and existing dependencies between namespaces in `deptrac.yaml`, so new code is
+  held to the rules while the old findings are cleaned up over time.
+
+### Upgrade notes
+- Upgrade Symfony to 7.4 or later if the application is still on 7.3.
+
 ## [1.23.3] - 2026-11-28
 
 ### Fixed

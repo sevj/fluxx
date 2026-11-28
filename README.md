@@ -15,7 +15,10 @@ Fluxx is a Symfony bundle for orchestrating operational synchronization workflow
 
 ## Installation
 
-1. Require the bundle in your Symfony app.
+Requires PHP 8.4 and Symfony 7.4 or 8.x, a Doctrine database (PostgreSQL,
+MySQL or SQLite, see [Database schema](#database-schema)) and the `redis` PHP extension. MIT licence.
+
+1. Require the bundle in your Symfony app (`composer require sevj/fluxx`).
 2. Enable the bundle in `config/bundles.php`.
 3. Import Fluxx routes from `config/routes.yaml`.
 4. Ensure Doctrine scans the bundle entities and Twig sees the bundle templates.

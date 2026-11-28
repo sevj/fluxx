@@ -1,3 +1,5 @@
 /vendor/
 /composer.lock
 .phpunit.cache
+.deptrac.cache
+.php-cs-fixer.cache

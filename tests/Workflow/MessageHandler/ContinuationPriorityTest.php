@@ -21,6 +21,7 @@ use Symfony\Component\Messenger\Middleware\SendMessageMiddleware;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Messenger\Transport\Receiver\ReceiverInterface;
 use Symfony\Component\Messenger\Transport\Sender\SendersLocator;
 use Symfony\Component\Messenger\Worker;
 
@@ -29,7 +30,7 @@ final class ContinuationPriorityTest extends TestCase
     private const STEPS = ['fetch', 'transform', 'write'];
 
     #[Test]
-    public function a_step_dispatched_for_a_started_run_targets_the_continuation_transport(): void
+    public function aStepDispatchedForAStartedRunTargetsTheContinuationTransport(): void
     {
         $bus = new RecordingBus();
         $transports = new FluxxTransports('fluxx', null, 'fluxx_continue');
@@ -42,7 +43,7 @@ final class ContinuationPriorityTest extends TestCase
     }
 
     #[Test]
-    public function without_stamps_or_delay_the_bare_message_is_dispatched_as_before(): void
+    public function withoutStampsOrDelayTheBareMessageIsDispatchedAsBefore(): void
     {
         $bus = new RecordingBus();
 
@@ -52,7 +53,7 @@ final class ContinuationPriorityTest extends TestCase
     }
 
     #[Test]
-    public function with_a_continuation_transport_each_started_run_finishes_before_the_next_one_starts(): void
+    public function withAContinuationTransportEachStartedRunFinishesBeforeTheNextOneStarts(): void
     {
         self::assertSame(
             ['run-1:fetch', 'run-1:transform', 'run-1:write', 'run-2:fetch', 'run-2:transform', 'run-2:write', 'run-3:fetch', 'run-3:transform', 'run-3:write'],
@@ -61,7 +62,7 @@ final class ContinuationPriorityTest extends TestCase
     }
 
     #[Test]
-    public function without_a_continuation_transport_every_run_starts_before_any_finishes(): void
+    public function withoutAContinuationTransportEveryRunStartsBeforeAnyFinishes(): void
     {
         self::assertSame(
             ['run-1:fetch', 'run-2:fetch', 'run-3:fetch', 'run-1:transform', 'run-2:transform', 'run-3:transform', 'run-1:write', 'run-2:write', 'run-3:write'],
@@ -88,7 +89,7 @@ final class ContinuationPriorityTest extends TestCase
             $executed[] = $message->runId().':'.$message->stepCode();
             $next = self::STEPS[array_search($message->stepCode(), self::STEPS, true) + 1] ?? null;
 
-            if ($next !== null) {
+            if (null !== $next) {
                 StepMessageDispatcher::dispatch($bus, $message->runId(), $next, stamps: $transports->continuationStamps());
             }
         };
@@ -127,9 +128,39 @@ final class ContinuationPriorityTest extends TestCase
             }
         });
 
-        (new Worker($queues, $bus, $dispatcher))->run(['sleep' => 0]);
+        // Redis hands the worker one message per fetch; read the in-memory queues the same way
+        // (Symfony 7's InMemoryTransport returns the whole queue at once, Symfony 8's one envelope).
+        $receivers = array_map(static fn (InMemoryTransport $queue): OneMessagePerFetch => new OneMessagePerFetch($queue), $queues);
+
+        (new Worker($receivers, $bus, $dispatcher))->run(['sleep' => 0]);
 
         return $executed;
+    }
+}
+
+final class OneMessagePerFetch implements ReceiverInterface
+{
+    public function __construct(private readonly InMemoryTransport $queue)
+    {
+    }
+
+    public function get(): iterable
+    {
+        foreach ($this->queue->get() as $envelope) {
+            return [$envelope];
+        }
+
+        return [];
+    }
+
+    public function ack(Envelope $envelope): void
+    {
+        $this->queue->ack($envelope);
+    }
+
+    public function reject(Envelope $envelope): void
+    {
+        $this->queue->reject($envelope);
     }
 }
 
