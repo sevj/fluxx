@@ -119,7 +119,7 @@ final class BundleBootTest extends TestCase
         self::assertInstanceOf(ContainerInterface::class, $container);
         self::assertInstanceOf(MigratingUserProvider::class, $container->get('security.user.provider.concrete.fluxx_users'));
         self::assertInstanceOf(SuiteUserMigrator::class, $container->get(SuiteUserMigrator::class));
-        self::assertTrue($container->has('switchyard_kit.user_store'));
+        self::assertTrue($container->has('switchyard_kit.user_manager'));
         self::assertTrue($container->getParameter('fluxx.suite_users'));
 
         $response = $this->kernel->handle(Request::create('/switchyard/fluxx/users/7/edit'));

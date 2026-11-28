@@ -13,8 +13,10 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\User\AccessLevel;
 use Switchyard\Kit\User\User as SuiteUser;
+use Switchyard\Kit\User\UserManager;
 use Switchyard\Kit\User\UserProvider;
 use Switchyard\Kit\User\UserStore;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 
 final class SuiteUserMigrationTest extends TestCase
@@ -97,7 +99,7 @@ final class SuiteUserMigrationTest extends TestCase
      */
     private function migrator(array $users): SuiteUserMigrator
     {
-        return new SuiteUserMigrator(new InMemoryFluxxUsers($users), $this->store);
+        return new SuiteUserMigrator(new InMemoryFluxxUsers($users), new UserManager($this->store, new PasswordHasherFactory([])));
     }
 }
 

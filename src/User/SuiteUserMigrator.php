@@ -7,8 +7,8 @@ namespace Fluxx\User;
 use Doctrine\Persistence\ObjectRepository;
 use Fluxx\Entity\User as FluxxUser;
 use Switchyard\Kit\User\AccessLevel;
-use Switchyard\Kit\User\User as SuiteUser;
-use Switchyard\Kit\User\UserStore;
+use Switchyard\Kit\User\UserManager;
+use Switchyard\Kit\User\UserRuleException;
 
 /**
  * Copies Fluxx 1.x users into the Switchyard suite's users, password hashes included.
@@ -25,7 +25,7 @@ final readonly class SuiteUserMigrator
      */
     public function __construct(
         private ObjectRepository $legacyUsers,
-        private UserStore $suiteUsers,
+        private UserManager $suiteUsers,
     ) {
     }
 
@@ -65,37 +65,27 @@ final readonly class SuiteUserMigrator
         return $this->copy($user);
     }
 
-    public function suiteUserFor(FluxxUser $user): SuiteUser
+    private function copy(FluxxUser $user): bool
     {
         $admin = \in_array('ROLE_ADMIN', $user->getRoles(), true);
 
-        return new SuiteUser(
-            id: null,
-            email: $user->email(),
-            password: $user->getPassword(),
-            displayName: $user->displayName(),
-            enabled: $user->enabled(),
-            suiteAdmin: $admin,
-            access: $admin ? [] : [self::PRODUCT => AccessLevel::Viewer],
-            createdAt: $user->createdAt(),
-        );
-    }
-
-    private function copy(FluxxUser $user): bool
-    {
-        if (null !== $this->suiteUsers->findByEmail($user->email())) {
+        try {
+            return null !== $this->suiteUsers->import(
+                email: $user->email(),
+                passwordHash: $user->getPassword(),
+                displayName: $user->displayName(),
+                suiteAdmin: $admin,
+                access: $admin ? [] : [self::PRODUCT => AccessLevel::Viewer],
+                enabled: $user->enabled(),
+                createdAt: $user->createdAt(),
+            );
+        } catch (UserRuleException) {
             return false;
         }
-
-        $this->suiteUsers->insert($this->suiteUserFor($user));
-
-        return true;
     }
 
     public function ensureSuiteTable(): void
     {
-        if (!$this->suiteUsers->exists()) {
-            $this->suiteUsers->setup();
-        }
+        $this->suiteUsers->setup();
     }
 }

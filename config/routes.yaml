@@ -24,13 +24,10 @@ fluxx_settings_redirect:
         permanent: true
     methods: [GET]
 
-switchyard_ui_asset:
-    path: /switchyard/fluxx/assets/{package}/{file}
-    controller: Switchyard\Ui\Asset\AssetController
-    requirements:
-        package: '[a-z0-9_-]+'
-        file: '[A-Za-z0-9_-]+(/[A-Za-z0-9_.-]+)*\.(css|js|woff2|svg|png)'
-    methods: [GET]
+fluxx_switchyard_ui_assets:
+    resource: .
+    type: switchyard_ui
+    prefix: /switchyard/fluxx
 
 fluxx_legacy_home:
     path: /fluxx

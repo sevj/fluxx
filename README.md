@@ -608,6 +608,14 @@ The main runtime extension points are:
 - step idempotence via `WorkflowStepIdempotence`
 - retry policy via `WorkflowRetryPolicy`
 
+### Alerts (Switchyard suite)
+
+With sevj/switchyard-contracts 1.0 installed, a run that ends failed or partially failed dispatches a
+`Switchyard\Contracts\Signal\SignalEvent` (`fluxx.run.failed`, `fluxx.run.partially_failed`) on the
+event dispatcher once it is saved. Its subject is the workflow (`fluxx:workflow:<code>`), so an alerting
+product such as Flagman raises one alert for a workflow that keeps failing; the run id is in the message
+and in the `run` attribute, with `workflow` and `trigger`.
+
 ## CLI Commands
 
 Main operational commands:

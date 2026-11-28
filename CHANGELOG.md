@@ -8,6 +8,18 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- With sevj/switchyard-contracts 1.0 installed, Fluxx tells an alerting product (Flagman) when a run ends
+  failed or partially failed: a `SignalEvent` of type `fluxx.run.failed` or `fluxx.run.partially_failed`,
+  dispatched on the host's event dispatcher once the run is saved, about the workflow (one alert per
+  workflow that keeps failing) with the run in its message and attributes. Its alert types, with the
+  workflows to filter on, are listed for the rule editor (tag `switchyard.alert_type_provider`). Nobody
+  listens when no alerting product is installed.
+
+### Changed
+- Requires switchyard-kit 1.0 and switchyard-ui 1.0. Moving Fluxx 1.x users into the suite goes through
+  the kit's `UserManager`; the asset route is imported from switchyard-ui (`type: switchyard_ui`).
+
 ## [2.2.0] - 2026-11-28
 
 ### Added
