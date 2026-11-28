@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
-## [Unreleased]
+## [1.24.0] - 2026-11-28
 
 ### Changed
 - Symfony 7.4 is the minimum: every Symfony requirement goes from `^7.3 || ^8.0` to `^7.4 || ^8.0`.
