@@ -10,6 +10,7 @@ use Fluxx\Reporting\DailyWorkflowRecap;
 use Fluxx\Tests\Fixture\RunReportContent;
 use Fluxx\Twig\AssetExtension;
 use Fluxx\Twig\DurationExtension;
+use Fluxx\Twig\ReferenceExtension;
 use Fluxx\Ui\AssetVersion;
 use Fluxx\Ui\RunReportView;
 use Fluxx\Ui\RunTimelineStepView;
@@ -609,6 +610,7 @@ final class TemplateRenderingTest extends TestCase
         $twig->addExtension(new DurationExtension());
         $twig->addExtension(new AssetExtension(new AssetVersion()));
         $twig->addExtension(new UiExtension(new AssetPackages(['ui' => __DIR__.'/../../vendor/sevj/switchyard-ui/public']), new UrlGenerator(self::uiRoutes(), new RequestContext())));
+        $twig->addExtension(new ReferenceExtension());
         $twig->addFunction(new TwigFunction('path', static function (string $route, array $parameters = []): string {
             $query = isset($parameters['v']) ? ['v' => $parameters['v']] : $parameters;
 

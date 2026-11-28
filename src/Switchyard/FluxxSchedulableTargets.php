@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Fluxx\Switchyard;
+
+use Fluxx\Entity\Enum\WorkflowRunStatus;
+use Fluxx\Repository\WorkflowRunLookupInterface;
+use Fluxx\Workflow\FluxxEngineInterface;
+use Fluxx\Workflow\SynchronizationRegistry;
+use Switchyard\Contracts\Reference\ObjectReference;
+use Switchyard\Contracts\Schedule\SchedulableTarget;
+use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
+use Switchyard\Contracts\Schedule\TargetStatus;
+
+/**
+ * Every workflow, as something a Switchyard scheduler (Headway) may start on a schedule. A run it starts
+ * has the trigger "headway" and keeps the reference of what started it. Registered only when
+ * switchyard-contracts is installed.
+ */
+final readonly class FluxxSchedulableTargets implements SchedulableTargetProviderInterface
+{
+    public const string TRIGGER = 'headway';
+    private const string PREFIX = 'fluxx.workflow.';
+
+    public function __construct(
+        private SynchronizationRegistry $workflows,
+        private FluxxEngineInterface $engine,
+        private WorkflowRunLookupInterface $runs,
+    ) {
+    }
+
+    public function targets(): array
+    {
+        $targets = [];
+        foreach ($this->workflows->all() as $workflow) {
+            $definition = $workflow->definition();
+            $targets[] = new SchedulableTarget(
+                self::PREFIX.$definition->code(),
+                $definition->name(),
+                [],
+                'fluxx.workflow.run',
+                $definition->description(),
+            );
+        }
+
+        return $targets;
+    }
+
+    public function start(string $targetId, array $parameters, ObjectReference $cause): ObjectReference
+    {
+        if (!str_starts_with($targetId, self::PREFIX) || !$this->workflows->has($code = substr($targetId, \strlen(self::PREFIX)))) {
+            throw new \InvalidArgumentException(\sprintf('"%s" is not a Fluxx workflow.', $targetId));
+        }
+
+        $metadata = ['cause' => (string) $cause];
+        if ([] !== $parameters) {
+            $metadata['parameters'] = $parameters;
+        }
+
+        return new ObjectReference('fluxx', 'run', $this->engine->run($code, self::TRIGGER, null, $metadata));
+    }
+
+    public function status(ObjectReference $started): ?TargetStatus
+    {
+        if ('fluxx' !== $started->product || 'run' !== $started->type) {
+            return null;
+        }
+
+        return match ($this->runs->findOneByRunId($started->id)?->status()) {
+            null => null,
+            WorkflowRunStatus::Completed, WorkflowRunStatus::CompletedWithWarnings, WorkflowRunStatus::PayloadsPruned => TargetStatus::Succeeded,
+            WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed => TargetStatus::Failed,
+            WorkflowRunStatus::Cancelled => TargetStatus::Cancelled,
+            WorkflowRunStatus::Pending, WorkflowRunStatus::Relaunched, WorkflowRunStatus::Retrying, WorkflowRunStatus::Waiting, WorkflowRunStatus::Running => TargetStatus::Running,
+        };
+    }
+}

@@ -56,7 +56,16 @@ final readonly class RunDetailView
         private ?RunReportView $report = null,
         private bool $reportRebuildable = false,
         private string $activeTab = RunDetails::TAB_EXECUTION,
+        private ?string $cause = null,
     ) {
+    }
+
+    /**
+     * What started the run in another Switchyard product, as a "product:type:id" reference.
+     */
+    public function cause(): ?string
+    {
+        return $this->cause;
     }
 
     public function workflowCode(): string
