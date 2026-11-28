@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Fluxx\DependencyInjection;
 
+use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
+use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
@@ -125,6 +127,11 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxNavigation::class, FluxxNavigation::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.navigation');
+            if (interface_exists(HealthCheckProviderInterface::class)) {
+                $container->register(FluxxHealthProvider::class, FluxxHealthProvider::class)
+                    ->setAutowired(true)
+                    ->addTag('switchyard.health');
+            }
         }
     }
 
