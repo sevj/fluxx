@@ -11,7 +11,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/workflows/{code}', name: 'fluxx_workflow_show', methods: ['GET'])]
-#[IsGranted('ROLE_FLUXX_USER')]
+#[IsGranted('FLUXX_VIEW')]
 final class WorkflowDetailController extends AbstractController
 {
     public function __construct(

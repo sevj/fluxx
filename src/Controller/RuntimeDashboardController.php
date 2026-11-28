@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/runtime', name: 'fluxx_runtime_index', methods: ['GET'])]
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('FLUXX_ADMIN')]
 final class RuntimeDashboardController extends AbstractController
 {
     public function __invoke(): Response

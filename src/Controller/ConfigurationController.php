@@ -14,7 +14,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
 #[Route('/configuration', name: 'fluxx_configuration_', methods: ['GET', 'POST'])]
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('FLUXX_ADMIN')]
 final class ConfigurationController extends AbstractController
 {
     private const ALLOWED_TABS = ['runtime', 'daily_recap'];

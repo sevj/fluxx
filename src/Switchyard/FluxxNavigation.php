@@ -10,7 +10,7 @@ use Switchyard\Kit\Navigation\NavSection;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
- * Fluxx's side menu in the Switchyard shell; the administration entries need ROLE_ADMIN.
+ * Fluxx's side menu in the Switchyard shell; the administration entries need FLUXX_ADMIN (ROLE_ADMIN or ROLE_SWITCHYARD_ADMIN).
  */
 final readonly class FluxxNavigation implements NavigationProviderInterface
 {
@@ -25,7 +25,7 @@ final readonly class FluxxNavigation implements NavigationProviderInterface
 
     public function sections(): array
     {
-        $admin = null !== $this->authorization && $this->authorization->isGranted('ROLE_ADMIN');
+        $admin = null !== $this->authorization && $this->authorization->isGranted('FLUXX_ADMIN');
 
         return [
             new NavSection([

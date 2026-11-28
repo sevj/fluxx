@@ -8,7 +8,7 @@
 {% block crumbs %}<a href="{{ path('fluxx_workflow_index') }}">{{ 'workflow_index.heading'|trans|lower }}</a> <span class="slash">/</span> <a href="{{ path('fluxx_workflow_show', {'code': stepRun.workflowCode}) }}">{{ stepRun.workflowCode }}</a> <span class="slash">/</span> <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}">{{ stepRun.runId|slice(0, 12) }}…</a> <span class="slash">/</span> <span class="here">{{ stepRun.stepCode }}</span>{% endblock %}
 
 {% block content %}
-    {% set can_operate = is_granted('ROLE_ADMIN') %}
+    {% set can_operate = is_granted('FLUXX_OPERATE') %}
     <div class="page-stack">
         <header class="sy-head">
             <div>

@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/statistics', name: 'fluxx_statistics_index', methods: ['GET'])]
-#[IsGranted('ROLE_FLUXX_USER')]
+#[IsGranted('FLUXX_VIEW')]
 final class GlobalStatisticsController extends AbstractController
 {
     public function __construct(

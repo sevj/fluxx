@@ -95,13 +95,13 @@ final class WorkflowRunReportRebuildControllerTest extends TestCase
     }
 
     #[Test]
-    public function rebuildRequiresAdmin(): void
+    public function rebuildRequiresTheOperateLevel(): void
     {
         $class = new \ReflectionClass(WorkflowRunReportRebuildController::class);
         $granted = array_map(static fn (\ReflectionAttribute $attribute): mixed => $attribute->newInstance()->attribute, $class->getAttributes(IsGranted::class));
         $route = $class->getAttributes(Route::class)[0]->newInstance();
 
-        self::assertSame(['ROLE_ADMIN'], $granted);
+        self::assertSame(['FLUXX_OPERATE'], $granted);
         self::assertSame(['POST'], $route->methods);
     }
 

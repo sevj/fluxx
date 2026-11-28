@@ -1,6 +1,6 @@
 {% trans_default_domain 'fluxx' %}
 {% import '@Fluxx/_icons.html.twig' as icons %}
-{% set can_operate = is_granted('ROLE_ADMIN') %}
+{% set can_operate = is_granted('FLUXX_OPERATE') %}
 {% set filter_query = {
     'q': executionFilters.searchQuery,
     'workflow': executionFilters.workflowCode,

@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/runs/poll', name: 'fluxx_run_index_poll', methods: ['GET'])]
-#[IsGranted('ROLE_FLUXX_USER')]
+#[IsGranted('FLUXX_VIEW')]
 final class RunCatalogPollController extends AbstractController
 {
     public function __construct(

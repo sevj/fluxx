@@ -18,7 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
 #[Route('/workflows/{workflowCode}/runs/{runId}/report/rebuild', name: 'fluxx_workflow_run_report_rebuild', methods: ['POST'])]
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('FLUXX_OPERATE')]
 final class WorkflowRunReportRebuildController extends AbstractController
 {
     public function __construct(

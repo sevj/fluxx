@@ -14,7 +14,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
 #[Route('/runtime/runs/{runId}/lock/release', name: 'fluxx_runtime_lock_release', methods: ['POST'])]
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('FLUXX_ADMIN')]
 final class RuntimeLockReleaseController extends AbstractController
 {
     public function __construct(

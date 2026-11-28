@@ -44,17 +44,17 @@
                     </span>
                 {% endif %}
                 <span class="sy-actions" data-run-detail-actions data-run-status="{{ run.status }}">
-                {% if is_granted('ROLE_ADMIN') and run.status in ['failed', 'partially_failed', 'cancelled'] %}
+                {% if is_granted('FLUXX_OPERATE') and run.status in ['failed', 'partially_failed', 'cancelled'] %}
                     <form method="post" action="{{ path('fluxx_workflow_run_relaunch', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" data-confirm="{{ 'workflow_show.relaunch_confirm'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.run.' ~ run.runId) }}">
                         <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}">
                         <button type="submit" class="sy-btn">{{ icons.icon('rotate-ccw') }}{{ 'run_show.relaunch_run'|trans }}</button>
                     </form>
                 {% endif %}
-                {% if is_granted('ROLE_ADMIN') and run.reportRebuildable %}
+                {% if is_granted('FLUXX_OPERATE') and run.reportRebuildable %}
                     {% include '@Fluxx/workflow/_run_report_rebuild_form.html.twig' %}
                 {% endif %}
-                {% if is_granted('ROLE_ADMIN') and run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
+                {% if is_granted('FLUXX_OPERATE') and run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
                     <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" data-confirm="{{ 'run_show.cancel_confirm'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ run.runId) }}">
                         <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}">

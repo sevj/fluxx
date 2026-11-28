@@ -15,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/users/{id}/edit', name: 'fluxx_user_edit', methods: ['GET', 'POST'])]
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('FLUXX_ADMIN')]
 final class UserEditController extends AbstractController
 {
     public function __construct(

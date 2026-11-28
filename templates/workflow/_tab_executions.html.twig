@@ -1,7 +1,7 @@
 {% trans_default_domain 'fluxx' %}
 {% import '@Fluxx/_icons.html.twig' as icons %}
 {% import '@Fluxx/_status.html.twig' as status %}
-{% set can_operate = is_granted('ROLE_ADMIN') %}
+{% set can_operate = is_granted('FLUXX_OPERATE') %}
 {% set page_query = {
     'code': workflow.code,
     'tab': 'executions',

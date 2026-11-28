@@ -20,6 +20,15 @@ of `README.md` for the definition of the public API.
   links in sent recap emails keep working.
 - `sevj/switchyard-kit` and `sevj/switchyard-ui` are now required.
 
+- Screens and actions check three access levels through a voter instead of roles: `FLUXX_VIEW`
+  (every screen), `FLUXX_OPERATE` (relaunch, cancel, rebuild a report) and `FLUXX_ADMIN` (runtime,
+  health, users, configuration). They are granted by Fluxx's roles as before (`ROLE_FLUXX_USER` views,
+  `ROLE_ADMIN` does everything) and by the Switchyard suite's: `ROLE_FLUXX_VIEWER`, `ROLE_FLUXX_OPERATOR`
+  and `ROLE_SWITCHYARD_ADMIN` from switchyard-kit's user management. `ROLE_FLUXX_VIEWER` also implies
+  `ROLE_FLUXX_USER`, so existing access rules let suite viewers in.
+- The back office follows the language a Switchyard user chose (switchyard-ui's locale preference).
+- Relaunching a whole run asks for confirmation, like cancelling it.
+
 ### Upgrade notes
 - Register `Switchyard\Ui\SwitchyardUiBundle` and `Switchyard\Kit\SwitchyardKitBundle` before
   `Fluxx\FluxxBundle` in `config/bundles.php` if Symfony Flex did not.

@@ -4,7 +4,7 @@
     The iterations of a loop under its row of the run timeline: one lane per inner step on the run's time axis,
     then the batches, completed ones folded into ranges. Expects loop_view (RunTimelineLoopView) and run.
 #}
-{% set can_relaunch = is_granted('ROLE_ADMIN') and run.status in ['completed', 'completed_with_warnings', 'failed', 'partially_failed', 'cancelled'] %}
+{% set can_relaunch = is_granted('FLUXX_OPERATE') and run.status in ['completed', 'completed_with_warnings', 'failed', 'partially_failed', 'cancelled'] %}
 <div class="run-timeline-loop">
     {% for lane in loop_view.lanes %}
         <div class="run-timeline-row run-timeline-lane">

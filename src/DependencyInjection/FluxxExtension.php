@@ -73,6 +73,18 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                 ],
             ]);
         }
+
+        if ($container->hasExtension('security')) {
+            $container->prependExtensionConfig('security', [
+                'role_hierarchy' => [
+                    'ROLE_FLUXX_VIEWER' => ['ROLE_FLUXX_USER'],
+                ],
+            ]);
+        }
+
+        if ($container->hasExtension('switchyard_ui')) {
+            $container->prependExtensionConfig('switchyard_ui', ['route_prefixes' => ['fluxx_']]);
+        }
     }
 
     public function load(array $configs, ContainerBuilder $container): void
