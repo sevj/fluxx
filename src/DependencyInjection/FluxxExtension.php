@@ -6,7 +6,11 @@ namespace Fluxx\DependencyInjection;
 
 use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
+use Fluxx\Switchyard\FluxxRecurringTasks;
+use Fluxx\Switchyard\FluxxReferenceResolver;
+use Fluxx\Switchyard\FluxxSchedulableTargets;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
+use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
@@ -113,6 +117,18 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxNavigation::class, FluxxNavigation::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.navigation');
+        }
+
+        if (interface_exists(SchedulableTargetProviderInterface::class)) {
+            $container->register(FluxxRecurringTasks::class, FluxxRecurringTasks::class)
+                ->setArgument('$observerConfigured', '' !== $container->getParameter('fluxx.observer.url') && '' !== $container->getParameter('fluxx.observer.token'))
+                ->addTag('switchyard.recurring_task_provider');
+            $container->register(FluxxSchedulableTargets::class, FluxxSchedulableTargets::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.schedulable_target_provider');
+            $container->register(FluxxReferenceResolver::class, FluxxReferenceResolver::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.reference_resolver');
         }
     }
 

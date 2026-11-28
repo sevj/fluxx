@@ -51,7 +51,8 @@
     },
     "repositories": [
         { "type": "vcs", "url": "https://github.com/sevj/switchyard-ui" },
-        { "type": "vcs", "url": "https://github.com/sevj/switchyard-kit" }
+        { "type": "vcs", "url": "https://github.com/sevj/switchyard-kit" },
+        { "type": "vcs", "url": "https://github.com/sevj/switchyard-contracts" }
     ],
     "require-dev": {
         "deptrac/deptrac": "^4.7",
@@ -59,7 +60,8 @@
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.0",
         "psr/log": "^3.0",
-        "symfony/validator": "^7.4 || ^8.0"
+        "symfony/validator": "^7.4 || ^8.0",
+        "sevj/switchyard-contracts": "^0.1"
     },
     "scripts": {
         "test": "phpunit",
@@ -75,5 +77,8 @@
         ]
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "suggest": {
+        "sevj/switchyard-contracts": "To let a Switchyard scheduler (Headway) run the maintenance tasks and start workflows on a schedule"
+    }
 }
