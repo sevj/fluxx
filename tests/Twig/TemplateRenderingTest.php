@@ -10,6 +10,7 @@ use Fluxx\Reporting\DailyWorkflowRecap;
 use Fluxx\Tests\Fixture\RunReportContent;
 use Fluxx\Twig\AssetExtension;
 use Fluxx\Twig\DurationExtension;
+use Fluxx\Twig\ReferenceExtension;
 use Fluxx\Ui\AssetVersion;
 use Fluxx\Ui\RunReportView;
 use Fluxx\Ui\RunTimelineStepView;
@@ -510,6 +511,7 @@ final class TemplateRenderingTest extends TestCase
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
         $twig->addExtension(new AssetExtension(new AssetVersion()));
+        $twig->addExtension(new ReferenceExtension());
         $twig->addFunction(new TwigFunction('path', static function (string $route, array $parameters = []): string {
             $query = isset($parameters['v']) ? ['v' => $parameters['v']] : $parameters;
 

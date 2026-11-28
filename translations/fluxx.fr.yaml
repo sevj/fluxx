@@ -351,6 +351,7 @@ run_show:
     run: Exécution
     status: Statut
     trigger: Déclencheur
+    started_by: Lancé par
     source_system: Source
     target_system: Cible
     synchronous: Synchrone
