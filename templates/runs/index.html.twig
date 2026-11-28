@@ -4,119 +4,76 @@
 
 {% block title %}{{ 'run_index.title'|trans }}{% endblock %}
 
+{% block crumbs %}<span class="here">{{ 'navigation.runs'|trans|lower }}</span>{% endblock %}
+
 {% block scripts %}
-    <script defer src="{{ path('fluxx_script_asset', {'script': 'clickable-rows', v: fluxx_asset_version()}) }}"></script>
-    <script defer src="{{ path('fluxx_script_asset', {'script': 'run-catalog', v: fluxx_asset_version()}) }}"></script>
+<script defer src="{{ path('fluxx_script_asset', {'script': 'clickable-rows', v: fluxx_asset_version()}) }}"></script>
+<script defer src="{{ path('fluxx_script_asset', {'script': 'run-catalog', v: fluxx_asset_version()}) }}"></script>
 {% endblock %}
 
 {% block content %}
-    <div class="page-stack">
-        <header class="header">
-            <div>
-                <h1 class="title">{{ 'run_index.heading'|trans }}</h1>
-            </div>
-            <div class="header-tools">
-                <div class="polling-controls polling-controls-inline"
-                    data-run-catalog
-                    data-run-catalog-poll-url="{{ path('fluxx_run_index_poll', app.request.query.all) }}"
-                    data-run-catalog-poll-interval="1000"
-                    data-run-catalog-poll-pause-label="{{ 'run_index.pause_polling'|trans }}"
-                    data-run-catalog-poll-resume-label="{{ 'run_index.resume_polling'|trans }}"
-                    data-run-catalog-poll-loading-label="{{ 'run_index.polling'|trans }}"
-                    data-run-catalog-poll-state-live-label="{{ 'run_index.state_live'|trans }}"
-                    data-run-catalog-poll-state-error-label="{{ 'run_index.state_error'|trans }}"
-                    data-run-catalog-poll-state-offline-label="{{ 'run_index.state_offline'|trans }}"
-                    data-run-catalog-poll-refresh-failed-label="{{ 'run_index.refresh_failed'|trans }}"
-                >
-                    <span class="status-badge status-badge-pending" data-run-catalog-state>{{ 'run_index.loading'|trans }}</span>
-                    <button
-                        type="button"
-                        class="secondary-button"
-                        data-run-catalog-poll-toggle
-                        aria-pressed="true"
-                    >
-                        <span class="button-icon button-icon-toggle" aria-hidden="true">
-                            <span class="icon-when-active">{{ icons.icon('pause') }}</span>
-                            <span class="icon-when-inactive">{{ icons.icon('play') }}</span>
-                        </span>
-                        <span class="button-label" data-run-catalog-button-label>{{ 'run_index.pause_polling'|trans }}</span>
-                    </button>
-                    <span class="polling-indicator" data-run-catalog-poll-loader hidden>
-                        <span class="polling-spinner" aria-hidden="true"></span>
-                        <span>{{ 'run_index.polling'|trans }}</span>
-                    </span>
-                    <span class="runtime-refresh" data-run-catalog-refresh>{{ 'run_index.waiting'|trans }}</span>
-                </div>
-            </div>
-        </header>
+<header class="sy-head">
+<div>
+<h1>{{ 'run_index.heading'|trans }}</h1>
+</div>
+<div class="sy-actions">
+<span class="sy-live"
+    data-run-catalog
+    data-run-catalog-poll-url="{{ path('fluxx_run_index_poll', app.request.query.all) }}"
+    data-run-catalog-poll-interval="1000"
+    data-run-catalog-poll-pause-label="{{ 'run_index.pause_polling'|trans }}"
+    data-run-catalog-poll-resume-label="{{ 'run_index.resume_polling'|trans }}"
+    data-run-catalog-poll-loading-label="{{ 'run_index.polling'|trans }}"
+    data-run-catalog-poll-state-live-label="{{ 'run_index.state_live'|trans }}"
+    data-run-catalog-poll-state-error-label="{{ 'run_index.state_error'|trans }}"
+    data-run-catalog-poll-state-offline-label="{{ 'run_index.state_offline'|trans }}"
+    data-run-catalog-poll-refresh-failed-label="{{ 'run_index.refresh_failed'|trans }}"
+>
+<span class="sy-badge neutral" data-run-catalog-state>{{ 'run_index.loading'|trans }}</span>
+<span class="sy-spinner" data-run-catalog-poll-loader hidden aria-hidden="true"></span>
+<span data-run-catalog-refresh>{{ 'run_index.waiting'|trans }}</span>
+<button type="button" class="sy-btn sm" data-run-catalog-poll-toggle aria-pressed="true">
+<span class="fx-when-on" aria-hidden="true">{{ icons.icon('pause') }}</span><span class="fx-when-off" aria-hidden="true">{{ icons.icon('play') }}</span>
+<span data-run-catalog-button-label>{{ 'run_index.pause_polling'|trans }}</span>
+</button>
+</span>
+</div>
+</header>
 
-        <section class="section-card">
-            <form method="get" action="{{ path('fluxx_run_index') }}" class="run-filter-form">
-                <div class="run-filter-grid run-filter-grid-executions">
-                    <label class="run-filter-field">
-                        <span class="run-filter-label">{{ 'run_index.filter_search_label'|trans }}</span>
-                        <input
-                            type="search"
-                            name="q"
-                            value="{{ executionFilters.searchQuery }}"
-                            class="search-input"
-                            placeholder="{{ 'run_index.search_placeholder'|trans }}"
-                        >
-                    </label>
-                    <label class="run-filter-field">
-                        <span class="run-filter-label">{{ 'run_index.filter_workflow_label'|trans }}</span>
-                        <select name="workflow" class="search-input">
-                            <option value="">{{ 'run_index.filter_workflow_all'|trans }}</option>
-                            {% for choice in workflowChoices %}
-                                <option value="{{ choice.code }}"{{ executionFilters.workflowCode == choice.code ? ' selected' : '' }}>
-                                    {{ choice.name }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                    <label class="run-filter-field">
-                        <span class="run-filter-label">{{ 'run_index.filter_status_label'|trans }}</span>
-                        <select name="status" class="search-input">
-                            <option value="">{{ 'run_index.filter_status_all'|trans }}</option>
-                            {% for status in ['pending', 'relaunched', 'retrying', 'waiting', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed', 'partially_failed'] %}
-                                <option value="{{ status }}"{{ executionFilters.status == status ? ' selected' : '' }}>
-                                    {{ ('workflow_status.' ~ status)|trans }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                    <label class="run-filter-field">
-                        <span class="run-filter-label">{{ 'run_index.filter_errors_label'|trans }}</span>
-                        <select name="errors" class="search-input">
-                            <option value="all"{{ executionFilters.errorPresence == 'all' ? ' selected' : '' }}>{{ 'run_index.filter_errors_all'|trans }}</option>
-                            <option value="with"{{ executionFilters.errorPresence == 'with' ? ' selected' : '' }}>{{ 'run_index.filter_errors_with'|trans }}</option>
-                            <option value="without"{{ executionFilters.errorPresence == 'without' ? ' selected' : '' }}>{{ 'run_index.filter_errors_without'|trans }}</option>
-                        </select>
-                    </label>
-                    <label class="run-filter-field">
-                        <span class="run-filter-label">{{ 'run_index.filter_from_label'|trans }}</span>
-                        <input type="date" name="from" value="{{ executionFilters.dateFrom ? executionFilters.dateFrom|date('Y-m-d') : '' }}" class="search-input">
-                    </label>
-                    <label class="run-filter-field">
-                        <span class="run-filter-label">{{ 'run_index.filter_to_label'|trans }}</span>
-                        <input type="date" name="to" value="{{ executionFilters.dateTo ? executionFilters.dateTo|date('Y-m-d') : '' }}" class="search-input">
-                    </label>
-                </div>
-                <div class="run-filter-actions">
-                    <button type="submit" class="secondary-button">
-                        <span class="button-label">{{ 'run_index.apply_filters'|trans }}</span>
-                    </button>
-                    {% if executionFilters.hasActiveFilters %}
-                        <a href="{{ path('fluxx_run_index') }}" class="secondary-button">
-                            <span class="button-label">{{ 'run_index.reset_filters'|trans }}</span>
-                        </a>
-                    {% endif %}
-                </div>
-            </form>
+<form method="get" action="{{ path('fluxx_run_index') }}" class="sy-filters fx-run-filters">
+<label class="sy-flt query">{{ icons.icon('search') }}<span class="sy-sr">{{ 'run_index.filter_search_label'|trans }}</span><input type="search" name="q" value="{{ executionFilters.searchQuery }}" placeholder="{{ 'run_index.search_placeholder'|trans }}"></label>
+<label class="sy-flt{{ executionFilters.workflowCode ? ' on' : '' }}">{{ 'run_index.filter_workflow_label'|trans }}
+<select name="workflow">
+<option value="">{{ 'run_index.filter_workflow_all'|trans }}</option>
+{% for choice in workflowChoices %}
+<option value="{{ choice.code }}"{{ executionFilters.workflowCode == choice.code ? ' selected' : '' }}>{{ choice.name }}</option>
+{% endfor %}
+</select>
+</label>
+<label class="sy-flt{{ executionFilters.status ? ' on' : '' }}">{{ 'run_index.filter_status_label'|trans }}
+<select name="status">
+<option value="">{{ 'run_index.filter_status_all'|trans }}</option>
+{% for value in ['pending', 'relaunched', 'retrying', 'waiting', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed', 'partially_failed'] %}
+<option value="{{ value }}"{{ executionFilters.status == value ? ' selected' : '' }}>{{ ('workflow_status.' ~ value)|trans }}</option>
+{% endfor %}
+</select>
+</label>
+<label class="sy-flt{{ executionFilters.errorPresence != 'all' ? ' on' : '' }}">{{ 'run_index.filter_errors_label'|trans }}
+<select name="errors">
+<option value="all"{{ executionFilters.errorPresence == 'all' ? ' selected' : '' }}>{{ 'run_index.filter_errors_all'|trans }}</option>
+<option value="with"{{ executionFilters.errorPresence == 'with' ? ' selected' : '' }}>{{ 'run_index.filter_errors_with'|trans }}</option>
+<option value="without"{{ executionFilters.errorPresence == 'without' ? ' selected' : '' }}>{{ 'run_index.filter_errors_without'|trans }}</option>
+</select>
+</label>
+<label class="sy-flt{{ executionFilters.dateFrom ? ' on' : '' }}">{{ 'run_index.filter_from_label'|trans }}<input type="date" name="from" value="{{ executionFilters.dateFrom ? executionFilters.dateFrom|date('Y-m-d') : '' }}"></label>
+<label class="sy-flt{{ executionFilters.dateTo ? ' on' : '' }}">{{ 'run_index.filter_to_label'|trans }}<input type="date" name="to" value="{{ executionFilters.dateTo ? executionFilters.dateTo|date('Y-m-d') : '' }}"></label>
+<button type="submit" class="sy-btn">{{ 'run_index.apply_filters'|trans }}</button>
+{% if executionFilters.hasActiveFilters %}
+<a href="{{ path('fluxx_run_index') }}" class="sy-btn ghost">{{ icons.icon('rotate-ccw') }}{{ 'run_index.reset_filters'|trans }}</a>
+{% endif %}
+</form>
 
-            <div data-run-catalog-content>
-                {% include '@Fluxx/runs/_run_catalog_content.html.twig' %}
-            </div>
-        </section>
-    </div>
+<section class="sy-panel" data-run-catalog-content>
+{% include '@Fluxx/runs/_run_catalog_content.html.twig' %}
+</section>
 {% endblock %}

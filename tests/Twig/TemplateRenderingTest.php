@@ -324,14 +324,14 @@ final class TemplateRenderingTest extends TestCase
         $admin = $this->twig(admin: true)->render('@Fluxx/runs/_run_catalog_content.html.twig', $context);
         $user = $this->twig(admin: false)->render('@Fluxx/runs/_run_catalog_content.html.twig', $context);
 
-        self::assertStringContainsString('execution-cell-actions', $admin);
+        self::assertStringContainsString('class="r fx-actions"', $admin);
         self::assertStringContainsString('method="post"', $admin);
-        self::assertStringNotContainsString('execution-cell-actions', $user);
+        self::assertStringNotContainsString('fx-actions', $user);
         self::assertStringNotContainsString('method="post"', $user);
-        self::assertSame(7, substr_count($admin, '<th>'));
-        self::assertSame(6, substr_count($user, '<th>'));
-        self::assertSame(7, substr_count($admin, '<col '));
-        self::assertSame(6, substr_count($user, '<col '));
+        self::assertSame(7, substr_count($admin, 'role="columnheader"'));
+        self::assertSame(6, substr_count($user, 'role="columnheader"'));
+        self::assertStringContainsString(' 140px; --min: 990px', $admin);
+        self::assertStringContainsString('1.2fr); --min: 850px', $user);
     }
 
     #[Test]
@@ -517,7 +517,7 @@ final class TemplateRenderingTest extends TestCase
             'executionFilters' => ['hasActiveFilters' => false],
         ]);
 
-        self::assertStringContainsString('list-count', $html);
+        self::assertMatchesRegularExpression('#<div class="sy-foot">\s*<span>Showing 1-1 of 1 runs</span>#', $html);
     }
 
     #[Test]

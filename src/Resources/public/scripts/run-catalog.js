@@ -56,7 +56,7 @@
                 return;
             }
 
-            stateTarget.className = 'status-badge ' + state;
+            stateTarget.className = 'sy-badge ' + state;
             stateTarget.textContent = label;
         };
 
@@ -93,11 +93,11 @@
                     content.innerHTML = html;
                 }
 
-                setState('status-badge-completed', liveLabel);
-                setRefresh(new Date().toLocaleTimeString());
+                setState('ok', liveLabel);
+                setRefresh(new Date().toLocaleTimeString(document.documentElement.lang || undefined));
             } catch (error) {
                 var label = error instanceof TypeError ? offlineStateLabel : errorStateLabel;
-                setState('status-badge-failed', label);
+                setState(error instanceof TypeError ? 'warning' : 'bad', label);
                 setRefresh(refreshFailedLabel);
             } finally {
                 loading = false;
@@ -166,7 +166,7 @@
             });
 
             content.addEventListener('submit', function (event) {
-                var form = event.target.closest('.execution-action-form');
+                var form = event.target.closest('form');
 
                 if (!form) {
                     return;
