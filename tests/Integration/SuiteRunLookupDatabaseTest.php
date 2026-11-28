@@ -15,8 +15,10 @@ use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Repository\WorkflowRunRepository;
+use Fluxx\Switchyard\FluxxCausedRuns;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Contracts\Reference\ObjectReference;
 
 /**
  * The bounded queries of the suite pages (SuiteRunLookupInterface).
@@ -154,6 +156,23 @@ final class SuiteRunLookupDatabaseTest extends TestCase
     private static function runIds(array $runs): array
     {
         return array_map(static fn (WorkflowRun $run): string => $run->runId(), $runs);
+    }
+
+    #[Test]
+    public function itFindsTheRunsAnObjectCausedMostRecentFirstAndOnlyThatObjects(): void
+    {
+        $this->storeRun('c1', WorkflowRunStatus::Completed, '-3 hours', metadata: ['cause' => 'tollbooth:call:01ABC']);
+        $this->storeRun('c2', WorkflowRunStatus::Running, '-1 hour', metadata: ['cause' => 'tollbooth:call:01ABC']);
+        $this->storeRun('c3', WorkflowRunStatus::Completed, '-2 hours', metadata: ['cause' => 'tollbooth:call:01ABCD']);
+        $this->storeRun('c4', WorkflowRunStatus::Completed, '-30 minutes', metadata: ['note' => 'tollbooth:call:01ABC']);
+        $this->storeRun('c5', WorkflowRunStatus::Completed, '-10 minutes');
+
+        self::assertSame(['c2', 'c1'], array_map(static fn (WorkflowRun $run): string => $run->runId(), $this->repository->findCausedBy('tollbooth:call:01ABC', 20)));
+        self::assertSame(['c2'], array_map(static fn (WorkflowRun $run): string => $run->runId(), $this->repository->findCausedBy('tollbooth:call:01ABC', 1)));
+        self::assertSame([], $this->repository->findCausedBy('tollbooth:call:01_BC', 20));
+
+        $references = (new FluxxCausedRuns($this->repository))->causedBy(ObjectReference::fromString('tollbooth:call:01ABCD'));
+        self::assertSame(['fluxx:run:c3'], array_map('strval', $references));
     }
 
     /**

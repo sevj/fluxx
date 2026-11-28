@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [Unreleased]
+
+### Added
+- A run started while another Switchyard product serves outside work records it as its cause: an API call
+  served by Tollbooth that starts a workflow is shown as "Started by" on the run, with a link to the call
+  (switchyard-contracts 0.2's CurrentCauseProviderInterface; a cause the caller gives, as Headway does,
+  is kept).
+- Fluxx tells the other products which runs one of their objects started (CausedObjectsProviderInterface),
+  so Tollbooth's call detail links to the runs the call started.
+
+### Changed
+- The login page is the Switchyard suite's, with Fluxx's mark; it still posts to `fluxx_login`, so hosts
+  keep their firewall configuration.
+
+### Removed
+- The old standalone layout (`standalone.html.twig`), the old login template, `theme.js` and the styles of
+  the screens that no longer use Fluxx's markup (login, users, old headers, flashes and pagination).
+
 ## [2.1.0] - 2026-11-28
 
 ### Changed

@@ -20,6 +20,7 @@ final readonly class FluxxEngine implements FluxxEngineInterface
         private MessageBusInterface $messageBus,
         private WorkflowExecutionLockManagerInterface $workflowExecutionLockManager,
         private WorkflowErrorPayloadFactory $workflowErrorPayloadFactory,
+        private RunCause $causes = new RunCause(),
     ) {
     }
 
@@ -43,7 +44,7 @@ final readonly class FluxxEngine implements FluxxEngineInterface
             targetSystem: $definition->targetSystem(),
             trigger: $trigger,
             batchId: $batchId,
-            metadata: $metadata,
+            metadata: $this->causes->complete($metadata),
         );
         // Pending until a worker runs its first step (FluxxRuntime::runStep() marks it running): a run
         // waiting in the queue is not shown as being processed, and its start time is the real one.

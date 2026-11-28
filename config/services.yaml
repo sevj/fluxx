@@ -27,6 +27,11 @@ services:
         arguments:
             $workflows: !tagged_iterator { tag: fluxx.workflow }
 
+    # What caused a new run, told by the Switchyard products that serve outside work (switchyard-contracts).
+    Fluxx\Workflow\RunCause:
+        arguments:
+            $providers: !tagged_iterator { tag: switchyard.cause_provider }
+
     Fluxx\StepType\StepTypeRegistry:
         arguments:
             $providers: !tagged_iterator { tag: fluxx.step_type_provider }
