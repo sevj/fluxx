@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [1.23.1] - 2026-11-28
+
+### Fixed
+- The active runs page, and the runtime page that polls it, failed with "Named parameter $loopRuns
+  overwrites previous argument" as soon as a run was active (since 1.22.0).
+- A loop whose idle driver found nothing left ran its inner steps once more on an empty batch, so every
+  inner step had to cope with an input without records. That last request now opens no batch: the loop
+  ends with the batch before it, and the run report and timeline leave the request out.
+
 ## [1.23.0] - 2026-11-28
 
 ### Added

@@ -396,6 +396,7 @@ return new WorkflowStepResult(
   `LoopControl::idle($seconds)` when it finds nothing yet: its batch waits as `waiting` and the driver is
   asked again after `$seconds`, with the same cursor. The loop ends when the driver still finds nothing
   while no other batch is in flight, at two checks in a row: a batch may add work just before it ends.
+  That last request opens no batch: no inner step runs for it, and the loop ends with the batch before.
 - An inner step that `reads` another inner step of its loop reads the output of its own batch.
 - Batches are pipelined: with `maxInFlight: 4`, batch 3 is read while batch 2 is mapped and batch 1 is
   written, each step on any worker. `concurrency` on an inner step caps how many batches run it at once;
