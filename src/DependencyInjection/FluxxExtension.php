@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Fluxx\DependencyInjection;
 
+use Fluxx\Switchyard\FluxxProduct;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
+use Switchyard\Kit\Product\ProductInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -102,6 +104,12 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
 
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../../config'));
         $loader->load('services.yaml');
+
+        if (interface_exists(ProductInterface::class)) {
+            $container->register(FluxxProduct::class, FluxxProduct::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.product');
+        }
     }
 
     /**

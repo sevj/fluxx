@@ -47,12 +47,20 @@
             "dev-main": "1.x-dev"
         }
     },
+    "suggest": {
+        "sevj/switchyard-kit": "To list Fluxx in the launcher of the other Switchyard back offices (Tollbooth...)"
+    },
+    "repositories": [
+        { "type": "vcs", "url": "https://github.com/sevj/switchyard-ui" },
+        { "type": "vcs", "url": "https://github.com/sevj/switchyard-kit" }
+    ],
     "require-dev": {
         "deptrac/deptrac": "^4.7",
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.0",
         "psr/log": "^3.0",
+        "sevj/switchyard-kit": "dev-feature/shell",
         "symfony/validator": "^7.4 || ^8.0"
     },
     "scripts": {

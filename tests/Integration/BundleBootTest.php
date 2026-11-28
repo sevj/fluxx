@@ -10,6 +10,9 @@ use Fluxx\Runtime\FluxxRuntimeSnapshotProvider;
 use Fluxx\Workflow\Message\RunWorkflowStepMessage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Kit\Shell\ShellBuilder;
+use Switchyard\Kit\SwitchyardKitBundle;
+use Switchyard\Ui\SwitchyardUiBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
@@ -17,7 +20,10 @@ use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 /**
  * Boots Fluxx in a whole Symfony kernel with Messenger, Doctrine, Security and Twig, as a host does,
@@ -56,6 +62,28 @@ final class BundleBootTest extends TestCase
         self::assertInstanceOf(FluxxRuntimeSnapshotProvider::class, $container->get(FluxxRuntimeSnapshotProvider::class));
     }
 
+    #[Test]
+    public function withSwitchyardKitFluxxIsListedAsAProduct(): void
+    {
+        $this->exceptionHandler = self::currentExceptionHandler();
+        $_SERVER['MESSENGER_TRANSPORT_FLUXX_DSN'] = 'in-memory://';
+        $this->kernel = new BootKernel('test', false, withKit: true);
+        $this->kernel->boot();
+
+        $container = $this->kernel->getContainer()->get('test.service_container');
+        self::assertInstanceOf(ContainerInterface::class, $container);
+        $requests = $container->get('request_stack');
+        self::assertInstanceOf(RequestStack::class, $requests);
+        $requests->push(Request::create('/_ops'));
+        $shell = $container->get('switchyard_kit.shell_builder');
+        self::assertInstanceOf(ShellBuilder::class, $shell);
+
+        $product = $shell->build('fluxx')->product;
+        self::assertSame('Fluxx', $product->name);
+        self::assertSame('/fluxx', $product->href);
+        self::assertSame('@Fluxx/switchyard/_mark.html.twig', $product->mark);
+    }
+
     private static function currentExceptionHandler(): mixed
     {
         $handler = set_exception_handler(null);
@@ -71,7 +99,7 @@ final class BootKernel extends Kernel
 
     private readonly string $baseDir;
 
-    public function __construct(string $environment, bool $debug)
+    public function __construct(string $environment, bool $debug, private readonly bool $withKit = false)
     {
         parent::__construct($environment, $debug);
         $this->baseDir = sys_get_temp_dir().'/fluxx-boot-'.bin2hex(random_bytes(4));
@@ -83,6 +111,10 @@ final class BootKernel extends Kernel
         yield new TwigBundle();
         yield new SecurityBundle();
         yield new DoctrineBundle();
+        if ($this->withKit) {
+            yield new SwitchyardUiBundle();
+            yield new SwitchyardKitBundle();
+        }
         yield new FluxxBundle();
     }
 
@@ -119,5 +151,10 @@ final class BootKernel extends Kernel
         $container->extension('security', [
             'firewalls' => ['fluxx' => ['pattern' => '^/fluxx', 'provider' => 'fluxx_users', 'lazy' => true]],
         ]);
+    }
+
+    protected function configureRoutes(RoutingConfigurator $routes): void
+    {
+        $routes->import(\dirname(__DIR__, 2).'/config/routes.yaml');
     }
 }

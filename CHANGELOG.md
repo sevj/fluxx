@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [Unreleased]
+
+### Added
+- With [switchyard-kit](https://github.com/sevj/switchyard-kit) installed, Fluxx declares itself as a
+  Switchyard product: the other Switchyard back offices (Tollbooth's dashboard) list it in their product
+  launcher and show the suite bar. Without the kit nothing changes, and Fluxx's own pages are unchanged.
+
 ## [1.24.0] - 2026-11-28
 
 ### Changed

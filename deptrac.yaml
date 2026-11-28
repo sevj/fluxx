@@ -58,6 +58,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Fluxx\\StepType\\.*
+    - name: Switchyard
+      collectors:
+        - type: classLike
+          value: ^Fluxx\\Switchyard\\.*
     - name: Twig
       collectors:
         - type: classLike
@@ -80,7 +84,7 @@ deptrac:
     Bundle: ~
     Command: [Entity, Observer, Operations, Reporting, Repository, Runtime, Settings, User, Workflow]
     Controller: [Http, Operations, Repository, Runtime, Settings, Ui, User, Workflow]
-    DependencyInjection: [Workflow]
+    DependencyInjection: [Switchyard, Workflow]
     Entity: [Repository, Workflow]
     Http: ~
     Mapper: ~
@@ -90,6 +94,7 @@ deptrac:
     Repository: [Entity, Ui]
     Runtime: [Entity, Operations, Reporting, Repository, Settings, StepType, Workflow]
     Settings: [Repository]
+    Switchyard: [Ui]
     StepType: [Entity]
     Twig: [Ui]
     Ui: [Entity, Operations, Reporting, Repository, Settings, StepType, Workflow]
