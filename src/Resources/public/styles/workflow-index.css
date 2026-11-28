@@ -4047,6 +4047,10 @@ a.run-report-check-cell.is-deviation:focus-visible {
     transform: rotate(90deg);
 }
 
+.fx-workflows .sy-group .n {
+    margin-left: 0;
+}
+
 .fx-bad {
     color: var(--sy-bad);
 }
