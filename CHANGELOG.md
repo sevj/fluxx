@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [1.23.2] - 2026-11-28
+
+### Changed
+- On the run page, the steps of a loop no longer list one row per batch: each inner step gets one row
+  under its loop, adding up its batches, with the number of batches, the records processed, the average
+  and longest duration per batch, the peak memory, and the batches failed or in progress. A run with
+  hundreds of batches stays readable. Steps outside loops are listed as before.
+- The statistics of a workflow list the inner steps of its loops too, per batch.
+
+### Fixed
+- Inner steps of loops were listed by code instead of name on the run page.
+- A loop that failed showed no duration.
+
 ## [1.23.1] - 2026-11-28
 
 ### Fixed
