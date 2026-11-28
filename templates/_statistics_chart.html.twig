@@ -1,66 +1,69 @@
 {% trans_default_domain 'fluxx' %}
-<div class="statistics-controls statistics-controls-top">
-    {% for range in statistics.ranges %}
-        <a href="{{ path(range_route, range_params|merge({'range': range.value})) }}"{% if range_tab_nav is defined %} data-tab-nav="{{ range_tab_nav }}"{% endif %} class="statistics-range{{ range.selected ? ' is-active' : '' }}">
-            {{ range.labelKey|trans }}
-        </a>
-    {% endfor %}
-</div>
-
+{#
+    Executions and errors over a range: the totals, the metrics and a bar chart.
+    Variables: statistics, range_route, range_params, range_tab_nav (optional),
+    with_ranges (default true: false when the page draws the range selector in its own panel head).
+#}
+{% if with_ranges ?? true %}
+<div class="fx-stats-ranges">{% include '@Fluxx/_statistics_ranges.html.twig' %}</div>
+{% endif %}
 {% if statistics.isEmpty %}
-    <section class="empty">
-        {{ 'statistics_chart.empty'|trans }}
-    </section>
+<div class="sy-empty">{{ 'statistics_chart.empty'|trans }}</div>
 {% else %}
-    <div class="statistics-summary">
-        <div class="statistics-summary-item">
-            <span class="statistics-summary-label">{{ 'statistics_chart.executions_total'|trans }}</span>
-            <span class="statistics-summary-value">{{ statistics.executionTotal }}</span>
-        </div>
-        <div class="statistics-summary-item statistics-summary-item-error">
-            <span class="statistics-summary-label">{{ 'statistics_chart.errors_total'|trans }}</span>
-            <span class="statistics-summary-value">{{ statistics.errorTotal }}</span>
-        </div>
-    </div>
-
-    <div class="statistics-summary statistics-summary-extended">
-        {% for metric in statistics.metrics %}
-            <div class="statistics-summary-item statistics-summary-item-{{ metric.tone }}">
-                <span class="statistics-summary-label">{{ metric.labelKey|trans }}</span>
-                <span class="statistics-summary-value">{{ metric.value }}</span>
-            </div>
-        {% endfor %}
-    </div>
-
-    <div class="statistics-chart-section">
-        <div class="statistics-chart">
-            <div class="statistics-y-axis">
-                {% for tick in statistics.yAxisTicks %}
-                    <span style="bottom: {{ tick / statistics.maxValue * 100 }}%;">{{ tick }}</span>
-                {% endfor %}
-            </div>
-
-            <div class="statistics-bars">
-                {% for tick in statistics.yAxisTicks %}
-                    {% if tick > 0 %}
-                        <span class="statistics-gridline" style="bottom: {{ tick / statistics.maxValue * 100 }}%;"></span>
-                    {% endif %}
-                {% endfor %}
-
-                {% for point in statistics.points %}
-                    <div class="statistics-bar-group" title="{{ 'statistics_chart.point_tooltip'|trans({'%label%': point.label|trans, '%executions%': point.executionCount, '%errors%': point.errorCount}) }}">
-                        {% if point.executionCount > 0 %}
-                            <div class="statistics-bar statistics-bar-executions" style="height: {{ point.executionHeightPercent }}%;"></div>
-                        {% endif %}
-                        {% if point.errorCount > 0 %}
-                            <div class="statistics-bar statistics-bar-errors" style="height: {{ point.errorHeightPercent }}%;"></div>
-                        {% endif %}
-                        {% if point.axisLabel %}
-                            <div class="statistics-axis-label">{{ point.axisLabel|trans }}</div>
-                        {% endif %}
-                    </div>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
+{% set metric_tones = {'error': 'bad', 'warning': 'warning'} %}
+<div class="fx-stats-body">
+<div class="sy-kpis">
+<div class="sy-kpi"><div class="sy-th">{{ 'statistics_chart.executions_total'|trans }}</div><div class="value"><strong>{{ statistics.executionTotal|sy_number }}</strong></div></div>
+<div class="sy-kpi"><div class="sy-th">{{ 'statistics_chart.errors_total'|trans }}</div><div class="value"><strong class="{{ statistics.errorTotal > 0 ? 'bad fx-tone' : '' }}">{{ statistics.errorTotal|sy_number }}</strong></div></div>
+</div>
+{% if statistics.metrics is not empty %}
+<div class="sy-kpis" style="grid-template-columns: repeat(auto-fit, minmax(max(190px, 30%), 1fr))">
+{% for metric in statistics.metrics %}
+{% set tone = metric_tones[metric.tone] ?? null %}
+<div class="sy-kpi"><div class="sy-th">{{ metric.labelKey|trans }}</div><div class="value"><strong{% if tone %} class="{{ tone }} fx-tone"{% endif %}>{{ metric.value }}</strong></div></div>
+{% endfor %}
+</div>
+{% endif %}
+</div>
+{#
+    The bars are laid out in percent across the width and in pixels down the fixed 170 px height,
+    so the labels keep their shape at any width. Errors are drawn at the foot of each bar.
+#}
+{% set top = 6 %}
+{% set bottom = 150 %}
+{% set scale = (bottom - top) / statistics.maxValue %}
+{% set count = statistics.points|length %}
+{% set slot = 100 / count %}
+{% set gap = slot * 0.15 %}
+<div class="sy-chart fx-chart" style="padding-left: 52px">
+<svg role="img" aria-label="{{ 'statistics_chart.chart_label'|trans({'%executions%': statistics.executionTotal, '%errors%': statistics.errorTotal}) }}">
+<g class="grid">
+{% for tick in statistics.yAxisTicks %}
+<line x1="0" x2="100%" y1="{{ bottom - tick * scale }}" y2="{{ bottom - tick * scale }}"></line>
+{% endfor %}
+</g>
+{% for tick in statistics.yAxisTicks %}
+<text class="tick" x="-8" y="{{ bottom - tick * scale + 3 }}" text-anchor="end">{{ tick }}</text>
+{% endfor %}
+{% for point in statistics.points %}
+{% set x = (loop.index0 * slot + gap / 2)|round(3) %}
+{% set width = (slot - gap)|round(3) %}
+{% set total = max(point.executionCount, point.errorCount) %}
+{% set tooltip = 'statistics_chart.point_tooltip'|trans({'%label%': point.label|trans, '%executions%': point.executionCount, '%errors%': point.errorCount}) %}
+<g tabindex="0" aria-label="{{ tooltip }}"><title>{{ tooltip }}</title>
+<rect x="{{ loop.index0 * slot }}%" y="{{ top }}" width="{{ slot }}%" height="{{ bottom - top }}" fill="transparent"></rect>
+{% if total > point.errorCount %}
+<rect class="b-ok" x="{{ x }}%" y="{{ (bottom - total * scale)|round(2) }}" width="{{ width }}%" height="{{ ((total - point.errorCount) * scale)|round(2) }}"></rect>
+{% endif %}
+{% if point.errorCount > 0 %}
+<rect class="b-bad" x="{{ x }}%" y="{{ (bottom - point.errorCount * scale)|round(2) }}" width="{{ width }}%" height="{{ (point.errorCount * scale)|round(2) }}"></rect>
+{% endif %}
+</g>
+{% if point.axisLabel %}
+<text class="tick" x="{{ (loop.index0 * slot + slot / 2)|round(3) }}%" y="166" text-anchor="middle">{{ point.axisLabel|trans }}</text>
+{% endif %}
+{% endfor %}
+</svg>
+<div class="sy-legend"><span><i style="--tone: var(--sy-sel)"></i>{{ 'statistics_chart.legend_succeeded'|trans }}</span><span><i class="bad"></i>{{ 'statistics_chart.legend_errors'|trans }}</span></div>
+</div>
 {% endif %}

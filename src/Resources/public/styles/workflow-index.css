@@ -3996,3 +3996,15 @@ a.run-report-check-cell.is-deviation:focus-visible {
     padding: 0;
 }
 }
+
+/* Admin screens: statistics (global page and the shared _statistics_chart partial). */
+@layer fluxx {
+.fx-tone { color: var(--tone); }
+.fx-stats-ranges { display: flex; justify-content: flex-end; padding: 16px 20px 0; }
+.fx-stats-body { padding: 20px 20px 0; }
+.fx-inline-filter { display: flex; align-items: center; gap: 8px; margin: 0; }
+.fx-inline-filter .sy-flt select { background: transparent; border: 0; outline: 0; color: var(--sy-text); font: 12px var(--sy-mono); cursor: pointer; }
+.fx-inline-filter .sy-flt select option { background: var(--sy-panel); color: var(--sy-text); }
+.fx-chart g:focus { outline: none; }
+.fx-chart g:focus-visible rect:first-child { stroke: var(--sy-accent); stroke-width: 1; }
+}

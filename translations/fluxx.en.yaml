@@ -196,6 +196,10 @@ statistics_chart:
     range_month: Last 30 days
     range_year: Last 12 months
     point_tooltip: "%label%: %executions% execution(s), %errors% error(s)"
+    range_label: Period
+    chart_label: "Executions per period: %executions% in total, %errors% with errors"
+    legend_succeeded: Without errors
+    legend_errors: With errors
     label_weekday: "%weekday% %month% %day%"
     label_day: "%month% %day%, %year%"
     label_month: "%month% %year%"

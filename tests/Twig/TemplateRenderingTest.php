@@ -23,7 +23,12 @@ use Fluxx\Workflow\Check\CheckResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Ui\Asset\AssetPackages;
+use Switchyard\Ui\Twig\UiExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Translation\Translator;
@@ -368,7 +373,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('name="range" value="week"', $html);
         self::assertMatchesRegularExpression('/value="contacts" selected/', $html);
         self::assertDoesNotMatchRegularExpression('/value="orders" selected/', $html);
-        self::assertStringContainsString('class="empty"', $html);
+        self::assertStringContainsString('class="sy-empty"', $html);
     }
 
     #[Test]
@@ -393,13 +398,16 @@ final class TemplateRenderingTest extends TestCase
             'range_params' => [],
         ]);
 
-        self::assertSame(1, substr_count($html, 'statistics-bar-executions'));
-        self::assertSame(1, substr_count($html, 'statistics-bar-errors'));
-        self::assertSame(1, substr_count($html, 'statistics-axis-label'));
-        self::assertStringContainsString('<span style="bottom: 100%;">8</span>', $html);
-        self::assertStringContainsString('<span style="bottom: 50%;">4</span>', $html);
-        self::assertStringContainsString('<span style="bottom: 0%;">0</span>', $html);
-        self::assertSame(2, substr_count($html, 'statistics-gridline'));
+        // 8 executions on a scale of 8 fill the 144 px plot (6 to 150): 6 without errors on top of 2 errors.
+        self::assertSame(1, substr_count($html, 'class="b-ok"'));
+        self::assertSame(1, substr_count($html, 'class="b-bad"'));
+        self::assertStringContainsString('class="b-ok" x="3.75%" y="6" width="42.5%" height="108"', $html);
+        self::assertStringContainsString('class="b-bad" x="3.75%" y="114" width="42.5%" height="36"', $html);
+        self::assertSame(1, substr_count($html, 'text-anchor="middle"'));
+        self::assertStringContainsString('y="9" text-anchor="end">8</text>', $html);
+        self::assertStringContainsString('y="81" text-anchor="end">4</text>', $html);
+        self::assertStringContainsString('y="153" text-anchor="end">0</text>', $html);
+        self::assertSame(3, substr_count($html, '<line '));
     }
 
     #[Test]
@@ -510,6 +518,7 @@ final class TemplateRenderingTest extends TestCase
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
         $twig->addExtension(new AssetExtension(new AssetVersion()));
+        $twig->addExtension(new UiExtension(new AssetPackages(['ui' => __DIR__.'/../../vendor/sevj/switchyard-ui/public']), new UrlGenerator(new RouteCollection(), new RequestContext())));
         $twig->addFunction(new TwigFunction('path', static function (string $route, array $parameters = []): string {
             $query = isset($parameters['v']) ? ['v' => $parameters['v']] : $parameters;
 
