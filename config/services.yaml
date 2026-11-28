@@ -17,6 +17,11 @@ services:
             - '../src/DependencyInjection/'
             - '../src/FluxxBundle.php'
             - '../src/Switchyard/'
+            # Registered by FluxxExtension only when the suite's users are on.
+            - '../src/User/SuiteUserMigrator.php'
+            - '../src/User/MigratingUserProvider.php'
+            - '../src/Command/MigrateUsersCommand.php'
+            - '../src/Command/CreateUserCommand.php'
 
     Fluxx\Workflow\SynchronizationRegistry:
         arguments:

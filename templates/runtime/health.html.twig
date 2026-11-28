@@ -50,7 +50,7 @@
 <div class="sy-ph"><h2 id="health-facts-title">{{ 'system_health.facts_title'|trans }}</h2></div>
 <dl class="sy-kv fx-health-facts">
 {% for fact in health.facts %}
-<dt>{{ fact.labelKey|trans }}</dt><dd{% if fact.tone == 'warning' %} class="warning fx-tone"{% endif %}>{{ fact.value }}</dd>
+<dt>{{ fact.labelKey|trans }}</dt><dd{% if fact.tone == 'warning' %} class="warning fx-tone"{% endif %}>{{ fact.wording ? fact.wording|trans : fact.value }}</dd>
 {% endfor %}
 </dl>
 </section>

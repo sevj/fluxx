@@ -186,11 +186,11 @@ final readonly class SystemHealth
             new SystemHealthFactView('system_health.fact_php', \PHP_VERSION),
             new SystemHealthFactView('system_health.fact_symfony', $this->symfonyVersion()),
             new SystemHealthFactView('system_health.fact_environment', $this->environment),
-            new SystemHealthFactView('system_health.fact_opcache', $this->opcacheStatus(), $this->opcacheEnabled() ? 'default' : 'warning'),
+            new SystemHealthFactView('system_health.fact_opcache', $this->opcacheStatus(), $this->opcacheEnabled() ? 'default' : 'warning', new TranslatableMessage($this->opcacheEnabled() ? 'system_health.opcache_enabled' : 'system_health.opcache_disabled', [], 'fluxx')),
             new SystemHealthFactView('system_health.fact_db_size', $this->databaseSize()),
             new SystemHealthFactView('system_health.fact_cache', $this->formatBytes($this->directorySize($this->projectDir.'/var/cache'))),
             new SystemHealthFactView('system_health.fact_logs', $this->formatBytes($this->directorySize($this->projectDir.'/var/log'))),
-            new SystemHealthFactView('system_health.fact_disk', $this->diskUsage()),
+            new SystemHealthFactView('system_health.fact_disk', $this->diskUsage(), wording: $this->diskUsageWording()),
             new SystemHealthFactView('system_health.fact_migrations', $this->migrationStatus()),
         ];
     }
@@ -471,18 +471,33 @@ final readonly class SystemHealth
         return $this->formatBytes((int) $bytes);
     }
 
+    private function diskUsageWording(): ?TranslatableMessage
+    {
+        $space = $this->diskSpace();
+
+        return null === $space ? null : new TranslatableMessage('system_health.disk_usage', ['%free%' => $space['free'], '%used%' => $space['used']], 'fluxx');
+    }
+
     private function diskUsage(): string
+    {
+        $space = $this->diskSpace();
+
+        return null === $space ? '-' : \sprintf('%s free (%d%% used)', $space['free'], $space['used']);
+    }
+
+    /**
+     * @return array{free: string, used: int}|null the free space, formatted, and the used share in percent
+     */
+    private function diskSpace(): ?array
     {
         $free = @disk_free_space($this->projectDir);
         $total = @disk_total_space($this->projectDir);
 
         if (!\is_float($free) && !\is_int($free) || !\is_float($total) && !\is_int($total) || $total <= 0) {
-            return '-';
+            return null;
         }
 
-        $usedPercent = (int) round((1 - ($free / $total)) * 100);
-
-        return \sprintf('%s free (%d%% used)', $this->formatBytes((int) $free), $usedPercent);
+        return ['free' => $this->formatBytes((int) $free), 'used' => (int) round((1 - ($free / $total)) * 100)];
     }
 
     private function migrationStatus(): string

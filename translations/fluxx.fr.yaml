@@ -669,60 +669,6 @@ step_run_show:
     check_outcome_deviation: Écart
     check_report_unreadable: Le rapport de contrôle enregistré n'a pas pu être lu.
 
-user_index:
-    title: Utilisateurs
-    heading: Utilisateurs
-    subtitle: Les comptes créés depuis la ligne de commande sont listés ici.
-    count: Affichage de %from%-%to% sur %total% utilisateurs
-    empty: Aucun utilisateur Fluxx n'existe encore.
-    empty_search: Aucun utilisateur ne correspond à « %query% ».
-    search_label: Rechercher des utilisateurs
-    search_placeholder: Rechercher par e-mail ou nom d'affichage
-    search_submit: Rechercher
-    search_reset: Réinitialiser
-    email: E-mail
-    display_name: Nom d'affichage
-    roles: Rôles
-    status: Statut
-    created_at: Créé
-    enabled: Activé
-    disabled: Désactivé
-    none: Aucun
-    add: Ajouter un utilisateur
-    edit: Modifier
-    enable: Activer
-    disable: Désactiver
-    delete: Supprimer
-    delete_confirm: Supprimer ce compte utilisateur ?
-    actions: Actions
-
-user_form:
-    create_title: Nouvel utilisateur
-    edit_title: Modifier l'utilisateur
-    create_heading: Nouvel utilisateur
-    edit_heading: Modifier l'utilisateur
-    back: Retour aux utilisateurs
-    email: E-mail
-    email_locked: L'e-mail ne peut pas être modifié après création.
-    display_name: Nom d'affichage
-    roles: Rôles
-    roles_hint: ROLE_USER est toujours accordé et ne peut être retiré.
-    enabled: Compte activé
-    password: Mot de passe
-    new_password_optional: Nouveau mot de passe
-    password_keep_placeholder: Laisser vide pour conserver le mot de passe actuel
-    password_hint: Au moins 8 caractères.
-    create_submit: Créer l'utilisateur
-    edit_submit: Enregistrer les modifications
-    cancel: Annuler
-    delete_submit: Supprimer le compte
-    delete_confirm: Supprimer ce compte utilisateur ?
-    created: Utilisateur créé.
-    updated: Utilisateur mis à jour.
-    flash_enabled: Utilisateur activé.
-    flash_disabled: Utilisateur désactivé.
-    deleted: Utilisateur supprimé.
-
 runtime_index:
     title: Runtime
     heading: Runtime
@@ -881,6 +827,9 @@ system_health:
     fact_logs: Logs
     fact_disk: Disque
     fact_migrations: Migrations
+    opcache_enabled: activé
+    opcache_disabled: désactivé
+    disk_usage: '%free% libres (%used% % utilisés)'
     check_snapshot: Disponibilité de l'instantané
     check_workers: Santé des workers
     check_queue_pressure: Pression de file

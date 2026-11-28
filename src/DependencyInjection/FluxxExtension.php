@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Fluxx\DependencyInjection;
 
+use Fluxx\Command\CreateUserCommand;
+use Fluxx\Command\MigrateUsersCommand;
+use Fluxx\Repository\UserRepository;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
@@ -13,6 +16,8 @@ use Fluxx\Switchyard\FluxxReferenceResolver;
 use Fluxx\Switchyard\FluxxSchedulableTargets;
 use Fluxx\Switchyard\FluxxSearchProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
+use Fluxx\User\MigratingUserProvider;
+use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
@@ -20,12 +25,15 @@ use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
+use Switchyard\Kit\User\User as SuiteUser;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
 
 final class FluxxExtension extends Extension implements PrependExtensionInterface
 {
@@ -77,24 +85,43 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
 
         $config = $this->resolveFluxxConfig($container);
 
-        if (($config['security']['enabled'] ?? true) && $container->hasExtension('security')) {
+        $fluxxSecurity = ($config['security']['enabled'] ?? true) && $container->hasExtension('security');
+        $fluxxUsers = $fluxxSecurity && $container->hasExtension('switchyard');
+        $suiteUsersByHost = self::suiteUsersEnabledByHost($container);
+
+        // Since 2.1 the users are the Switchyard suite's. With fluxx.security.enabled (the default), Fluxx
+        // turns them on for the host and keeps its `fluxx_users` provider, which copies each Fluxx 1.x user
+        // into the suite on their first sign-in. switchyard-kit adds its own provider in its prepend, which
+        // runs before Fluxx's, so Fluxx adds it here when the host did not turn the users on itself.
+        if ($fluxxUsers) {
+            if (!$suiteUsersByHost) {
+                $container->prependExtensionConfig('switchyard', ['security' => ['enabled' => true]]);
+                $container->prependExtensionConfig('security', [
+                    'password_hashers' => [SuiteUser::class => 'auto'],
+                    'providers' => ['switchyard_users' => ['id' => 'switchyard_kit.user_provider']],
+                ]);
+            }
+
             $container->prependExtensionConfig('security', [
-                'password_hashers' => [
-                    'Fluxx\\Entity\\User' => 'auto',
-                ],
                 'role_hierarchy' => [
                     'ROLE_ADMIN' => ['ROLE_FLUXX_USER'],
                 ],
                 'providers' => [
-                    'fluxx_users' => [
-                        'entity' => [
-                            'class' => 'Fluxx\\Entity\\User',
-                            'property' => 'email',
-                        ],
-                    ],
+                    'fluxx_users' => ['id' => MigratingUserProvider::class],
                 ],
             ]);
         }
+
+        // Without switchyard-kit's bundle (a worker-only kernel, say), `fluxx_users` stays Fluxx 1.x's provider.
+        if ($fluxxSecurity && !$container->hasExtension('switchyard')) {
+            $container->prependExtensionConfig('security', [
+                'password_hashers' => ['Fluxx\\Entity\\User' => 'auto'],
+                'role_hierarchy' => ['ROLE_ADMIN' => ['ROLE_FLUXX_USER']],
+                'providers' => ['fluxx_users' => ['entity' => ['class' => 'Fluxx\\Entity\\User', 'property' => 'email']]],
+            ]);
+        }
+
+        $container->setParameter('fluxx.suite_users', $fluxxUsers || $suiteUsersByHost);
 
         if ($container->hasExtension('security')) {
             $container->prependExtensionConfig('security', [
@@ -140,12 +167,27 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../../config'));
         $loader->load('services.yaml');
 
+        if ($container->hasParameter('fluxx.suite_users') && true === $container->getParameter('fluxx.suite_users')) {
+            $container->register(SuiteUserMigrator::class, SuiteUserMigrator::class)
+                ->setArguments([new Reference(UserRepository::class), new Reference('switchyard_kit.user_store')]);
+            $container->register(MigratingUserProvider::class, MigratingUserProvider::class)
+                ->setArguments([new Reference('switchyard_kit.user_provider'), new Reference(SuiteUserMigrator::class)]);
+            $container->register(MigrateUsersCommand::class, MigrateUsersCommand::class)
+                ->setAutowired(true)
+                ->addTag('console.command');
+            $container->register(CreateUserCommand::class, CreateUserCommand::class)
+                ->setAutowired(true)
+                ->addTag('console.command');
+        }
+
         if (interface_exists(ProductInterface::class)) {
             $container->register(FluxxProduct::class, FluxxProduct::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.product');
             $container->register(FluxxNavigation::class, FluxxNavigation::class)
                 ->setAutowired(true)
+                ->setArgument('$suiteUsers', '%fluxx.suite_users%')
+                ->setArgument('$products', new TaggedIteratorArgument('switchyard.product'))
                 ->addTag('switchyard.navigation');
             foreach (self::SUITE_PROVIDERS as $interface => [$class, $tag]) {
                 if (interface_exists($interface)) {
@@ -167,6 +209,22 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                 ->setAutowired(true)
                 ->addTag('switchyard.reference_resolver');
         }
+    }
+
+    /**
+     * Whether the host turned the suite's users on itself (switchyard.security.enabled).
+     */
+    private static function suiteUsersEnabledByHost(ContainerBuilder $container): bool
+    {
+        $enabled = false;
+
+        foreach ($container->getExtensionConfig('switchyard') as $config) {
+            if (\is_array($config) && \is_array($config['security'] ?? null) && \array_key_exists('enabled', $config['security'])) {
+                $enabled = (bool) $container->getParameterBag()->resolveValue($config['security']['enabled']);
+            }
+        }
+
+        return $enabled;
     }
 
     /**
