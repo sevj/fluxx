@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/fluxx/assets/scripts/{script}.js', name: 'fluxx_script_asset', methods: ['GET'])]
+#[Route('/assets/scripts/{script}.js', name: 'fluxx_script_asset', methods: ['GET'])]
 final class ScriptAssetController extends AbstractController
 {
     private const SCRIPT_MAP = [

@@ -10,8 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/health', name: 'fluxx_system_health', methods: ['GET'])]
-#[IsGranted('ROLE_ADMIN')]
+#[Route('/health', name: 'fluxx_system_health', methods: ['GET'])]
+#[IsGranted('FLUXX_ADMIN')]
 final class SystemHealthController extends AbstractController
 {
     public function __construct(

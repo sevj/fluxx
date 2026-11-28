@@ -11,8 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/runs/active/poll', name: 'fluxx_run_active_poll', methods: ['GET'])]
-#[IsGranted('ROLE_FLUXX_USER')]
+#[Route('/runs/active/poll', name: 'fluxx_run_active_poll', methods: ['GET'])]
+#[IsGranted('FLUXX_VIEW')]
 final class ActiveRunsPollController extends AbstractController
 {
     public function __construct(

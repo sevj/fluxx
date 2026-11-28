@@ -13,8 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/workflow/{code}/tab/{tab}', name: 'fluxx_workflow_tab_show', methods: ['GET'])]
-#[IsGranted('ROLE_FLUXX_USER')]
+#[Route('/workflows/{code}/tab/{tab}', name: 'fluxx_workflow_tab_show', methods: ['GET'])]
+#[IsGranted('FLUXX_VIEW')]
 final class WorkflowDetailTabController extends AbstractController
 {
     public function __construct(

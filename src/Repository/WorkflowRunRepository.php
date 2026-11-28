@@ -19,8 +19,10 @@ use Fluxx\Ui\WorkflowRunFilters;
 /**
  * @extends ServiceEntityRepository<WorkflowRun>
  */
-final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface
+final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface, SuiteRunLookupInterface
 {
+    private const int SPARE_RELAUNCH_CANDIDATES = 5;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, WorkflowRun::class);
@@ -775,5 +777,143 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         }
 
         return (int) $qb->executeStatement();
+    }
+
+    public function countCreatedSince(\DateTimeImmutable $since): array
+    {
+        /** @var array{runs: int|string|null, failed: int|string|null} $row */
+        $row = $this->createQueryBuilder('workflow_run')
+            ->select('COUNT(workflow_run.id) AS runs')
+            ->addSelect('SUM(CASE WHEN workflow_run.status IN (:failed) THEN 1 ELSE 0 END) AS failed')
+            ->andWhere('workflow_run.createdAt >= :since')
+            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE)
+            ->setParameter('failed', [WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed])
+            ->getQuery()
+            ->getSingleResult();
+
+        return ['runs' => (int) $row['runs'], 'failed' => (int) $row['failed']];
+    }
+
+    public function countActive(): int
+    {
+        return (int) $this->createQueryBuilder('workflow_run')
+            ->select('COUNT(workflow_run.id)')
+            ->andWhere('workflow_run.status IN (:statuses)')
+            ->setParameter('statuses', [
+                WorkflowRunStatus::Pending,
+                WorkflowRunStatus::Relaunched,
+                WorkflowRunStatus::Retrying,
+                WorkflowRunStatus::Waiting,
+                WorkflowRunStatus::Running,
+            ])
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function findLatestFailures(\DateTimeImmutable $since, int $limit): array
+    {
+        return $this->findFinishedSince($since, [WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed], $limit);
+    }
+
+    public function findLatestOutcomes(\DateTimeImmutable $since, int $limit): array
+    {
+        return $this->findFinishedSince($since, [
+            WorkflowRunStatus::Failed,
+            WorkflowRunStatus::PartiallyFailed,
+            WorkflowRunStatus::CompletedWithWarnings,
+            WorkflowRunStatus::Cancelled,
+        ], $limit);
+    }
+
+    /**
+     * The relaunch reference only exists in the JSON metadata: the query narrows the candidates,
+     * with a few spare ones, and the decoded metadata confirms them, as findRelaunchesOf() does.
+     */
+    public function findLatestRelaunches(\DateTimeImmutable $since, int $limit): array
+    {
+        $runIds = array_map(
+            static fn (mixed $runId): string => \is_scalar($runId) ? (string) $runId : '',
+            $this->getEntityManager()->getConnection()->fetchFirstColumn(
+                \sprintf(
+                    'SELECT run_id FROM fluxx_workflow_run
+                     WHERE created_at >= :since
+                       AND %s LIKE :marker
+                     ORDER BY created_at DESC, id DESC
+                     LIMIT %d',
+                    $this->jsonTextExpression('metadata'),
+                    max($limit, 1) + self::SPARE_RELAUNCH_CANDIDATES,
+                ),
+                ['since' => $since, 'marker' => '%"relaunch":%"original_run_id":%'],
+                ['since' => Types::DATETIME_IMMUTABLE],
+            ),
+        );
+
+        $runs = $this->findByRunIdsIndexed($runIds);
+        $relaunches = [];
+
+        foreach ($runIds as $runId) {
+            $run = $runs[$runId] ?? null;
+
+            if (null !== $run && \is_string($run->relaunchMetadata()['original_run_id'] ?? null)) {
+                $relaunches[] = $run;
+            }
+        }
+
+        return \array_slice($relaunches, 0, max($limit, 1));
+    }
+
+    public function findMatchingIdOrReference(string $text, int $limit): array
+    {
+        $text = trim($text);
+
+        if ('' === $text) {
+            return [];
+        }
+
+        $queryBuilder = $this->createQueryBuilder('workflow_run')
+            ->addSelect('CASE WHEN workflow_run.runId = :exact OR workflow_run.batchId = :exact THEN 0 ELSE 1 END AS HIDDEN exactness')
+            ->setParameter('exact', $text)
+            ->setParameter('referencePrefix', addcslashes($text, '!%_').'%');
+        $conditions = ['workflow_run.batchId = :exact', "workflow_run.batchId LIKE :referencePrefix ESCAPE '!'"];
+
+        // Run ids are lowercase hexadecimal: a prefix match on them uses the unique index.
+        if (1 === preg_match('/^[0-9a-f]+$/i', $text)) {
+            $conditions[] = 'workflow_run.runId LIKE :idPrefix';
+            $queryBuilder->setParameter('idPrefix', strtolower($text).'%');
+        }
+
+        /** @var list<WorkflowRun> $runs */
+        $runs = $queryBuilder
+            ->andWhere($queryBuilder->expr()->orX(...$conditions))
+            ->orderBy('exactness', \SortDirection::Ascending)
+            ->addOrderBy('workflow_run.createdAt', \SortDirection::Descending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Descending)
+            ->setMaxResults(max($limit, 1))
+            ->getQuery()
+            ->getResult();
+
+        return $runs;
+    }
+
+    /**
+     * @param list<WorkflowRunStatus> $statuses
+     *
+     * @return list<WorkflowRun>
+     */
+    private function findFinishedSince(\DateTimeImmutable $since, array $statuses, int $limit): array
+    {
+        /** @var list<WorkflowRun> $runs */
+        $runs = $this->createQueryBuilder('workflow_run')
+            ->andWhere('workflow_run.status IN (:statuses)')
+            ->andWhere('workflow_run.finishedAt >= :since')
+            ->setParameter('statuses', $statuses)
+            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE)
+            ->orderBy('workflow_run.finishedAt', \SortDirection::Descending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Descending)
+            ->setMaxResults(max($limit, 1))
+            ->getQuery()
+            ->getResult();
+
+        return $runs;
     }
 }

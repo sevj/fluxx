@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/fluxx/assets/logo.png', name: 'fluxx_logo_asset', methods: ['GET'])]
+#[Route('/assets/logo.png', name: 'fluxx_logo_asset', methods: ['GET'])]
 final class LogoAssetController extends AbstractController
 {
     public function __invoke(): BinaryFileResponse

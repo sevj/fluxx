@@ -1,0 +1,6 @@
+{% trans_default_domain 'fluxx' %}
+<nav class="sy-segs inset" aria-label="{{ 'statistics_chart.range_label'|trans }}">
+{% for range in statistics.ranges %}
+<a class="sy-seg{{ range.selected ? ' sel' : '' }}" href="{{ path(range_route, range_params|merge({'range': range.value})) }}"{% if range.selected %} aria-current="true"{% endif %}{% if range_tab_nav is defined %} data-tab-nav="{{ range_tab_nav }}"{% endif %}>{{ range.labelKey|trans }}</a>
+{% endfor %}
+</nav>

@@ -34,7 +34,7 @@
         };
 
         var setState = function (state, label) {
-            stateTarget.className = 'status-badge ' + state;
+            stateTarget.className = 'sy-badge ' + state;
             stateTarget.textContent = label;
         };
 
@@ -109,10 +109,10 @@
                     return;
                 }
 
-                setState('status-badge-completed', labels.runDetailStateLiveLabel);
+                setState('ok', labels.runDetailStateLiveLabel);
                 refreshTarget.textContent = new Date().toLocaleTimeString();
             } catch (error) {
-                setState('status-badge-failed', error instanceof TypeError ? labels.runDetailStateOfflineLabel : labels.runDetailStateErrorLabel);
+                setState(error instanceof TypeError ? 'warning' : 'bad', error instanceof TypeError ? labels.runDetailStateOfflineLabel : labels.runDetailStateErrorLabel);
                 refreshTarget.textContent = labels.runDetailRefreshFailedLabel;
             }
 

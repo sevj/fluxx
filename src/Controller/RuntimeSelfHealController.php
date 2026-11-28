@@ -18,8 +18,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
-#[Route('/fluxx/runtime/self-heal', name: 'fluxx_runtime_self_heal', methods: ['POST'])]
-#[IsGranted('ROLE_ADMIN')]
+#[Route('/runtime/self-heal', name: 'fluxx_runtime_self_heal', methods: ['POST'])]
+#[IsGranted('FLUXX_ADMIN')]
 final class RuntimeSelfHealController extends AbstractController
 {
     public function __construct(

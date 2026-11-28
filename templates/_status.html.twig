@@ -1,0 +1,22 @@
+{# Run and step statuses as switchyard-ui badges (suite.md 2.7): one tone per status, partial outcomes striped. #}
+{% macro tone(status) -%}
+{{ {
+    pending: 'neutral',
+    relaunched: 'info',
+    retrying: 'warning',
+    waiting: 'waiting',
+    running: 'running',
+    completed: 'ok',
+    completed_with_warnings: 'ok striped',
+    partially_failed: 'bad striped',
+    failed: 'bad',
+    cancelled: 'off',
+    payloads_pruned: 'off',
+    started: 'running',
+    warning: 'warning',
+}[status]|default('neutral') }}
+{%- endmacro %}
+
+{% macro badge(status, label = null, size = '') -%}
+<span class="sy-badge {{ _self.tone(status) }}{{ size ? ' ' ~ size : '' }}">{{ label ?? ('workflow_status.' ~ status)|trans({}, 'fluxx') }}</span>
+{%- endmacro %}

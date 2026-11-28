@@ -16,8 +16,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
-#[Route('/fluxx/workflow/{workflowCode}/run/{runId}/step/{stepCode}/relaunch', name: 'fluxx_workflow_step_run_relaunch', methods: ['POST'])]
-#[IsGranted('ROLE_ADMIN')]
+#[Route('/workflows/{workflowCode}/runs/{runId}/steps/{stepCode}/relaunch', name: 'fluxx_workflow_step_run_relaunch', methods: ['POST'])]
+#[IsGranted('FLUXX_OPERATE')]
 final class WorkflowStepRelaunchController extends AbstractController
 {
     public function __construct(

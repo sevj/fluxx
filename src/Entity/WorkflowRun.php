@@ -204,6 +204,16 @@ class WorkflowRun
     }
 
     /**
+     * What started the run in another product, as a "product:type:id" reference ("headway:execution:01J…").
+     */
+    public function cause(): ?string
+    {
+        $cause = $this->metadata['cause'] ?? null;
+
+        return \is_string($cause) && '' !== $cause ? $cause : null;
+    }
+
+    /**
      * What the run was launched with: the metadata given by its caller, without what Fluxx
      * records there itself. CLI parameters are nested under a "parameters" key.
      *
@@ -211,7 +221,7 @@ class WorkflowRun
      */
     public function launchParameters(): array
     {
-        $parameters = array_diff_key($this->metadata, array_flip(['error', 'relaunch', 'cancellation']));
+        $parameters = array_diff_key($this->metadata, array_flip(['error', 'relaunch', 'cancellation', 'cause']));
         $nested = $parameters['parameters'] ?? null;
 
         if (!\is_array($nested)) {

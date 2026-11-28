@@ -11,8 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/workflow/{workflowCode}/run/{runId}', name: 'fluxx_workflow_run_show', methods: ['GET'])]
-#[IsGranted('ROLE_FLUXX_USER')]
+#[Route('/workflows/{workflowCode}/runs/{runId}', name: 'fluxx_workflow_run_show', methods: ['GET'])]
+#[IsGranted('FLUXX_VIEW')]
 final class RunDetailController extends AbstractController
 {
     public function __construct(

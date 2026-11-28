@@ -42,7 +42,7 @@ final readonly class StepTypeDefinition
         }
 
         return \sprintf(
-            '--step-tone-text: %1$s; --step-tone-bg: color-mix(in srgb, %1$s 16%%, transparent);',
+            '--step-tone: %1$s; --step-tone-text: %1$s; --step-tone-bg: color-mix(in srgb, %1$s 16%%, transparent);',
             $this->tone,
         );
     }

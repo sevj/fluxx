@@ -1,10 +1,5 @@
 {% trans_default_domain 'fluxx' %}
-<div class="section-heading">
-    <div>
-        <h2 class="section-title">{{ 'workflow_show.statistics_title'|trans }}</h2>
-        <p class="subtitle section-subtitle">{{ 'workflow_show.statistics_subtitle'|trans }}</p>
-    </div>
-</div>
+<div class="fx-tab-head"><h2>{{ 'workflow_show.statistics_title'|trans }} <small>{{ 'workflow_show.statistics_subtitle'|trans }}</small></h2></div>
 
 {% include '@Fluxx/_statistics_chart.html.twig' with {
     statistics: workflow.statistics,
@@ -14,61 +9,29 @@
 } %}
 
 {% if not workflow.statistics.isEmpty %}
-    <section class="statistics-step-section">
-        <div class="section-heading section-heading-compact">
-            <div>
-                <h3 class="section-title section-title-compact">{{ 'workflow_show.step_metrics_title'|trans }}</h3>
-            </div>
-        </div>
-
-        <section class="workflow-list">
-            <table class="workflow-table-compact">
-                <colgroup>
-                    <col style="width: 28%">
-                    <col style="width: 18%">
-                    <col style="width: 14%">
-                    <col style="width: 14%">
-                    <col style="width: 14%">
-                    <col style="width: 12%">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th>{{ 'workflow_show.step'|trans }}</th>
-                        <th>{{ 'workflow_show.metric_avg_duration'|trans }}</th>
-                        <th>{{ 'workflow_show.step_failures'|trans }}</th>
-                        <th>{{ 'workflow_show.step_retries'|trans }}</th>
-                        <th>{{ 'workflow_show.step_idempotence_hits'|trans }}</th>
-                        <th>{{ 'workflow_show.step_executions'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for stepMetric in workflow.statistics.stepMetrics %}
-                        <tr>
-                            <td data-label="{{ 'workflow_show.step'|trans }}">
-                                <div class="workflow-name">{{ stepMetric.name }}</div>
-                                <div class="item-code">{{ stepMetric.code }}</div>
-                            </td>
-                            <td data-label="{{ 'workflow_show.metric_avg_duration'|trans }}">
-                                <span class="metric-value">
-                                    {{ stepMetric.averageDurationMs|fluxx_duration }}
-                                </span>
-                            </td>
-                            <td data-label="{{ 'workflow_show.step_failures'|trans }}">
-                                <span class="metric-value{% if stepMetric.failureCount > 0 %} metric-error{% endif %}">{{ stepMetric.failureCount }}</span>
-                            </td>
-                            <td data-label="{{ 'workflow_show.step_retries'|trans }}">
-                                <span class="metric-value">{{ stepMetric.retryCount }}</span>
-                            </td>
-                            <td data-label="{{ 'workflow_show.step_idempotence_hits'|trans }}">
-                                <span class="metric-value">{{ stepMetric.idempotenceHitCount }}</span>
-                            </td>
-                            <td data-label="{{ 'workflow_show.step_executions'|trans }}">
-                                <span class="metric-value">{{ stepMetric.executionCount }}</span>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </section>
-    </section>
+<section class="fx-step-metrics" aria-labelledby="step-metrics-title">
+<div class="fx-tab-head"><h2 id="step-metrics-title">{{ 'workflow_show.step_metrics_title'|trans }}</h2></div>
+<div class="sy-table-wrap fx-executions">
+<div class="sy-table" role="table" style="--cols: minmax(220px, 2fr) repeat(5, minmax(100px, 1fr)); --min: 760px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'workflow_show.step'|trans }}</span>
+<span role="columnheader" class="r">{{ 'workflow_show.metric_avg_duration'|trans }}</span>
+<span role="columnheader" class="r">{{ 'workflow_show.step_failures'|trans }}</span>
+<span role="columnheader" class="r">{{ 'workflow_show.step_retries'|trans }}</span>
+<span role="columnheader" class="r">{{ 'workflow_show.step_idempotence_hits'|trans }}</span>
+<span role="columnheader" class="r">{{ 'workflow_show.step_executions'|trans }}</span>
+</div>
+{% for stepMetric in workflow.statistics.stepMetrics %}
+<div class="sy-tr" role="row">
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'workflow_show.step'|trans }}</span><span class="strong">{{ stepMetric.name }}</span><small>{{ stepMetric.code }}</small></span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'workflow_show.metric_avg_duration'|trans }}</span>{{ stepMetric.averageDurationMs|fluxx_duration }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'workflow_show.step_failures'|trans }}</span><span class="sy-count{{ stepMetric.failureCount > 0 ? ' bad' : '' }}">{{ stepMetric.failureCount|sy_number }}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'workflow_show.step_retries'|trans }}</span>{{ stepMetric.retryCount|sy_number }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'workflow_show.step_idempotence_hits'|trans }}</span>{{ stepMetric.idempotenceHitCount|sy_number }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'workflow_show.step_executions'|trans }}</span>{{ stepMetric.executionCount|sy_number }}</span>
+</div>
+{% endfor %}
+</div>
+</div>
+</section>
 {% endif %}

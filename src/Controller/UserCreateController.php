@@ -12,8 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/users/new', name: 'fluxx_user_create', methods: ['GET', 'POST'])]
-#[IsGranted('ROLE_ADMIN')]
+#[Route('/users/new', name: 'fluxx_user_create', methods: ['GET', 'POST'])]
+#[IsGranted('FLUXX_ADMIN')]
 final class UserCreateController extends AbstractController
 {
     public function __construct(

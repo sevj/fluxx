@@ -164,6 +164,7 @@ workflow_show:
     retry_run: Réessayer l'exécution
     cancel_run: Annuler l'exécution
     cancel_confirm: Annuler cette exécution ?
+    relaunch_confirm: Relancer toute cette exécution depuis le début ?
     relaunch_from: 'Relancée depuis %runId% (%mode%)'
     not_started: Non démarrée
     not_finished: Non terminée
@@ -196,6 +197,10 @@ statistics_chart:
     range_month: 30 derniers jours
     range_year: 12 derniers mois
     point_tooltip: "%label% : %executions% exécution(s), %errors% erreur(s)"
+    range_label: Période
+    chart_label: "Exécutions par période : %executions% au total, %errors% en erreur"
+    legend_succeeded: Sans erreur
+    legend_errors: En erreur
     label_weekday: "%weekday% %day% %month%"
     label_day: "%day% %month% %year%"
     label_month: "%month% %year%"
@@ -351,6 +356,7 @@ run_show:
     run: Exécution
     status: Statut
     trigger: Déclencheur
+    started_by: Lancé par
     source_system: Source
     target_system: Cible
     synchronous: Synchrone
@@ -780,6 +786,11 @@ runtime_index:
         reclaim_pending: Récupérer les messages en attente
         release_stale_locks: Libérer les verrous périmés
         finish_orphan_runs: Clôturer les runs orphelins
+        confirm_prune_workers: 'Supprimer les workers arrêtés et marquer comme arrêtés ceux sans battement depuis 2 minutes ?'
+        confirm_purge_dead_consumers: 'Retirer du groupe Redis les consumers inactifs depuis au moins 60 secondes ?'
+        confirm_reclaim_pending: 'Confier à un consumer actif jusqu''à 100 messages en attente depuis au moins 60 secondes ?'
+        confirm_release_stale_locks: 'Libérer les verrous de workflow dont le battement date de plus de 2 minutes ? Les runs qui les attendent démarreront.'
+        confirm_finish_orphan_runs: 'Renvoyer les étapes de boucle perdues et les attentes échues, puis clôturer les runs que plus aucun worker ne traite ?'
     lock_actions: Actions
     release_lock: Libérer
     release_lock_confirm: 'Libérer le verrou actif de cette exécution ? Les exécutions en aval bloquées pourront ensuite reprendre.'
@@ -794,11 +805,56 @@ runtime_index:
     rate_limiters_error: Le suivi des limiteurs de débit est indisponible.
 
 system_health:
+    finding:
+        snapshot_failed:
+            title: L'instantané du runtime a échoué
+        no_worker:
+            title: Aucun worker actif
+            busy: La file a encore du travail mais aucun worker actif n'est visible.
+            idle: Aucun worker actif n'est visible pour le transport Fluxx.
+        queue_unconsumed:
+            title: Une file n'est pas consommée
+            message: '%count% messages attendent dans le transport « %transport% » mais aucun worker ne le lit : ajoutez-le à messenger:consume.'
+        backlog_high:
+            title: File d'attente trop chargée
+        backlog_growing:
+            title: La file d'attente grossit
+        backlog:
+            message: '%count% messages attendent dans le transport Fluxx.'
+        pending_too_old:
+            title: Des messages attendent depuis trop longtemps
+        pending_aging:
+            title: Des messages vieillissent
+        pending:
+            message: 'Le plus ancien message en attente attend depuis %seconds% secondes.'
+        worker_stopped:
+            title: Un worker est arrêté
+            message: 'Le worker « %name% » est marqué comme arrêté.'
+        lock_too_long:
+            title: Un verrou est tenu trop longtemps
+        lock_old:
+            title: Un verrou est plus ancien que prévu
+        lock:
+            message: 'Le verrou « %key% » est tenu depuis %minutes% minutes.'
+        active_locks:
+            title: Des verrous sont actifs
+            message: '%count% verrou(s) de workflow actif(s).'
+    detail:
+        snapshot_ok: L'instantané du runtime est disponible.
+        snapshot_failed: L'instantané du runtime n'a pas pu être produit.
+        workers_none: Aucun worker actif n'est visible.
+        workers: '%consumers% consommateur(s), %stopped% arrêté(s), %stale% battement(s) de cœur en retard.'
+        queue: '%count% message(s) en attente dans le transport.'
+        latency_none: Aucun âge de message en attente n'est disponible.
+        latency: 'Âge du plus ancien message en attente : %age%.'
+        locks: '%count% verrou(s) actif(s), %old% de plus de 10 minutes.'
+        alerts: '%warnings% avertissement(s), %critical% alerte(s) critique(s).'
     title: Santé du système
     heading: Santé du système
     subtitle: Métriques de santé applicative des workers Fluxx, de la pression de file et des verrous d'exécution.
     back_to_runtime: Retour au runtime
     checks_title: Contrôles de santé
+    facts_title: Système
     findings_title: Constats
     findings_empty: Aucun constat d'alerte ou critique n'est actuellement détecté.
     state_healthy: Sain
@@ -901,3 +957,23 @@ email_recap:
     memory_label: mémoire
     time: Heure
     error: Erreur
+
+switchyard:
+    summary:
+        runs_today: Exécutions du jour
+        failed_today: Échecs du jour
+        active_runs: Runs en cours
+    run:
+        failed: '%workflow% a échoué'
+        partially_failed: '%workflow% a partiellement échoué'
+        completed_with_warnings: '%workflow% terminé avec avertissements'
+        cancelled: '%workflow% annulé'
+        relaunched: '%workflow% relancé'
+        status: '%workflow% : %status%'
+    search:
+        workflows: Workflows
+        runs: Exécutions
+        workflow_secondary: '%code% · %source% → %target%'
+        run_label: '%workflow% · %run%'
+        run_secondary: '%status% · %date%'
+        run_secondary_batch: '%status% · %date% · lot %batch%'

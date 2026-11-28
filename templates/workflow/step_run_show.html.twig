@@ -1,58 +1,40 @@
 {% extends '@Fluxx/base.html.twig' %}
 {% trans_default_domain 'fluxx' %}
 {% import '@Fluxx/_icons.html.twig' as icons %}
+{% import '@Fluxx/_status.html.twig' as status %}
 
 {% block title %}{{ stepRun.stepName }} - {{ 'step_run_show.title'|trans }}{% endblock %}
 
-{% block body %}
-    {% set can_operate = is_granted('ROLE_ADMIN') %}
+{% block crumbs %}<a href="{{ path('fluxx_workflow_index') }}">{{ 'workflow_index.heading'|trans|lower }}</a> <span class="slash">/</span> <a href="{{ path('fluxx_workflow_show', {'code': stepRun.workflowCode}) }}">{{ stepRun.workflowCode }}</a> <span class="slash">/</span> <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}">{{ stepRun.runId|slice(0, 12) }}…</a> <span class="slash">/</span> <span class="here">{{ stepRun.stepCode }}</span>{% endblock %}
+
+{% block content %}
+    {% set can_operate = is_granted('FLUXX_OPERATE') %}
     <div class="page-stack">
-        <header class="header">
+        <header class="sy-head">
             <div>
-                <h1 class="title">{{ stepRun.stepName }}</h1>
-                <div class="item-code item-code-hero">{{ stepRun.stepCode }}</div>
-                {% if stepRun.iteration %}
-                    <div class="step-run-loop-meta">
-                        <span class="system-chip">{{ 'step_run_show.loop_batch'|trans({'%iteration%': stepRun.iteration, '%loop%': stepRun.loopCode}) }}</span>
-                        {% if stepRun.loopCursorJson %}<span class="item-code" title="{{ 'step_run_show.loop_cursor'|trans }}">{{ 'step_run_show.loop_cursor'|trans }} {{ stepRun.loopCursorJson }}</span>{% endif %}
-                    </div>
-                {% endif %}
-                {% if stepRun.pollAttempts > 0 %}
-                    <div class="step-run-loop-meta">
-                        <span class="system-chip">{{ 'step_run_show.poll_attempts'|trans({'%count%': stepRun.pollAttempts}) }}</span>
-                        {% if stepRun.pollMessage %}<span class="item-code">« {{ stepRun.pollMessage }} »</span>{% endif %}
-                    </div>
-                {% endif %}
+                <h1>{{ stepRun.stepName }} {{ status.badge(stepRun.stepStatus, null, 'lg') }}</h1>
+                <div class="sub">{{ stepRun.stepCode }}
+                {% if stepRun.iteration %} · <span class="sy-chip">{{ 'step_run_show.loop_batch'|trans({'%iteration%': stepRun.iteration, '%loop%': stepRun.loopCode}) }}</span>{% if stepRun.loopCursorJson %} <span title="{{ 'step_run_show.loop_cursor'|trans }}">{{ 'step_run_show.loop_cursor'|trans }} {{ stepRun.loopCursorJson }}</span>{% endif %}{% endif %}
+                {% if stepRun.pollAttempts > 0 %} · <span class="sy-chip">{{ 'step_run_show.poll_attempts'|trans({'%count%': stepRun.pollAttempts}) }}</span>{% if stepRun.pollMessage %} « {{ stepRun.pollMessage }} »{% endif %}{% endif %}
+                </div>
             </div>
-            <div class="header-tools">
+            <div class="sy-actions">
                 {% if can_operate and stepRun.workflowStatus in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
-                    <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}" class="inline-action-form">
+                    <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}" data-confirm="{{ 'workflow_show.cancel_confirm'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ stepRun.runId) }}">
                         <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_step_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': stepRun.stepCode}) }}">
-                        <button type="submit" class="danger-button" onclick="return confirm('{{ 'workflow_show.cancel_confirm'|trans|e('js') }}');">
-                            <span class="button-icon" aria-hidden="true">{{ icons.icon('x') }}</span>
-                            <span class="button-label">{{ 'workflow_show.cancel_run'|trans }}</span>
-                        </button>
+                        <button type="submit" class="sy-btn dng">{{ icons.icon('x') }}{{ 'workflow_show.cancel_run'|trans }}</button>
                     </form>
                 {% endif %}
                 {% if can_operate and stepRun.canRelaunch %}
-                    <a href="#manual-operations" class="secondary-button">
-                        <span class="button-icon" aria-hidden="true">{{ icons.icon('refresh-cw') }}</span>
-                        <span class="button-label">{{ 'step_run_show.retry_step'|trans }}</span>
-                    </a>
+                    <a href="#manual-operations" class="sy-btn">{{ icons.icon('refresh-cw') }}{{ 'step_run_show.retry_step'|trans }}</a>
                 {% endif %}
-                <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}" class="secondary-button">
-                    <span class="button-icon" aria-hidden="true">{{ icons.icon('zap') }}</span>
-                    <span class="button-label">{{ stepRun.runId }}</span>
-                </a>
-                <a href="{{ path('fluxx_workflow_show', {'code': stepRun.workflowCode}) }}" class="secondary-button">
-                    <span class="button-icon" aria-hidden="true">{{ icons.icon('arrow-left') }}</span>
-                    <span class="button-label">{{ 'step_run_show.back'|trans }}</span>
-                </a>
+                <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}" class="sy-btn">{{ icons.icon('zap') }}{{ stepRun.runId|slice(0, 12) }}…</a>
+                <a href="{{ path('fluxx_workflow_show', {'code': stepRun.workflowCode}) }}" class="sy-btn">{{ icons.icon('arrow-left') }}{{ 'step_run_show.back'|trans }}</a>
             </div>
         </header>
 
-        <section class="section-card">
+        <section class="sy-panel fx-card">
             <div class="section-heading">
                 <div>
                     <h2 class="section-title">{{ 'step_run_show.overview_title'|trans }}</h2>
@@ -74,15 +56,15 @@
                         </div>
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'step_run_show.trigger'|trans }}</span>
-                            <span class="system-chip">{{ stepRun.trigger }}</span>
+                            <span class="sy-chip">{{ stepRun.trigger }}</span>
                         </div>
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'step_run_show.source_system'|trans }}</span>
-                            <span class="system-chip system-chip-source">{{ stepRun.workflowSourceSystem }}</span>
+                            <span class="sy-chip">{{ stepRun.workflowSourceSystem }}</span>
                         </div>
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'step_run_show.target_system'|trans }}</span>
-                            <span class="system-chip system-chip-target">{{ stepRun.workflowTargetSystem }}</span>
+                            <span class="sy-chip">{{ stepRun.workflowTargetSystem }}</span>
                         </div>
                     </div>
                 </section>
@@ -98,9 +80,7 @@
                         </div>
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'step_run_show.step_status'|trans }}</span>
-                            <span class="status-badge status-badge-{{ stepRun.stepStatus|replace({'_': '-'}) }}">
-                                {{ ('workflow_status.' ~ stepRun.stepStatus)|trans }}
-                            </span>
+                            {{ status.badge(stepRun.stepStatus) }}
                         </div>
                     </div>
                 </section>
@@ -110,9 +90,7 @@
                     <div class="definition-inline-list">
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'step_run_show.workflow_status'|trans }}</span>
-                            <span class="status-badge status-badge-{{ stepRun.workflowStatus|replace({'_': '-'}) }}">
-                                {{ ('workflow_status.' ~ stepRun.workflowStatus)|trans }}
-                            </span>
+                            {{ status.badge(stepRun.workflowStatus) }}
                         </div>
                         {% if stepRun.workflowOriginalRunId %}
                             <div class="definition-inline-item">
@@ -242,7 +220,7 @@
                 <div class="detail-message detail-message-error">
                     <div class="detail-message-head">
                         {% if stepRun.errorCategory %}
-                            <span class="status-badge status-badge-{{ stepRun.errorCategory == 'technical' ? 'warning' : 'failed' }}">{{ ('workflow_error_category.' ~ stepRun.errorCategory)|trans }}</span>
+                            <span class="sy-badge {{ stepRun.errorCategory == 'technical' ? 'warning' : 'bad' }}">{{ ('workflow_error_category.' ~ stepRun.errorCategory)|trans }}</span>
                         {% endif %}
                         {% if stepRun.errorCode %}
                             <span class="item-code">{{ stepRun.errorCode }}</span>
@@ -263,7 +241,7 @@
         </section>
 
         {% if stepRun.checkReportUnreadable|default(false) %}
-            <section class="section-card" id="checks">
+            <section class="sy-panel fx-card" id="checks">
                 <div class="section-heading">
                     <div>
                         <h2 class="section-title">{{ 'step_run_show.checks_title'|trans }}</h2>
@@ -274,7 +252,7 @@
                 </div>
             </section>
         {% elseif stepRun.checks|default([]) is not empty %}
-            <section class="section-card" id="checks">
+            <section class="sy-panel fx-card" id="checks">
                 <div class="section-heading">
                     <div>
                         <h2 class="section-title">{{ 'step_run_show.checks_title'|trans }}</h2>
@@ -295,10 +273,10 @@
                         </thead>
                         <tbody>
                             {% for check in stepRun.checks %}
-                                {% set outcome_badge = check.outcome.value == 'ok' ? 'completed' : 'completed-with-warnings' %}
+                                {% set outcome_badge = check.outcome.value == 'ok' ? 'ok' : 'ok striped' %}
                                 <tr>
                                     <td data-label="{{ 'step_run_show.check_name'|trans }}"><div class="workflow-name">{% if check.subject %}{{ check.subject }} · {% endif %}{{ check.name }}</div>{% if check.hint %}<div class="run-report-hint">{{ check.hint }}</div>{% endif %}</td>
-                                    <td data-label="{{ 'step_run_show.check_outcome'|trans }}"><span class="status-badge status-badge-{{ outcome_badge }}">{{ ('step_run_show.check_outcome_' ~ check.outcome.value)|trans }}</span></td>
+                                    <td data-label="{{ 'step_run_show.check_outcome'|trans }}"><span class="sy-badge {{ outcome_badge }}">{{ ('step_run_show.check_outcome_' ~ check.outcome.value)|trans }}</span></td>
                                     <td data-label="{{ 'step_run_show.check_expected'|trans }}">{{ check.expected ?? '—' }}</td>
                                     <td data-label="{{ 'step_run_show.check_actual'|trans }}">{{ check.actual ?? '—' }}</td>
                                     <td data-label="{{ 'step_run_show.check_samples'|trans }}">
@@ -317,7 +295,7 @@
         {% endif %}
 
         {% if can_operate and stepRun.canRelaunch %}
-            <section class="section-card" id="manual-operations">
+            <section class="sy-panel fx-card" id="manual-operations">
                 <div class="section-heading">
                     <div>
                         <h2 class="section-title">{{ 'step_run_show.manual_title'|trans }}</h2>
@@ -327,7 +305,7 @@
 
                 {# An inner step of a loop relaunches its loop, from this batch. #}
                 {% set relaunched_step = stepRun.loopCode ?: stepRun.stepCode %}
-                <form method="post" action="{{ path('fluxx_workflow_step_run_relaunch', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': relaunched_step}) }}" class="operation-form">
+                <form method="post" action="{{ path('fluxx_workflow_step_run_relaunch', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': relaunched_step}) }}" class="sy-form fx-operation-form">
                     <input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.step.' ~ stepRun.runId ~ '.' ~ relaunched_step) }}">
                     {% if stepRun.iteration %}
                         <input type="hidden" name="iteration" value="{{ stepRun.iteration }}">
@@ -335,27 +313,24 @@
                     {% endif %}
                     <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_step_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': stepRun.stepCode}) }}">
 
-                    <label class="operation-field">
-                        <span class="login-label">{{ 'step_run_show.reason_label'|trans }}</span>
-                        <textarea name="reason" rows="3" class="operation-textarea" placeholder="{{ 'step_run_show.reason_placeholder'|trans }}"></textarea>
+                    <label class="sy-field">
+                        <span>{{ 'step_run_show.reason_label'|trans }}</span>
+                        <textarea name="reason" rows="3" placeholder="{{ 'step_run_show.reason_placeholder'|trans }}"></textarea>
                     </label>
 
-                    <label class="operation-confirm">
-                        <input type="checkbox" required>
+                    <label class="sy-check">
+                        <input type="checkbox" required data-ack>
                         <span>{{ 'step_run_show.confirm_relaunch'|trans }}</span>
                     </label>
 
-                    <div class="header-tools" style="justify-content: flex-start;">
-                        <button type="submit" class="primary-button">
-                            <span class="button-icon" aria-hidden="true">{{ icons.icon('refresh-cw') }}</span>
-                            <span class="button-label">{{ 'step_run_show.retry_step'|trans }}</span>
-                        </button>
+                    <div class="sy-form-actions">
+                        <button type="submit" class="sy-btn pri" data-ack-target>{{ icons.icon('refresh-cw') }}{{ 'step_run_show.retry_step'|trans }}</button>
                     </div>
                 </form>
             </section>
         {% endif %}
 
-        <section class="section-card">
+        <section class="sy-panel fx-card">
             <div class="section-heading">
                 <div>
                     <h2 class="section-title">{{ 'step_run_show.metadata_title'|trans }}</h2>
@@ -374,7 +349,7 @@
             {% endif %}
         </section>
 
-        <section class="section-card">
+        <section class="sy-panel fx-card">
             <div class="section-heading">
                 <div>
                     <h2 class="section-title">{{ 'step_run_show.payloads_title'|trans }}</h2>

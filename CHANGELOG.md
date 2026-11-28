@@ -6,6 +6,83 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [2.0.0] - 2026-11-28
+
+Fluxx joins the Switchyard suite: its back office is redrawn with the suite's shared components inside
+switchyard-kit's shell, under `/switchyard/fluxx`, and it plugs into the suite pages and into a Switchyard
+scheduler (Headway). Every feature of the 1.x back office is kept.
+
+### Changed
+- Fluxx's mark keeps its shape, two inputs joining into one output, but is drawn with the Switchyard
+  suite's colours: an accent Y. It replaces the cyan picture in the side menu, the suite's launcher and
+  overview, the login page and the favicon (now `favicon.svg`, which follows the light or dark system
+  theme).
+- The back office is drawn inside the shell of [switchyard-kit](https://github.com/sevj/switchyard-kit),
+  the Switchyard suite's shared back office: a side menu replaces the top navigation, and with another
+  Switchyard product installed (Tollbooth) a suite bar with a product launcher appears above the pages.
+  The theme (auto, light, dark) is shared with the other Switchyard back offices.
+- Every screen is redrawn with [switchyard-ui](https://github.com/sevj/switchyard-ui)'s components (page
+  heads, panels, figures, tables that turn into cards when narrow, filters, badges, live refresh
+  indicator, confirmations), with the same information and actions as before: workflows, workflow detail
+  and its tabs, run and step run detail, runs, active runs, statistics, runtime, health, configuration.
+  The step graph, the run timeline, the run report and the payloads keep their Fluxx drawing in the
+  suite's colours. Statuses use the suite's eight tones (a partial outcome is striped) and step types
+  keep their colours as lower-case pills.
+- Statistics stack each period's runs with and without errors in one bar instead of two side by side.
+- The health page also lists its findings, which were computed but never shown.
+- The runtime maintenance actions ask for confirmation. After relaunching or cancelling a run from the
+  runs list, the list comes back on the same filters and page.
+- Times written by the live pages (runtime, runs, active runs) follow the page's language instead of
+  the browser's.
+- The back office moves to the Switchyard suite's URLs: `/switchyard/fluxx/workflows/{code}/runs/{id}`
+  instead of `/fluxx/workflow/{code}/run/{id}` (plural paths, under one prefix for the whole suite). The
+  `/fluxx/...` addresses answer with a permanent redirect, query string included, so bookmarks and the
+  links in sent recap emails keep working.
+- `sevj/switchyard-kit` and `sevj/switchyard-ui` are now required.
+
+- Screens and actions check three access levels through a voter instead of roles: `FLUXX_VIEW`
+  (every screen), `FLUXX_OPERATE` (relaunch, cancel, rebuild a report) and `FLUXX_ADMIN` (runtime,
+  health, users, configuration). They are granted by Fluxx's roles as before (`ROLE_FLUXX_USER` views,
+  `ROLE_ADMIN` does everything) and by the Switchyard suite's: `ROLE_FLUXX_VIEWER`, `ROLE_FLUXX_OPERATOR`
+  and `ROLE_SWITCHYARD_ADMIN` from switchyard-kit's user management. `ROLE_FLUXX_VIEWER` also implies
+  `ROLE_FLUXX_USER`, so existing access rules let suite viewers in.
+- The back office follows the language a Switchyard user chose (switchyard-ui's locale preference).
+- Relaunching a whole run asks for confirmation, like cancelling it.
+
+### Fixed
+- The runtime page opened with its refresh paused now shows one snapshot instead of staying empty, and
+  resuming the refresh while a request is running no longer stops it for good.
+- The release-lock confirmation of the runtime page showed escaped characters instead of its text.
+
+### Added
+- Fluxx on the Switchyard suite pages (`/switchyard`), with switchyard-kit's suite-pages providers:
+  - its card on the home page shows the runs of the day, the failed ones (in red when there are some)
+    and the active runs, then the latest three failures of the past week, each linked to its run;
+  - the suite's recent activity lists the runs of the past week that failed, partially failed, completed
+    with warnings or were cancelled, and the relaunches, with who did it when Fluxx knows (the operator,
+    else the trigger: `cron`, `api`, `ui`, `cli`);
+  - the suite search (Ctrl K) finds workflows by name or code and runs by id prefix or batch reference;
+  - the suite's health page shows Fluxx's system health checks.
+
+  Each needs `FLUXX_VIEW`, and each is registered only when the installed switchyard-kit has its
+  interface.
+- With [switchyard-contracts](https://github.com/sevj/switchyard-contracts) installed, a Switchyard
+  scheduler such as Headway can run Fluxx's maintenance tasks (self-heal every 5 minutes, run and payload
+  pruning, daily recap, Observer push when configured) and start any workflow on a schedule: such runs
+  have the `headway` trigger, keep what started them in their metadata, and their page shows it with a
+  link back. Fluxx also resolves `fluxx:run` and `fluxx:workflow` references for the other products.
+
+### Upgrade notes
+- Register `Switchyard\Ui\SwitchyardUiBundle` and `Switchyard\Kit\SwitchyardKitBundle` before
+  `Fluxx\FluxxBundle` in `config/bundles.php` if Symfony Flex did not.
+- Move the firewall and the access rules to the new prefix: firewall `pattern: ^/(switchyard|fluxx)` (the
+  old prefix stays covered for the redirects), `^/switchyard/fluxx/login` public and `^/switchyard/fluxx`
+  for `ROLE_FLUXX_USER`. Update `login_path` or `default_target_path` if they are paths rather than route
+  names.
+- A host that overrides Fluxx's templates (`templates/bundles/FluxxBundle/`) must redo its overrides: the
+  layout extends switchyard-kit's shell and the pages' markup and CSS classes changed.
+- Requires `sevj/switchyard-kit` ^0.3 and `sevj/switchyard-ui` ^0.1.4.
+
 ## [1.24.0] - 2026-11-28
 
 ### Changed

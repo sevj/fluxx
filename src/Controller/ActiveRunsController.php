@@ -10,8 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/fluxx/runs/active', name: 'fluxx_run_active', methods: ['GET'])]
-#[IsGranted('ROLE_FLUXX_USER')]
+#[Route('/runs/active', name: 'fluxx_run_active', methods: ['GET'])]
+#[IsGranted('FLUXX_VIEW')]
 final class ActiveRunsController extends AbstractController
 {
     public function __construct(

@@ -18,12 +18,17 @@ Fluxx is a Symfony bundle for orchestrating operational synchronization workflow
 Requires PHP 8.4 and Symfony 7.4 or 8.x, a Doctrine database (PostgreSQL,
 MySQL or SQLite, see [Database schema](#database-schema)) and the `redis` PHP extension. MIT licence.
 
-1. Require the bundle in your Symfony app (`composer require sevj/fluxx`).
-2. Enable the bundle in `config/bundles.php`.
-3. Import Fluxx routes from `config/routes.yaml`.
+1. Require the bundle in your Symfony app (`composer require sevj/fluxx`). It brings
+   [switchyard-kit](https://github.com/sevj/switchyard-kit) and
+   [switchyard-ui](https://github.com/sevj/switchyard-ui), the shared back office of the Switchyard suite.
+2. Enable the bundles in `config/bundles.php`: `Switchyard\Ui\SwitchyardUiBundle`,
+   `Switchyard\Kit\SwitchyardKitBundle`, then `Fluxx\FluxxBundle` (Symfony Flex registers them).
+3. Import Fluxx routes from `config/routes.yaml` (`resource: '@FluxxBundle/config/routes.yaml'`). The back
+   office is served under `/switchyard/fluxx`, next to the other Switchyard products; the `/fluxx/...`
+   addresses of earlier versions redirect there.
 4. Ensure Doctrine scans the bundle entities and Twig sees the bundle templates.
 5. Create the database schema (see [Database schema](#database-schema)).
-6. Protect the `/fluxx` area with a security firewall (see [Security](#security)).
+6. Protect the `/switchyard` area with a security firewall (see [Security](#security)).
 
 The bundle extension already prepends Doctrine mapping, Twig paths, and translations when the corresponding Symfony components are enabled.
 
@@ -85,13 +90,13 @@ hasher, an entity user provider backed by `Fluxx\Entity\User`, and a
 `access_control`: those belong to the host application.
 
 To make the login flow and `ROLE_ADMIN` gates work, declare a firewall for the
-`/fluxx` area in `config/packages/security.yaml`:
+`/switchyard` area in `config/packages/security.yaml`:
 
 ```yaml
 security:
     firewalls:
         fluxx:
-            pattern: ^/fluxx
+            pattern: ^/(switchyard|fluxx)
             provider: fluxx_users
             form_login:
                 login_path: fluxx_login
@@ -101,8 +106,8 @@ security:
                 path: fluxx_logout
 
     access_control:
-        - { path: ^/fluxx/login, roles: PUBLIC_ACCESS }
-        - { path: ^/fluxx, roles: ROLE_FLUXX_USER }
+        - { path: ^/switchyard/fluxx/login, roles: PUBLIC_ACCESS }
+        - { path: ^/switchyard/fluxx, roles: ROLE_FLUXX_USER }
 ```
 
 Set `fluxx.security.enabled` to `false` and register your own provider/firewall
@@ -635,7 +640,7 @@ Recommended host-application flow:
 1. Define workflow graphs in code with explicit step dependencies.
 2. Route `RunWorkflowStepMessage` to an async transport dedicated to Fluxx.
 3. Run one or more workers for the Fluxx transport.
-4. Protect `/fluxx` behind your app authentication.
+4. Protect `/switchyard` behind your app authentication.
 5. Use the UI for visibility and the CLI for batch or incident operations.
 
 ## Operations Notes

@@ -1,318 +1,179 @@
 {% trans_default_domain 'fluxx' %}
 {% import '@Fluxx/_icons.html.twig' as icons %}
-{% set can_operate = is_granted('ROLE_ADMIN') %}
-<div class="section-heading">
-    <div>
-        <h2 class="section-title">{{ 'workflow_show.executions_title'|trans }}</h2>
-    </div>
-    <div class="count">
-        {{ 'workflow_show.execution_count_page'|trans({
-            '%from%': workflow.executionPage.firstItemNumber,
-            '%to%': workflow.executionPage.lastItemNumber,
-            '%total%': workflow.executionPage.totalItems
-        }) }}
-    </div>
+{% import '@Fluxx/_status.html.twig' as status %}
+{% set can_operate = is_granted('FLUXX_OPERATE') %}
+{% set page_query = {
+    'code': workflow.code,
+    'tab': 'executions',
+    'range': workflow.statistics.selectedRange,
+    'q': executionFilters.searchQuery,
+    'status': executionFilters.status,
+    'errors': executionFilters.errorPresence,
+    'from': executionFilters.dateFrom ? executionFilters.dateFrom|date('Y-m-d') : null,
+    'to': executionFilters.dateTo ? executionFilters.dateTo|date('Y-m-d') : null
+} %}
+<div class="fx-tab-head">
+<h2>{{ 'workflow_show.executions_title'|trans }} <small>{{ 'workflow_show.execution_count_page'|trans({'%from%': workflow.executionPage.firstItemNumber, '%to%': workflow.executionPage.lastItemNumber, '%total%': workflow.executionPage.totalItems}) }}</small></h2>
 </div>
 
-<form
-    method="get"
-    action="{{ path('fluxx_workflow_tab_show', {'code': workflow.code, 'tab': 'executions'}) }}"
-    class="run-filter-form"
-    data-tab-form="executions"
->
-    <div class="run-filter-grid run-filter-grid-executions">
-        <label class="run-filter-field">
-            <span class="run-filter-label">{{ 'workflow_show.execution_filter_search_label'|trans }}</span>
-            <input
-                type="search"
-                name="q"
-                value="{{ executionFilters.searchQuery }}"
-                class="search-input"
-                placeholder="{{ 'workflow_show.execution_search_placeholder'|trans }}"
-            >
-        </label>
-        <label class="run-filter-field">
-            <span class="run-filter-label">{{ 'workflow_show.execution_filter_status_label'|trans }}</span>
-            <select name="status" class="search-input">
-                <option value="">{{ 'workflow_show.execution_filter_status_all'|trans }}</option>
-                {% for status in ['pending', 'relaunched', 'retrying', 'waiting', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed', 'partially_failed'] %}
-                    <option value="{{ status }}"{{ executionFilters.status == status ? ' selected' : '' }}>
-                        {{ ('workflow_status.' ~ status)|trans }}
-                    </option>
-                {% endfor %}
-            </select>
-        </label>
-        <label class="run-filter-field">
-            <span class="run-filter-label">{{ 'workflow_show.execution_filter_errors_label'|trans }}</span>
-            <select name="errors" class="search-input">
-                <option value="all"{{ executionFilters.errorPresence == 'all' ? ' selected' : '' }}>{{ 'workflow_show.execution_filter_errors_all'|trans }}</option>
-                <option value="with"{{ executionFilters.errorPresence == 'with' ? ' selected' : '' }}>{{ 'workflow_show.execution_filter_errors_with'|trans }}</option>
-                <option value="without"{{ executionFilters.errorPresence == 'without' ? ' selected' : '' }}>{{ 'workflow_show.execution_filter_errors_without'|trans }}</option>
-            </select>
-        </label>
-        <label class="run-filter-field">
-            <span class="run-filter-label">{{ 'workflow_show.execution_filter_from_label'|trans }}</span>
-            <input type="date" name="from" value="{{ executionFilters.dateFrom ? executionFilters.dateFrom|date('Y-m-d') : '' }}" class="search-input">
-        </label>
-        <label class="run-filter-field">
-            <span class="run-filter-label">{{ 'workflow_show.execution_filter_to_label'|trans }}</span>
-            <input type="date" name="to" value="{{ executionFilters.dateTo ? executionFilters.dateTo|date('Y-m-d') : '' }}" class="search-input">
-        </label>
-        <input type="hidden" name="range" value="{{ workflow.statistics.selectedRange }}">
-    </div>
-    <div class="run-filter-actions">
-        <button type="submit" class="secondary-button">
-            <span class="button-icon" aria-hidden="true">{{ icons.icon('search') }}</span>
-            <span class="button-label">{{ 'workflow_show.execution_apply_filters'|trans }}</span>
-        </button>
-        {% if executionFilters.hasActiveFilters %}
-            <a
-                href="{{ path('fluxx_workflow_tab_show', {'code': workflow.code, 'tab': 'executions', 'range': workflow.statistics.selectedRange}) }}"
-                data-tab-nav="executions"
-                class="secondary-button"
-            >
-                <span class="button-icon" aria-hidden="true">{{ icons.icon('rotate-ccw') }}</span>
-                <span class="button-label">{{ 'workflow_show.execution_reset_filters'|trans }}</span>
-            </a>
-        {% endif %}
-    </div>
+<form method="get" action="{{ path('fluxx_workflow_tab_show', {'code': workflow.code, 'tab': 'executions'}) }}" class="sy-filters fx-run-filters" data-tab-form="executions">
+<label class="sy-flt query">{{ icons.icon('search') }}<span class="sy-sr">{{ 'workflow_show.execution_filter_search_label'|trans }}</span><input type="search" name="q" value="{{ executionFilters.searchQuery }}" placeholder="{{ 'workflow_show.execution_search_placeholder'|trans }}"></label>
+<label class="sy-flt{{ executionFilters.status ? ' on' : '' }}">{{ 'workflow_show.execution_filter_status_label'|trans }}
+<select name="status">
+<option value="">{{ 'workflow_show.execution_filter_status_all'|trans }}</option>
+{% for value in ['pending', 'relaunched', 'retrying', 'waiting', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed', 'partially_failed'] %}
+<option value="{{ value }}"{{ executionFilters.status == value ? ' selected' : '' }}>{{ ('workflow_status.' ~ value)|trans }}</option>
+{% endfor %}
+</select>
+</label>
+<label class="sy-flt{{ executionFilters.errorPresence != 'all' ? ' on' : '' }}">{{ 'workflow_show.execution_filter_errors_label'|trans }}
+<select name="errors">
+<option value="all"{{ executionFilters.errorPresence == 'all' ? ' selected' : '' }}>{{ 'workflow_show.execution_filter_errors_all'|trans }}</option>
+<option value="with"{{ executionFilters.errorPresence == 'with' ? ' selected' : '' }}>{{ 'workflow_show.execution_filter_errors_with'|trans }}</option>
+<option value="without"{{ executionFilters.errorPresence == 'without' ? ' selected' : '' }}>{{ 'workflow_show.execution_filter_errors_without'|trans }}</option>
+</select>
+</label>
+<label class="sy-flt{{ executionFilters.dateFrom ? ' on' : '' }}">{{ 'workflow_show.execution_filter_from_label'|trans }}<input type="date" name="from" value="{{ executionFilters.dateFrom ? executionFilters.dateFrom|date('Y-m-d') : '' }}"></label>
+<label class="sy-flt{{ executionFilters.dateTo ? ' on' : '' }}">{{ 'workflow_show.execution_filter_to_label'|trans }}<input type="date" name="to" value="{{ executionFilters.dateTo ? executionFilters.dateTo|date('Y-m-d') : '' }}"></label>
+<input type="hidden" name="range" value="{{ workflow.statistics.selectedRange }}">
+<button type="submit" class="sy-btn">{{ 'workflow_show.execution_apply_filters'|trans }}</button>
+{% if executionFilters.hasActiveFilters %}
+<a href="{{ path('fluxx_workflow_tab_show', {'code': workflow.code, 'tab': 'executions', 'range': workflow.statistics.selectedRange}) }}" data-tab-nav="executions" class="sy-btn ghost">{{ icons.icon('rotate-ccw') }}{{ 'workflow_show.execution_reset_filters'|trans }}</a>
+{% endif %}
 </form>
 
 {% if workflow.executionPage.items is empty %}
-    <section class="empty">
-        {{ 'workflow_show.executions_empty'|trans }}
-    </section>
+<div class="sy-empty">{{ 'workflow_show.executions_empty'|trans }}</div>
 {% else %}
-    <div class="execution-status-legend" aria-label="{{ 'workflow_show.execution_status_legend'|trans }}">
-        <span class="execution-status-legend-label">{{ 'workflow_show.execution_status_legend'|trans }}</span>
-        {% for status in ['pending', 'relaunched', 'retrying', 'waiting', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed'] %}
-            <span class="execution-status-legend-item">
-                <span class="step-status-dot step-status-dot-inline step-status-dot-{{ status|replace({'_': '-'}) }}" aria-hidden="true"></span>
-                <span>{{ ('workflow_status.' ~ status)|trans }}</span>
-            </span>
-        {% endfor %}
-    </div>
+<div class="sy-legend fx-status-legend" aria-label="{{ 'workflow_show.execution_status_legend'|trans }}">
+<span class="sy-mu">{{ 'workflow_show.execution_status_legend'|trans }}</span>
+{% for value in ['pending', 'relaunched', 'retrying', 'waiting', 'running', 'cancelled', 'completed', 'completed_with_warnings', 'failed'] %}
+<span><span class="sy-dot {{ status.tone(value) }}" aria-hidden="true"></span>{{ ('workflow_status.' ~ value)|trans }}</span>
+{% endfor %}
+</div>
 
-    <section class="workflow-list">
-        <table class="workflow-table-compact">
-            <colgroup>
-                <col style="width: 11%">
-                <col style="width: 7%">
-                <col style="width: 8%">
-                <col style="width: 49%">
-                <col style="width: 14%">
-                {% if can_operate %}
-                    <col style="width: 11%">
-                {% endif %}
-            </colgroup>
-            <thead>
-                <tr>
-                    <th>{{ 'workflow_show.run'|trans }}</th>
-                    <th>{{ 'workflow_show.trigger'|trans }}</th>
-                    <th>{{ 'workflow_show.status'|trans }}</th>
-                    <th>{{ 'workflow_show.step_statuses'|trans }}</th>
-                    <th>{{ 'workflow_show.dates'|trans }}</th>
-                    {% if can_operate %}
-                        <th>{{ 'workflow_show.actions'|trans }}</th>
-                    {% endif %}
-                </tr>
-            </thead>
-            <tbody>
-                {% for execution in workflow.executionPage.items %}
-                    <tr>
-                        <td data-label="{{ 'workflow_show.run'|trans }}" class="execution-cell-run">
-                            <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': workflow.code, 'runId': execution.runId}) }}" class="run-id">{{ execution.runId }}</a>
-                            {% if execution.synchronous %}
-                                <span class="system-chip system-chip-sync" title="{{ 'workflow_show.synchronous_title'|trans }}">{{ 'workflow_show.synchronous'|trans }}</span>
-                            {% endif %}
-                        </td>
-                        <td data-label="{{ 'workflow_show.trigger'|trans }}" class="execution-cell-trigger">
-                            <span class="system-chip">{{ execution.trigger }}</span>
-                        </td>
-                        <td data-label="{{ 'workflow_show.status'|trans }}" class="execution-cell-status">
-                            <span class="status-badge status-badge-{{ execution.status|replace({'_': '-'}) }}">
-                                {{ ('workflow_status.' ~ execution.status)|trans }}
-                            </span>
-                        </td>
-                        <td data-label="{{ 'workflow_show.step_statuses'|trans }}">
-                            <div class="execution-step-flow-scroll">
-                                <div class="execution-step-flow" style="--workflow-graph-columns: {{ workflow.graphColumnCount }}; --workflow-graph-rows: {{ workflow.graphRowCount }};">
-                                    <svg class="execution-step-flow-lines" viewBox="{{ workflow.graphViewBox }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                                        <defs>
-                                            <marker id="execution-step-flow-arrow-{{ execution.runId }}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto-start-reverse">
-                                                <path d="M 0 0 L 10 5 L 0 10 z"></path>
-                                            </marker>
-                                        </defs>
-                                        {% for edge in workflow.graphEdges %}
-                                            <path d="{{ edge.path }}" marker-end="url(#execution-step-flow-arrow-{{ execution.runId }})"></path>
-                                        {% endfor %}
-                                    </svg>
-                                    {% for row in workflow.stepRows %}
-                                        <div class="execution-step-flow-column execution-step-flow-column-{{ row.layout }}">
-                                            {% if row.isBranchSplit or row.isMerge %}
-                                                <div class="execution-step-flow-connector" style="grid-column: {{ row.connectorColumnStart }} / span {{ row.connectorColumnSpan }};"></div>
-                                            {% endif %}
-                                            {% for node in row.nodes %}
-                                                {% set stepDefinition = node.step %}
-                                                {% set step = execution.stepMap[stepDefinition.code] %}
-                                                {% set tooltipLines = [step.name] %}
-                                                {% set tooltipLines = tooltipLines|merge([step.typeLabel|trans]) %}
-                                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_status'|trans({'%status%': ('workflow_status.' ~ step.status)|trans})]) %}
-                                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_counts'|trans({'%processed%': step.processedCount, '%success%': step.successCount, '%errors%': step.errorCount})]) %}
-                                                {% if step.durationMs is not null %}
-                                                    {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_duration'|trans({'%duration%': step.durationMs|fluxx_duration})]) %}
-                                                {% endif %}
-                                                {% if step.memoryPeakBytes is not null %}
-                                                    {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_memory'|trans({'%memory%': ((step.memoryPeakBytes / 1048576)|round(1, 'common'))})]) %}
-                                                {% endif %}
-                                                {% if step.idempotenceKey is not null %}
-                                                    {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_idempotence'|trans({'%key%': step.idempotenceKey})]) %}
-                                                {% elseif step.deduplicationStatus == 'applied' %}
-                                                    {% set tooltipLines = tooltipLines|merge(['workflow_show.step_idempotent'|trans]) %}
-                                                {% endif %}
-                                                {% if step.deduplicationStatus == 'deduplicated' and step.deduplicatedFromRunId is not null %}
-                                                    {% set tooltipLines = tooltipLines|merge(['workflow_show.step_deduplicated'|trans({'%runId%': step.deduplicatedFromRunId})]) %}
-                                                {% endif %}
-                                                <a href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': workflow.code, 'runId': execution.runId, 'stepCode': step.code}) }}" class="step-status-link{{ row.connectsToMergeNext ? ' has-merge-next' : '' }}" style="grid-column: {{ node.columnStart }} / span {{ node.columnSpan }}; grid-row: {{ node.rowStart }} / span {{ node.rowSpan }};" title="{{ tooltipLines|join('
-') }}">
-                                                    <div class="step-status-cell execution-step-card step-tone-{{ step.typeTone }} step-tone-surface"{% if step.typeToneStyle %} style="{{ step.typeToneStyle }}"{% endif %}>
-                                                        <span
-                                                            class="step-status-dot step-status-dot-{{ step.status|replace({'_': '-'}) }}"
-                                                            title="{{ ('workflow_status.' ~ step.status)|trans }}"
-                                                            aria-label="{{ ('workflow_status.' ~ step.status)|trans }}"
-                                                        ></span>
-                                                        <div class="step-definition-type">
-                                                            <span class="step-tone-pill" title="{{ step.typeLabel|trans }}">{{ step.typeLabel|trans }}</span>
-                                                        </div>
-                                                        <div class="execution-step-name" title="{{ step.name }}">{{ step.name }}</div>
-                                                        <div class="execution-step-meta">
-                                                            <span class="execution-step-meta-item">
-                                                                {% if step.durationMs is not null and step.memoryPeakBytes is not null %}
-                                                                    {{ 'workflow_show.step_runtime_compact'|trans({
-                                                                        '%duration%': step.durationMs|fluxx_duration,
-                                                                        '%memory%': ((step.memoryPeakBytes / 1048576)|round(1, 'common'))
-                                                                    }) }}
-                                                                {% elseif step.durationMs is not null %}
-                                                                    {{ step.durationMs|fluxx_duration }}
-                                                                {% elseif step.memoryPeakBytes is not null %}
-                                                                    {{ ((step.memoryPeakBytes / 1048576)|round(1, 'common')) }} MB
-                                                                {% endif %}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                </a>
-                                            {% endfor %}
-                                        </div>
-                                    {% endfor %}
-                                </div>
-                            </div>
-                        </td>
-                        <td data-label="{{ 'workflow_show.dates'|trans }}" class="execution-cell-dates">
-                            <div class="execution-dates">
-                                <div class="execution-dates-item">
-                                    <span class="execution-dates-label">{{ 'workflow_show.created_at'|trans }}</span>
-                                    <span class="metric-value">{{ execution.createdAt|date('d/m H:i') }}</span>
-                                </div>
-                                <div class="execution-dates-item">
-                                    <span class="execution-dates-label">{{ 'workflow_show.started_at'|trans }}</span>
-                                    {% if execution.startedAt %}
-                                        <span class="metric-value">{{ execution.startedAt|date('d/m H:i') }}</span>
-                                    {% else %}
-                                        <span class="metric-empty">{{ 'workflow_show.not_started'|trans }}</span>
-                                    {% endif %}
-                                </div>
-                                <div class="execution-dates-item">
-                                    <span class="execution-dates-label">{{ 'workflow_show.finished_at'|trans }}</span>
-                                    {% if execution.finishedAt %}
-                                        <span class="metric-value">{{ execution.finishedAt|date('d/m H:i') }}</span>
-                                    {% else %}
-                                        <span class="metric-empty">{{ 'workflow_show.not_finished'|trans }}</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </td>
-                        {% if can_operate %}
-                        <td data-label="{{ 'workflow_show.actions'|trans }}" class="execution-cell-actions">
-                            <div class="execution-actions">
-                                {% if execution.status in ['failed', 'partially_failed', 'cancelled'] %}
-                                    <form method="post" action="{{ path('fluxx_workflow_run_relaunch', {'workflowCode': workflow.code, 'runId': execution.runId}) }}" class="execution-action-form">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.run.' ~ execution.runId) }}">
-                                        <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_show', {'code': workflow.code, 'tab': 'executions'}) }}">
-                                        <button type="submit" class="secondary-button">
-                                            <span class="button-icon" aria-hidden="true">{{ icons.icon('rotate-ccw') }}</span>
-                                            <span class="button-label">{{ 'workflow_show.retry_run'|trans }}</span>
-                                        </button>
-                                    </form>
-                                {% endif %}
-
-                                {% if execution.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
-                                    <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': workflow.code, 'runId': execution.runId}) }}" class="execution-action-form">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ execution.runId) }}">
-                                        <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_show', {'code': workflow.code, 'tab': 'executions'}) }}">
-                                        <button type="submit" class="danger-button" onclick="return confirm('{{ 'workflow_show.cancel_confirm'|trans|e('js') }}');">
-                                            <span class="button-icon" aria-hidden="true">{{ icons.icon('x') }}</span>
-                                            <span class="button-label">{{ 'workflow_show.cancel_run'|trans }}</span>
-                                        </button>
-                                    </form>
-                                {% endif %}
-                            </div>
-                        </td>
+<div class="sy-table-wrap fx-executions">
+<div class="sy-table" role="table" style="--cols: minmax(140px, 1fr) minmax(90px, auto) minmax(120px, auto) minmax(440px, 4fr) 160px{{ can_operate ? ' 140px' : '' }}; --min: {{ can_operate ? 1100 : 960 }}px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'workflow_show.run'|trans }}</span>
+<span role="columnheader">{{ 'workflow_show.trigger'|trans }}</span>
+<span role="columnheader">{{ 'workflow_show.status'|trans }}</span>
+<span role="columnheader">{{ 'workflow_show.step_statuses'|trans }}</span>
+<span role="columnheader">{{ 'workflow_show.dates'|trans }}</span>
+{% if can_operate %}<span role="columnheader" class="r">{{ 'workflow_show.actions'|trans }}</span>{% endif %}
+</div>
+{% for execution in workflow.executionPage.items %}
+<div class="sy-tr{{ execution.status in ['failed', 'partially_failed'] ? ' bad' : '' }}" role="row">
+<span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'workflow_show.run'|trans }}</span><a class="fx-run-id" href="{{ path('fluxx_workflow_run_show', {'workflowCode': workflow.code, 'runId': execution.runId}) }}">{{ execution.runId }}</a>{% if execution.synchronous %}<span class="sy-tag" title="{{ 'workflow_show.synchronous_title'|trans }}">{{ 'workflow_show.synchronous'|trans }}</span>{% endif %}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'workflow_show.trigger'|trans }}</span><span class="sy-chip">{{ execution.trigger }}</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'workflow_show.status'|trans }}</span>{{ status.badge(execution.status) }}</span>
+<span role="cell" class="fx-graph-cell"><span class="sy-cell-label">{{ 'workflow_show.step_statuses'|trans }}</span>
+        <div class="execution-step-flow-scroll">
+            <div class="execution-step-flow" style="--workflow-graph-columns: {{ workflow.graphColumnCount }}; --workflow-graph-rows: {{ workflow.graphRowCount }};">
+                <svg class="execution-step-flow-lines" viewBox="{{ workflow.graphViewBox }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <defs>
+                        <marker id="execution-step-flow-arrow-{{ execution.runId }}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto-start-reverse">
+                            <path d="M 0 0 L 10 5 L 0 10 z"></path>
+                        </marker>
+                    </defs>
+                    {% for edge in workflow.graphEdges %}
+                        <path d="{{ edge.path }}" marker-end="url(#execution-step-flow-arrow-{{ execution.runId }})"></path>
+                    {% endfor %}
+                </svg>
+                {% for row in workflow.stepRows %}
+                    <div class="execution-step-flow-column execution-step-flow-column-{{ row.layout }}">
+                        {% if row.isBranchSplit or row.isMerge %}
+                            <div class="execution-step-flow-connector" style="grid-column: {{ row.connectorColumnStart }} / span {{ row.connectorColumnSpan }};"></div>
                         {% endif %}
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </section>
-
-    {% if workflow.executionPage.totalPages > 1 %}
-        <nav class="pagination" aria-label="{{ 'pagination.label'|trans }}">
-            <a href="{{ path('fluxx_workflow_tab_show', {
-                'code': workflow.code,
-                'tab': 'executions',
-                'page': workflow.executionPage.previousPage,
-                'range': workflow.statistics.selectedRange,
-                'q': executionFilters.searchQuery,
-                'status': executionFilters.status,
-                'errors': executionFilters.errorPresence,
-                'from': executionFilters.dateFrom ? executionFilters.dateFrom|date('Y-m-d') : null,
-                'to': executionFilters.dateTo ? executionFilters.dateTo|date('Y-m-d') : null
-            }) }}" data-tab-nav="executions" class="pagination-link{{ not workflow.executionPage.hasPreviousPage ? ' is-disabled' : '' }}" {{ not workflow.executionPage.hasPreviousPage ? 'aria-disabled="true"' : '' }}>
-                <span class="button-icon" aria-hidden="true">{{ icons.icon('arrow-left') }}</span>
-                <span class="button-label">{{ 'pagination.previous'|trans }}</span>
-            </a>
-
-            <div class="pagination-pages">
-                {% for pageNumber in workflow.executionPage.pages %}
-                    <a href="{{ path('fluxx_workflow_tab_show', {
-                        'code': workflow.code,
-                        'tab': 'executions',
-                        'page': pageNumber,
-                        'range': workflow.statistics.selectedRange,
-                        'q': executionFilters.searchQuery,
-                        'status': executionFilters.status,
-                        'errors': executionFilters.errorPresence,
-                        'from': executionFilters.dateFrom ? executionFilters.dateFrom|date('Y-m-d') : null,
-                        'to': executionFilters.dateTo ? executionFilters.dateTo|date('Y-m-d') : null
-                    }) }}" data-tab-nav="executions" class="pagination-link{{ pageNumber == workflow.executionPage.currentPage ? ' is-active' : '' }}">
-                        {{ pageNumber }}
-                    </a>
+                        {% for node in row.nodes %}
+                            {% set stepDefinition = node.step %}
+                            {% set step = execution.stepMap[stepDefinition.code] %}
+                            {% set tooltipLines = [step.name] %}
+                            {% set tooltipLines = tooltipLines|merge([step.typeLabel|trans]) %}
+                            {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_status'|trans({'%status%': ('workflow_status.' ~ step.status)|trans})]) %}
+                            {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_counts'|trans({'%processed%': step.processedCount, '%success%': step.successCount, '%errors%': step.errorCount})]) %}
+                            {% if step.durationMs is not null %}
+                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_duration'|trans({'%duration%': step.durationMs|fluxx_duration})]) %}
+                            {% endif %}
+                            {% if step.memoryPeakBytes is not null %}
+                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_memory'|trans({'%memory%': ((step.memoryPeakBytes / 1048576)|round(1, 'common'))})]) %}
+                            {% endif %}
+                            {% if step.idempotenceKey is not null %}
+                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_idempotence'|trans({'%key%': step.idempotenceKey})]) %}
+                            {% elseif step.deduplicationStatus == 'applied' %}
+                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_idempotent'|trans]) %}
+                            {% endif %}
+                            {% if step.deduplicationStatus == 'deduplicated' and step.deduplicatedFromRunId is not null %}
+                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_deduplicated'|trans({'%runId%': step.deduplicatedFromRunId})]) %}
+                            {% endif %}
+                            <a href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': workflow.code, 'runId': execution.runId, 'stepCode': step.code}) }}" class="step-status-link{{ row.connectsToMergeNext ? ' has-merge-next' : '' }}" style="grid-column: {{ node.columnStart }} / span {{ node.columnSpan }}; grid-row: {{ node.rowStart }} / span {{ node.rowSpan }};" title="{{ tooltipLines|join('
+') }}">
+                                <div class="step-status-cell execution-step-card step-tone-{{ step.typeTone }} step-tone-surface"{% if step.typeToneStyle %} style="{{ step.typeToneStyle }}"{% endif %}>
+                                    <span class="sy-dot {{ status.tone(step.status) }}" title="{{ ('workflow_status.' ~ step.status)|trans }}" aria-label="{{ ('workflow_status.' ~ step.status)|trans }}"></span>
+                                    <div class="step-definition-type">
+                                        <span class="step-tone-pill" title="{{ step.typeLabel|trans }}">{{ step.typeLabel|trans }}</span>
+                                    </div>
+                                    <div class="execution-step-name" title="{{ step.name }}">{{ step.name }}</div>
+                                    <div class="execution-step-meta">
+                                        <span class="execution-step-meta-item">
+                                            {% if step.durationMs is not null and step.memoryPeakBytes is not null %}
+                                                {{ 'workflow_show.step_runtime_compact'|trans({
+                                                    '%duration%': step.durationMs|fluxx_duration,
+                                                    '%memory%': ((step.memoryPeakBytes / 1048576)|round(1, 'common'))
+                                                }) }}
+                                            {% elseif step.durationMs is not null %}
+                                                {{ step.durationMs|fluxx_duration }}
+                                            {% elseif step.memoryPeakBytes is not null %}
+                                                {{ ((step.memoryPeakBytes / 1048576)|round(1, 'common')) }} MB
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
                 {% endfor %}
             </div>
+        </div>
+</span>
+<span role="cell" class="cell-stack fx-dates"><span class="sy-cell-label">{{ 'workflow_show.dates'|trans }}</span>
+<span><small>{{ 'workflow_show.created_at'|trans }}</small> {{ execution.createdAt|date('d/m H:i') }}</span>
+<span><small>{{ 'workflow_show.started_at'|trans }}</small> {% if execution.startedAt %}{{ execution.startedAt|date('d/m H:i') }}{% else %}<span class="sy-mu">{{ 'workflow_show.not_started'|trans }}</span>{% endif %}</span>
+<span><small>{{ 'workflow_show.finished_at'|trans }}</small> {% if execution.finishedAt %}{{ execution.finishedAt|date('d/m H:i') }}{% else %}<span class="sy-mu">{{ 'workflow_show.not_finished'|trans }}</span>{% endif %}</span>
+</span>
+{% if can_operate %}
+<span role="cell" class="r fx-actions"><span class="sy-cell-label">{{ 'workflow_show.actions'|trans }}</span>
+{% if execution.status in ['failed', 'partially_failed', 'cancelled'] %}
+<form method="post" action="{{ path('fluxx_workflow_run_relaunch', {'workflowCode': workflow.code, 'runId': execution.runId}) }}" data-confirm="{{ 'workflow_show.relaunch_confirm'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.run.' ~ execution.runId) }}">
+<input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_show', {'code': workflow.code, 'tab': 'executions'}) }}">
+<button type="submit" class="sy-btn sm">{{ icons.icon('rotate-ccw') }}{{ 'workflow_show.retry_run'|trans }}</button>
+</form>
+{% endif %}
+{% if execution.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
+<form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': workflow.code, 'runId': execution.runId}) }}" data-confirm="{{ 'workflow_show.cancel_confirm'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ execution.runId) }}">
+<input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_show', {'code': workflow.code, 'tab': 'executions'}) }}">
+<button type="submit" class="sy-btn sm dng">{{ icons.icon('x') }}{{ 'workflow_show.cancel_run'|trans }}</button>
+</form>
+{% endif %}
+</span>
+{% endif %}
+</div>
+{% endfor %}
+</div>
+</div>
 
-            <a href="{{ path('fluxx_workflow_tab_show', {
-                'code': workflow.code,
-                'tab': 'executions',
-                'page': workflow.executionPage.nextPage,
-                'range': workflow.statistics.selectedRange,
-                'q': executionFilters.searchQuery,
-                'status': executionFilters.status,
-                'errors': executionFilters.errorPresence,
-                'from': executionFilters.dateFrom ? executionFilters.dateFrom|date('Y-m-d') : null,
-                'to': executionFilters.dateTo ? executionFilters.dateTo|date('Y-m-d') : null
-            }) }}" data-tab-nav="executions" class="pagination-link{{ not workflow.executionPage.hasNextPage ? ' is-disabled' : '' }}" {{ not workflow.executionPage.hasNextPage ? 'aria-disabled="true"' : '' }}>
-                <span class="button-label">{{ 'pagination.next'|trans }}</span>
-                <span class="button-icon" aria-hidden="true">{{ icons.icon('arrow-right') }}</span>
-            </a>
-        </nav>
-    {% endif %}
+{% if workflow.executionPage.totalPages > 1 %}
+<div class="sy-foot">
+<span>{{ 'workflow_show.execution_count_page'|trans({'%from%': workflow.executionPage.firstItemNumber, '%to%': workflow.executionPage.lastItemNumber, '%total%': workflow.executionPage.totalItems}) }}</span>
+<nav class="sy-pages" aria-label="{{ 'pagination.label'|trans }}">
+{% if workflow.executionPage.hasPreviousPage %}<a href="{{ path('fluxx_workflow_tab_show', page_query|merge({'page': workflow.executionPage.previousPage})) }}" data-tab-nav="executions" aria-label="{{ 'pagination.previous'|trans }}">‹</a>{% else %}<span aria-disabled="true">‹</span>{% endif %}
+{% for pageNumber in workflow.executionPage.pages %}
+<a href="{{ path('fluxx_workflow_tab_show', page_query|merge({'page': pageNumber})) }}" data-tab-nav="executions"{% if pageNumber == workflow.executionPage.currentPage %} aria-current="page"{% endif %}>{{ pageNumber }}</a>
+{% endfor %}
+{% if workflow.executionPage.hasNextPage %}<a href="{{ path('fluxx_workflow_tab_show', page_query|merge({'page': workflow.executionPage.nextPage})) }}" data-tab-nav="executions" aria-label="{{ 'pagination.next'|trans }}">›</a>{% else %}<span aria-disabled="true">›</span>{% endif %}
+</nav>
+</div>
+{% endif %}
 {% endif %}

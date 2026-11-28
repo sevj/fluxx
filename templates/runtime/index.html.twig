@@ -1,14 +1,14 @@
 {% extends '@Fluxx/base.html.twig' %}
 {% trans_default_domain 'fluxx' %}
-{% import '@Fluxx/_icons.html.twig' as icons %}
 
 {% block title %}{{ 'runtime_index.title'|trans }}{% endblock %}
 
+{% block crumbs %}<span class="here">{{ 'navigation.runtime'|trans|lower }}</span>{% endblock %}
+
 {% block scripts %}
-    <script defer src="{{ path('fluxx_script_asset', {'script': 'runtime-monitor', v: fluxx_asset_version()}) }}"></script>
+<script defer src="{{ path('fluxx_script_asset', {'script': 'runtime-monitor', v: fluxx_asset_version()}) }}"></script>
 {% endblock %}
 
-{% block page_class %} page-runtime{% endblock %}
 
 {% block main_attributes %}
     data-runtime-monitor
@@ -59,286 +59,125 @@
     data-runtime-lock-release-url="{{ path('fluxx_runtime_lock_release', {'runId': '__RUN_ID__'}) }}"
     data-runtime-lock-release-token="{{ csrf_token('fluxx.runtime.lock_release') }}"
     data-runtime-label-release-lock="{{ 'runtime_index.release_lock'|trans }}"
-    data-runtime-label-release-lock-confirm="{{ 'runtime_index.release_lock_confirm'|trans|e('js') }}"
+    data-runtime-label-release-lock-confirm="{{ 'runtime_index.release_lock_confirm'|trans }}"
     data-runtime-label-load-more-locks="{{ 'runtime_index.load_more_locks'|trans }}"
     data-runtime-label-load-more-messages="{{ 'runtime_index.load_more_messages'|trans }}"
+    data-runtime-label-lock-actions="{{ 'runtime_index.lock_actions'|trans }}"
+    data-runtime-label-message-run="{{ 'runtime_index.message_run'|trans }}"
+    data-runtime-label-message-state="{{ 'runtime_index.message_state'|trans }}"
+    data-runtime-label-message-workflow="{{ 'runtime_index.message_workflow'|trans }}"
+    data-runtime-label-message-step="{{ 'runtime_index.message_step'|trans }}"
+    data-runtime-label-message-consumer="{{ 'runtime_index.message_consumer'|trans }}"
+    data-runtime-label-message-delivery="{{ 'runtime_index.message_delivery'|trans }}"
+    data-runtime-label-message-age="{{ 'runtime_index.message_age'|trans }}"
+    data-runtime-label-loading="{{ 'runtime_index.loading'|trans }}"
 {% endblock %}
 
-{% block body %}
-    <header class="header">
-        <div>
-            <h1 class="title">{{ 'runtime_index.heading'|trans }}</h1>
-        </div>
-        <div class="header-tools">
-            <span class="status-badge status-badge-pending" data-runtime-state>{{ 'runtime_index.loading'|trans }}</span>
-            <div class="polling-controls polling-controls-inline">
-                <button
-                    type="button"
-                    class="secondary-button"
-                    data-runtime-poll-toggle
-                    aria-pressed="true"
-                >
-                    <span class="button-icon button-icon-toggle" aria-hidden="true">
-                        <span class="icon-when-active">{{ icons.icon('pause') }}</span>
-                        <span class="icon-when-inactive">{{ icons.icon('play') }}</span>
-                    </span>
-                    <span class="button-label" data-button-label>{{ 'runtime_index.pause_polling'|trans }}</span>
-                </button>
-                <span class="polling-indicator" data-runtime-loader hidden>
-                    <span class="polling-spinner" aria-hidden="true"></span>
-                    <span>{{ 'runtime_index.polling'|trans }}</span>
-                </span>
-                <span class="runtime-refresh" data-runtime-refresh>{{ 'runtime_index.waiting'|trans }}</span>
-            </div>
-        </div>
-    </header>
 
-    <section class="runtime-self-heal">
-        <div class="runtime-self-heal-actions">
-            <form method="post" action="{{ path('fluxx_runtime_self_heal') }}" class="inline-form">
-                <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.prune_workers') }}">
-                <input type="hidden" name="action" value="prune_workers">
-                <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
-                <button type="submit" class="secondary-button">
-                    <span class="button-label">{{ 'runtime_index.self_heal.prune_workers'|trans }}</span>
-                </button>
-            </form>
-            <form method="post" action="{{ path('fluxx_runtime_self_heal') }}" class="inline-form">
-                <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.purge_dead_consumers') }}">
-                <input type="hidden" name="action" value="purge_dead_consumers">
-                <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
-                <button type="submit" class="secondary-button">
-                    <span class="button-label">{{ 'runtime_index.self_heal.purge_dead_consumers'|trans }}</span>
-                </button>
-            </form>
-            <form method="post" action="{{ path('fluxx_runtime_self_heal') }}" class="inline-form">
-                <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.reclaim_pending') }}">
-                <input type="hidden" name="action" value="reclaim_pending">
-                <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
-                <button type="submit" class="secondary-button">
-                    <span class="button-label">{{ 'runtime_index.self_heal.reclaim_pending'|trans }}</span>
-                </button>
-            </form>
-            <form method="post" action="{{ path('fluxx_runtime_self_heal') }}" class="inline-form">
-                <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.release_stale_locks') }}">
-                <input type="hidden" name="action" value="release_stale_locks">
-                <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
-                <button type="submit" class="secondary-button">
-                    <span class="button-label">{{ 'runtime_index.self_heal.release_stale_locks'|trans }}</span>
-                </button>
-            </form>
-            <form method="post" action="{{ path('fluxx_runtime_self_heal') }}" class="inline-form">
-                <input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.finish_orphan_runs') }}">
-                <input type="hidden" name="action" value="finish_orphan_runs">
-                <input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
-                <button type="submit" class="secondary-button">
-                    <span class="button-label">{{ 'runtime_index.self_heal.finish_orphan_runs'|trans }}</span>
-                </button>
-            </form>
-        </div>
-    </section>
+{% block content %}
+<header class="sy-head">
+<div>
+<h1>{{ 'runtime_index.heading'|trans }}</h1>
+<div class="sub">{{ 'runtime_index.subtitle'|trans }}</div>
+</div>
+<div class="sy-actions">
+<span class="sy-live" data-runtime-live><span class="sy-spinner" data-runtime-loader></span><span class="sy-dot" data-runtime-dot hidden></span><b data-runtime-state>{{ 'runtime_index.loading'|trans }}</b><span class="fx-live-time">· <span data-runtime-refresh>{{ 'runtime_index.waiting'|trans }}</span></span></span>
+<button type="button" class="sy-btn sm" data-runtime-poll-toggle aria-pressed="true"><span class="fx-when-on">{{ sy_icon('pause', 'sm') }}</span><span class="fx-when-off">{{ sy_icon('play', 'sm') }}</span><span data-button-label>{{ 'runtime_index.pause_polling'|trans }}</span></button>
+<a class="sy-btn sm" href="{{ path('fluxx_system_health') }}">{{ sy_icon('pulse', 'sm') }}{{ 'runtime_index.health'|trans }}</a>
+</div>
+</header>
 
-    <section class="detail-message detail-message-error" data-runtime-error hidden></section>
+<div class="sy-notice bad" data-runtime-error hidden></div>
 
-    <section class="runtime-overview-grid" data-runtime-summary>
-        <article class="runtime-overview-card">
-            <div class="runtime-overview-label">{{ 'runtime_index.backlog_count'|trans }}</div>
-            <div class="runtime-overview-value">-</div>
-        </article>
-        <article class="runtime-overview-card">
-            <div class="runtime-overview-label">{{ 'runtime_index.in_flight_count'|trans }}</div>
-            <div class="runtime-overview-value">-</div>
-        </article>
-        <article class="runtime-overview-card">
-            <div class="runtime-overview-label">{{ 'runtime_index.consumer_count'|trans }}</div>
-            <div class="runtime-overview-value">-</div>
-        </article>
-        <article class="runtime-overview-card">
-            <div class="runtime-overview-label">{{ 'runtime_index.active_lock_count'|trans }}</div>
-            <div class="runtime-overview-value">-</div>
-        </article>
-        <article class="runtime-overview-card">
-            <div class="runtime-overview-label">{{ 'runtime_index.oldest_pending_age'|trans }}</div>
-            <div class="runtime-overview-value">-</div>
-        </article>
-    </section>
+<div class="sy-kpis" data-runtime-summary>
+{% for label in ['backlog_count', 'in_flight_count', 'consumer_count', 'active_lock_count', 'oldest_pending_age'] %}
+<div class="sy-kpi"><div class="sy-th">{{ ('runtime_index.' ~ label)|trans }}</div><div class="value"><strong>-</strong></div></div>
+{% endfor %}
+</div>
 
-    <section class="section-card" data-runtime-ratelimit-section hidden>
-        <div class="section-heading">
-            <div>
-                <h2 class="section-title">{{ 'runtime_index.rate_limiters_title'|trans }}</h2>
-            </div>
-        </div>
+<section class="sy-panel" aria-labelledby="runtime-maintenance-title">
+<div class="sy-ph"><h2 id="runtime-maintenance-title">{{ 'runtime_index.self_heal.title'|trans }}</h2>
+<div class="sy-actions">
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_prune_workers'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.prune_workers') }}">
+<input type="hidden" name="action" value="prune_workers">
+<input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
+<button type="submit" class="sy-btn sm">{{ 'runtime_index.self_heal.prune_workers'|trans }}</button>
+</form>
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_purge_dead_consumers'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.purge_dead_consumers') }}">
+<input type="hidden" name="action" value="purge_dead_consumers">
+<input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
+<button type="submit" class="sy-btn sm">{{ 'runtime_index.self_heal.purge_dead_consumers'|trans }}</button>
+</form>
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_reclaim_pending'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.reclaim_pending') }}">
+<input type="hidden" name="action" value="reclaim_pending">
+<input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
+<button type="submit" class="sy-btn sm">{{ 'runtime_index.self_heal.reclaim_pending'|trans }}</button>
+</form>
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_release_stale_locks'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.release_stale_locks') }}">
+<input type="hidden" name="action" value="release_stale_locks">
+<input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
+<button type="submit" class="sy-btn sm">{{ 'runtime_index.self_heal.release_stale_locks'|trans }}</button>
+</form>
+<form method="post" action="{{ path('fluxx_runtime_self_heal') }}" data-confirm="{{ 'runtime_index.self_heal.confirm_finish_orphan_runs'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.runtime.self_heal.finish_orphan_runs') }}">
+<input type="hidden" name="action" value="finish_orphan_runs">
+<input type="hidden" name="_redirect" value="{{ path('fluxx_runtime_index') }}">
+<button type="submit" class="sy-btn sm">{{ 'runtime_index.self_heal.finish_orphan_runs'|trans }}</button>
+</form>
+</div>
+</div>
+</section>
 
-        <section class="workflow-list">
-            <table>
-                <colgroup>
-                    <col style="width: 20%">
-                    <col style="width: 15%">
-                    <col style="width: 25%">
-                    <col style="width: 20%">
-                    <col style="width: 20%">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th>{{ 'runtime_index.rate_limiter_name'|trans }}</th>
-                        <th>{{ 'runtime_index.rate_limiter_remaining'|trans }}</th>
-                        <th>{{ 'runtime_index.rate_limiter_usage'|trans }}</th>
-                        <th>{{ 'runtime_index.rate_limiter_retry'|trans }}</th>
-                        <th>{{ 'runtime_index.rate_limiter_reset'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody data-runtime-ratelimit>
-                    <tr>
-                        <td colspan="5" class="runtime-table-empty">{{ 'runtime_index.loading'|trans }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
-    </section>
+<section class="sy-panel" aria-labelledby="runtime-limiters-title" data-runtime-ratelimit-section hidden>
+<div class="sy-ph"><h2 id="runtime-limiters-title">{{ 'runtime_index.rate_limiters_title'|trans }}</h2></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(150px, 1.2fr) 120px minmax(170px, 1.5fr) minmax(140px, 1fr) minmax(140px, 1fr); --min: 760px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'runtime_index.rate_limiter_name'|trans }}</span><span role="columnheader" class="r">{{ 'runtime_index.rate_limiter_remaining'|trans }}</span><span role="columnheader">{{ 'runtime_index.rate_limiter_usage'|trans }}</span><span role="columnheader">{{ 'runtime_index.rate_limiter_retry'|trans }}</span><span role="columnheader">{{ 'runtime_index.rate_limiter_reset'|trans }}</span></div>
+<div class="fx-rows" role="rowgroup" data-runtime-ratelimit><div class="fx-span" role="row"><div class="sy-empty">{{ 'runtime_index.loading'|trans }}</div></div></div>
+</div>
+</div>
+</section>
 
-    <section class="section-card">
-        <div class="section-heading">
-            <div>
-                <h2 class="section-title">{{ 'runtime_index.queue_title'|trans }}</h2>
-            </div>
-        </div>
+<section class="sy-panel" aria-labelledby="runtime-queue-title">
+<div class="sy-ph"><h2 id="runtime-queue-title">{{ 'runtime_index.queue_title'|trans }}</h2></div>
+<dl class="sy-kv fx-runtime-queue" data-runtime-queue>
+<dt>{{ 'runtime_index.transport_name'|trans }}</dt><dd>-</dd>
+<dt>{{ 'runtime_index.redis_stream'|trans }}</dt><dd>-</dd>
+<dt>{{ 'runtime_index.redis_group'|trans }}</dt><dd>-</dd>
+</dl>
+</section>
 
-        <div class="workflow-definition-groups" data-runtime-queue>
-            <section class="definition-block definition-block-compact">
-                <div class="definition-label">{{ 'runtime_index.transport_name'|trans }}</div>
-                <div class="definition-inline-list">
-                    <div class="definition-inline-item">
-                        <span class="definition-inline-value">fluxx</span>
-                    </div>
-                </div>
-            </section>
-            <section class="definition-block definition-block-compact">
-                <div class="definition-label">{{ 'runtime_index.redis_stream'|trans }}</div>
-                <div class="definition-inline-list">
-                    <div class="definition-inline-item">
-                        <span class="definition-inline-value">-</span>
-                    </div>
-                </div>
-            </section>
-            <section class="definition-block definition-block-compact">
-                <div class="definition-label">{{ 'runtime_index.redis_group'|trans }}</div>
-                <div class="definition-inline-list">
-                    <div class="definition-inline-item">
-                        <span class="definition-inline-value">-</span>
-                    </div>
-                </div>
-            </section>
-        </div>
-    </section>
+<section class="sy-panel" aria-labelledby="runtime-locks-title">
+<div class="sy-ph"><h2 id="runtime-locks-title">{{ 'runtime_index.active_locks_title'|trans }}</h2></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(170px, 1.4fr) minmax(150px, 1fr) minmax(130px, 1fr) minmax(170px, 1.4fr) 160px 110px; --min: 940px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'runtime_index.lock_workflow'|trans }}</span><span role="columnheader">{{ 'runtime_index.lock_run'|trans }}</span><span role="columnheader">{{ 'runtime_index.lock_scope'|trans }}</span><span role="columnheader">{{ 'runtime_index.lock_key'|trans }}</span><span role="columnheader">{{ 'runtime_index.lock_acquired'|trans }}</span><span role="columnheader" class="r">{{ 'runtime_index.lock_actions'|trans }}</span></div>
+<div class="fx-rows" role="rowgroup" data-runtime-locks><div class="fx-span" role="row"><div class="sy-empty">{{ 'runtime_index.loading'|trans }}</div></div></div>
+</div>
+</div>
+</section>
 
-    <section class="section-card">
-        <div class="section-heading">
-            <div>
-                <h2 class="section-title">{{ 'runtime_index.active_locks_title'|trans }}</h2>
-            </div>
-        </div>
+<section class="sy-panel" aria-labelledby="runtime-workers-title">
+<div class="sy-ph"><h2 id="runtime-workers-title">{{ 'runtime_index.workers_title'|trans }}</h2></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(170px, 1.2fr) 120px 80px minmax(280px, 2.6fr) 110px 170px; --min: 980px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'runtime_index.worker_name'|trans }}</span><span role="columnheader">{{ 'runtime_index.worker_state'|trans }}</span><span role="columnheader" class="r">{{ 'runtime_index.worker_pending'|trans }}</span><span role="columnheader">{{ 'runtime_index.worker_current'|trans }}</span><span role="columnheader">{{ 'runtime_index.worker_runtime'|trans }}</span><span role="columnheader">{{ 'runtime_index.worker_last_seen'|trans }}</span></div>
+<div class="fx-rows" role="rowgroup" data-runtime-workers><div class="fx-span" role="row"><div class="sy-empty">{{ 'runtime_index.loading'|trans }}</div></div></div>
+</div>
+</div>
+</section>
 
-        <section class="workflow-list">
-            <table>
-                <colgroup>
-                    <col style="width: 22%">
-                    <col style="width: 16%">
-                    <col style="width: 16%">
-                    <col style="width: 22%">
-                    <col style="width: 14%">
-                    <col style="width: 10%">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th>{{ 'runtime_index.lock_workflow'|trans }}</th>
-                        <th>{{ 'runtime_index.lock_run'|trans }}</th>
-                        <th>{{ 'runtime_index.lock_scope'|trans }}</th>
-                        <th>{{ 'runtime_index.lock_key'|trans }}</th>
-                        <th>{{ 'runtime_index.lock_acquired'|trans }}</th>
-                        <th>{{ 'runtime_index.lock_actions'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody data-runtime-locks>
-                    <tr>
-                        <td colspan="6" class="runtime-table-empty">{{ 'runtime_index.loading'|trans }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
-    </section>
-
-    <section class="section-card">
-        <div class="section-heading">
-            <div>
-                <h2 class="section-title">{{ 'runtime_index.workers_title'|trans }}</h2>
-            </div>
-        </div>
-
-        <section class="workflow-list">
-            <table>
-                <colgroup>
-                    <col style="width: 24%">
-                    <col style="width: 12%">
-                    <col style="width: 8%">
-                    <col style="width: 34%">
-                    <col style="width: 10%">
-                    <col style="width: 12%">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th>{{ 'runtime_index.worker_name'|trans }}</th>
-                        <th>{{ 'runtime_index.worker_state'|trans }}</th>
-                        <th>{{ 'runtime_index.worker_pending'|trans }}</th>
-                        <th>{{ 'runtime_index.worker_current'|trans }}</th>
-                        <th>{{ 'runtime_index.worker_runtime'|trans }}</th>
-                        <th>{{ 'runtime_index.worker_last_seen'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody data-runtime-workers>
-                    <tr>
-                        <td colspan="6" class="runtime-table-empty">{{ 'runtime_index.loading'|trans }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
-    </section>
-
-    <section class="section-card">
-        <div class="section-heading">
-            <div>
-                <h2 class="section-title">{{ 'runtime_index.messages_title'|trans }}</h2>
-            </div>
-        </div>
-
-        <section class="workflow-list">
-            <table class="runtime-messages-table">
-                <colgroup>
-                    <col style="width: 13%">
-                    <col style="width: 11%">
-                    <col style="width: 22%">
-                    <col style="width: 16%">
-                    <col style="width: 14%">
-                    <col style="width: 10%">
-                    <col style="width: 14%">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th>{{ 'runtime_index.message_run'|trans }}</th>
-                        <th>{{ 'runtime_index.message_state'|trans }}</th>
-                        <th>{{ 'runtime_index.message_workflow'|trans }}</th>
-                        <th>{{ 'runtime_index.message_step'|trans }}</th>
-                        <th>{{ 'runtime_index.message_consumer'|trans }}</th>
-                        <th>{{ 'runtime_index.message_delivery'|trans }}</th>
-                        <th>{{ 'runtime_index.message_age'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody data-runtime-messages>
-                    <tr>
-                        <td colspan="7" class="runtime-table-empty">{{ 'runtime_index.loading'|trans }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
-    </section>
+<section class="sy-panel" aria-labelledby="runtime-messages-title">
+<div class="sy-ph"><h2 id="runtime-messages-title">{{ 'runtime_index.messages_title'|trans }}</h2></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(150px, 1fr) 110px minmax(160px, 1.3fr) minmax(220px, 1.8fr) minmax(120px, 1fr) 80px 160px; --min: 1060px">
+<div class="sy-tr head" role="row"><span role="columnheader">{{ 'runtime_index.message_run'|trans }}</span><span role="columnheader">{{ 'runtime_index.message_state'|trans }}</span><span role="columnheader">{{ 'runtime_index.message_workflow'|trans }}</span><span role="columnheader">{{ 'runtime_index.message_step'|trans }}</span><span role="columnheader">{{ 'runtime_index.message_consumer'|trans }}</span><span role="columnheader" class="r">{{ 'runtime_index.message_delivery'|trans }}</span><span role="columnheader">{{ 'runtime_index.message_age'|trans }}</span></div>
+<div class="fx-rows" role="rowgroup" data-runtime-messages><div class="fx-span" role="row"><div class="sy-empty">{{ 'runtime_index.loading'|trans }}</div></div></div>
+</div>
+</div>
+</section>
 {% endblock %}

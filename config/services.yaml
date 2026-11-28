@@ -16,6 +16,7 @@ services:
         exclude:
             - '../src/DependencyInjection/'
             - '../src/FluxxBundle.php'
+            - '../src/Switchyard/'
 
     Fluxx\Workflow\SynchronizationRegistry:
         arguments:
@@ -54,6 +55,7 @@ services:
     Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface: '@Fluxx\Workflow\Payload\WorkflowPayloadStore'
     Fluxx\Repository\WorkflowExecutionLockStoreInterface: '@Fluxx\Repository\WorkflowExecutionLockRepository'
     Fluxx\Repository\WorkflowRunLookupInterface: '@Fluxx\Repository\WorkflowRunRepository'
+    Fluxx\Repository\SuiteRunLookupInterface: '@Fluxx\Repository\WorkflowRunRepository'
     Fluxx\Repository\WorkflowStepRunLookupInterface: '@Fluxx\Repository\WorkflowStepRunRepository'
     Fluxx\Repository\WorkflowPayloadLookupInterface: '@Fluxx\Repository\WorkflowPayloadRepository'
     Fluxx\Repository\RuntimeWorkerStateLookupInterface: '@Fluxx\Repository\RuntimeWorkerStateRepository'
