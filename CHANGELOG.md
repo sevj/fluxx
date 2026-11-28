@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-11-28
+
 ### Added
 - With sevj/switchyard-contracts 1.0 installed, Fluxx tells an alerting product (Flagman) when a run ends
   failed or partially failed: a `SignalEvent` of type `fluxx.run.failed` or `fluxx.run.partially_failed`,
