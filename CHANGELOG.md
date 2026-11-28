@@ -10,7 +10,7 @@ of `README.md` for the definition of the public API.
 
 ### Changed
 - Fluxx's mark keeps its shape, two inputs joining into one output, but is drawn with the Switchyard
-  suite's colours: an accent Y on a surface tile. It replaces the cyan picture in the side menu, the suite's launcher and
+  suite's colours: an accent Y. It replaces the cyan picture in the side menu, the suite's launcher and
   overview, the login page and the favicon (now `favicon.svg`, which follows the light or dark system
   theme).
 - The back office is drawn inside the shell of [switchyard-kit](https://github.com/sevj/switchyard-kit),
