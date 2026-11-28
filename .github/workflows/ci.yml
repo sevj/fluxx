@@ -1,0 +1,14 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  ci:
+    uses: sevj/switchyard/.github/workflows/php-package.yml@main
+    with:
+      extensions: intl, pdo_pgsql, pdo_sqlite, redis
+      postgres: true
+      database-url-env: FLUXX_TEST_DATABASE_URL

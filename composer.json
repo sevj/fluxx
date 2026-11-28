@@ -52,6 +52,7 @@
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^12.4 || ^13.0",
+        "psr/log": "^3.0",
         "symfony/validator": "^7.4 || ^8.0"
     },
     "scripts": {
