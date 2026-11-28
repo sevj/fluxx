@@ -4002,6 +4002,40 @@ a.run-report-check-cell.is-deviation:focus-visible {
 /* after switchyard's (see base.html.twig), so it can adjust its rules. */
 /* ------------------------------------------------------------------ */
 @layer fluxx-ui {
+
+/* Inside the shell, Fluxx's own variables follow switchyard-ui's tokens, so the blocks that keep their
+   Fluxx markup (graphs, timeline, report) take the suite's colours, fonts and themes. The standalone
+   login page has no shell and keeps Fluxx's values. */
+
+:root:has(.sy-app) {
+    --bg: var(--sy-bg);
+    --surface: var(--sy-panel);
+    --surface-raised: var(--sy-raise);
+    --surface-hover: var(--sy-hover);
+    --field: var(--sy-sunken);
+    --border: var(--sy-line);
+    --border-strong: var(--sy-line-strong);
+    --graph-line: var(--sy-edge);
+    --text: var(--sy-text);
+    --text-dim: var(--sy-muted);
+    --text-faint: var(--sy-faint);
+    --muted: var(--sy-muted);
+    --accent: var(--sy-accent);
+    --accent-text: var(--sy-on-accent);
+    --green: var(--sy-ok);
+    --red: var(--sy-bad);
+    --amber: var(--sy-warn);
+    --purple: var(--sy-violet);
+    --pink: var(--sy-pink);
+    --blue: var(--sy-blue);
+    --font-sans: var(--sy-sans);
+    --font-mono: var(--sy-mono);
+}
+
+:root:has(.sy-app) .step-tone-read {
+    --step-tone-text: var(--sy-cyan);
+    --step-tone-bg: color-mix(in srgb, var(--sy-cyan) 14%, transparent);
+}
 /* Workflows list (switchyard-ui) */
 
 .sy-group .fx-chevron {
@@ -4135,5 +4169,25 @@ a.run-report-check-cell.is-deviation:focus-visible {
 
 .fx-step-metrics {
     margin-top: 24px;
+}
+
+/* Run detail (switchyard-ui frame; the blocks inside keep their Fluxx markup) */
+
+.sy-head h1 .sy-badge {
+    margin-left: 10px;
+    vertical-align: middle;
+}
+
+.fx-card {
+    padding: 20px;
+}
+
+[data-run-detail-poll-toggle][aria-pressed="true"] .fx-when-off,
+[data-run-detail-poll-toggle][aria-pressed="false"] .fx-when-on {
+    display: none;
+}
+
+.fx-run-tabs {
+    margin-bottom: 0;
 }
 }

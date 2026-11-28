@@ -1,6 +1,7 @@
 {% extends '@Fluxx/base.html.twig' %}
 {% trans_default_domain 'fluxx' %}
 {% import '@Fluxx/_icons.html.twig' as icons %}
+{% import '@Fluxx/_status.html.twig' as status %}
 
 {% block title %}{{ run.runId }} - {{ 'run_show.title'|trans }}{% endblock %}
 
@@ -12,16 +13,18 @@
     <script defer src="{{ path('fluxx_script_asset', {'script': 'run-report', v: fluxx_asset_version()}) }}"></script>
 {% endblock %}
 
+{% block crumbs %}<a href="{{ path('fluxx_workflow_index') }}">{{ 'workflow_index.heading'|trans|lower }}</a> <span class="slash">/</span> <a href="{{ path('fluxx_workflow_show', {'code': run.workflowCode}) }}">{{ run.workflowCode }}</a> <span class="slash">/</span> <span class="here">{{ run.runId|slice(0, 12) }}…</span>{% endblock %}
+
 {% block content %}
     <div class="page-stack">
-        <header class="header">
+        <header class="sy-head">
             <div>
-                <h1 class="title">{{ 'run_show.heading'|trans }}</h1>
-                <div class="item-code item-code-hero">{{ run.runId }}</div>
+                <h1>{{ 'run_show.heading'|trans }} {{ status.badge(run.status, null, 'lg') }}</h1>
+                <div class="sub">{{ run.runId }} · {{ run.workflowName }}</div>
             </div>
-            <div class="header-tools">
+            <div class="sy-actions">
                 {% if run.isActive %}
-                    <div class="polling-controls polling-controls-inline"
+                    <span class="sy-live"
                         data-run-detail
                         data-run-detail-poll-interval="2000"
                         data-run-detail-pause-label="{{ 'run_show.pause_polling'|trans }}"
@@ -31,62 +34,43 @@
                         data-run-detail-state-offline-label="{{ 'run_show.state_offline'|trans }}"
                         data-run-detail-refresh-failed-label="{{ 'run_show.refresh_failed'|trans }}"
                     >
-                        <span class="status-badge status-badge-pending" data-run-detail-state>{{ 'run_show.loading'|trans }}</span>
-                        <button type="button" class="secondary-button" data-run-detail-poll-toggle aria-pressed="true">
-                            <span class="button-icon button-icon-toggle" aria-hidden="true">
-                                <span class="icon-when-active">{{ icons.icon('pause') }}</span>
-                                <span class="icon-when-inactive">{{ icons.icon('play') }}</span>
-                            </span>
-                            <span class="button-label" data-run-detail-button-label>{{ 'run_show.pause_polling'|trans }}</span>
+                        <span class="sy-badge neutral" data-run-detail-state>{{ 'run_show.loading'|trans }}</span>
+                        <span class="sy-spinner" data-run-detail-poll-loader hidden aria-hidden="true"></span>
+                        <span data-run-detail-refresh>{{ 'run_show.waiting'|trans }}</span>
+                        <button type="button" class="sy-btn sm" data-run-detail-poll-toggle aria-pressed="true">
+                            <span class="fx-when-on" aria-hidden="true">{{ icons.icon('pause') }}</span><span class="fx-when-off" aria-hidden="true">{{ icons.icon('play') }}</span>
+                            <span data-run-detail-button-label>{{ 'run_show.pause_polling'|trans }}</span>
                         </button>
-                        <span class="polling-indicator" data-run-detail-poll-loader hidden>
-                            <span class="polling-spinner" aria-hidden="true"></span>
-                            <span>{{ 'run_show.polling'|trans }}</span>
-                        </span>
-                        <span class="runtime-refresh" data-run-detail-refresh>{{ 'run_show.waiting'|trans }}</span>
-                    </div>
+                    </span>
                 {% endif %}
-                <div class="header-actions" data-run-detail-actions data-run-status="{{ run.status }}">
+                <span class="sy-actions" data-run-detail-actions data-run-status="{{ run.status }}">
                 {% if is_granted('ROLE_ADMIN') and run.status in ['failed', 'partially_failed', 'cancelled'] %}
-                    <form method="post" action="{{ path('fluxx_workflow_run_relaunch', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="inline-action-form">
+                    <form method="post" action="{{ path('fluxx_workflow_run_relaunch', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" data-confirm="{{ 'workflow_show.relaunch_confirm'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.run.' ~ run.runId) }}">
                         <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}">
-                        <button type="submit" class="secondary-button">
-                            <span class="button-icon" aria-hidden="true">{{ icons.icon('rotate-ccw') }}</span>
-                            <span class="button-label">{{ 'run_show.relaunch_run'|trans }}</span>
-                        </button>
+                        <button type="submit" class="sy-btn">{{ icons.icon('rotate-ccw') }}{{ 'run_show.relaunch_run'|trans }}</button>
                     </form>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN') and run.reportRebuildable %}
                     {% include '@Fluxx/workflow/_run_report_rebuild_form.html.twig' %}
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN') and run.status in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
-                    <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="inline-action-form">
+                    <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" data-confirm="{{ 'run_show.cancel_confirm'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ run.runId) }}">
                         <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}">
-                        <button type="submit" class="danger-button" onclick="return confirm('{{ 'run_show.cancel_confirm'|trans|e('js') }}');">
-                            <span class="button-icon" aria-hidden="true">{{ icons.icon('x') }}</span>
-                            <span class="button-label">{{ 'run_show.cancel_run'|trans }}</span>
-                        </button>
+                        <button type="submit" class="sy-btn dng">{{ icons.icon('x') }}{{ 'run_show.cancel_run'|trans }}</button>
                     </form>
                 {% endif %}
-                </div>
-                <a href="{{ path('fluxx_workflow_show', {'code': run.workflowCode}) }}" class="secondary-button">
-                    <span class="button-icon" aria-hidden="true">{{ icons.icon('arrow-left') }}</span>
-                    <span class="button-label">{{ 'run_show.back'|trans }}</span>
-                </a>
+                </span>
+                <a href="{{ path('fluxx_workflow_show', {'code': run.workflowCode}) }}" class="sy-btn">{{ icons.icon('arrow-left') }}{{ 'run_show.back'|trans }}</a>
             </div>
         </header>
 
         {% set showReport = run.hasReport and run.activeTab == 'report' %}
         {% if run.hasReport %}
-            <nav class="section-tabs" aria-label="{{ 'run_report.tabs_label'|trans }}">
-                <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'execution'}) }}" class="section-tab{% if not showReport %} is-active{% endif %}"{% if not showReport %} aria-current="page"{% endif %}>
-                    <span class="button-label">{{ 'run_report.tab_execution'|trans }}</span>
-                </a>
-                <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'report'}) }}" class="section-tab{% if showReport %} is-active{% endif %}"{% if showReport %} aria-current="page"{% endif %}>
-                    <span class="button-label">{{ 'run_report.tab_report'|trans }}</span>
-                </a>
+            <nav class="sy-tabs sy-page-tabs fx-run-tabs" aria-label="{{ 'run_report.tabs_label'|trans }}">
+                <a role="tab" href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'execution'}) }}" aria-selected="{{ showReport ? 'false' : 'true' }}"{% if not showReport %} aria-current="page"{% endif %}>{{ 'run_report.tab_execution'|trans }}</a>
+                <a role="tab" href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'report'}) }}" aria-selected="{{ showReport ? 'true' : 'false' }}"{% if showReport %} aria-current="page"{% endif %}>{{ 'run_report.tab_report'|trans }}</a>
             </nav>
         {% endif %}
 
@@ -94,7 +78,7 @@
             {% include '@Fluxx/workflow/_run_report.html.twig' %}
         {% else %}
         <div class="page-stack" data-run-detail-content>
-        <section class="section-card">
+        <section class="sy-panel fx-card">
             <div class="section-heading">
                 <div>
                     <h2 class="section-title">{{ 'run_show.overview_title'|trans }}</h2>
@@ -116,26 +100,24 @@
                             <span class="definition-inline-key">{{ 'run_show.run'|trans }}</span>
                             <span class="run-id">{{ run.runId }}</span>
                             {% if run.synchronous %}
-                                <span class="system-chip system-chip-sync" title="{{ 'run_show.synchronous_title'|trans }}">{{ 'run_show.synchronous'|trans }}</span>
+                                <span class="sy-chip" title="{{ 'run_show.synchronous_title'|trans }}">{{ 'run_show.synchronous'|trans }}</span>
                             {% endif %}
                         </div>
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'run_show.status'|trans }}</span>
-                            <span class="status-badge status-badge-{{ run.status|replace({'_': '-'}) }}">
-                                {{ ('workflow_status.' ~ run.status)|trans }}
-                            </span>
+                            {{ status.badge(run.status) }}
                         </div>
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'run_show.trigger'|trans }}</span>
-                            <span class="system-chip">{{ run.trigger }}</span>
+                            <span class="sy-chip">{{ run.trigger }}</span>
                         </div>
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'run_show.source_system'|trans }}</span>
-                            <span class="system-chip system-chip-source">{{ run.sourceSystem }}</span>
+                            <span class="sy-chip">{{ run.sourceSystem }}</span>
                         </div>
                         <div class="definition-inline-item">
                             <span class="definition-inline-key">{{ 'run_show.target_system'|trans }}</span>
-                            <span class="system-chip system-chip-target">{{ run.targetSystem }}</span>
+                            <span class="sy-chip">{{ run.targetSystem }}</span>
                         </div>
                         {% if run.batchId %}
                             <div class="definition-inline-item">
@@ -166,7 +148,7 @@
                             {% if run.relaunchTrigger %}
                                 <div class="definition-inline-item">
                                     <span class="definition-inline-key">{{ 'run_show.relaunch_trigger'|trans }}</span>
-                                    <span class="system-chip">{{ run.relaunchTrigger }}</span>
+                                    <span class="sy-chip">{{ run.relaunchTrigger }}</span>
                                 </div>
                             {% endif %}
                             {% if run.relaunchReason %}
@@ -187,7 +169,7 @@
                                 <span class="definition-inline-key">{{ 'run_show.relaunched_as'|trans }}</span>
                                 <span class="definition-inline-value">
                                     <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': relaunch.runId}) }}" class="run-id">{{ relaunch.runId }}</a>
-                                    <span class="status-badge status-badge-{{ relaunch.status|replace({'_': '-'}) }}">{{ ('workflow_status.' ~ relaunch.status)|trans }}</span>
+                                    {{ status.badge(relaunch.status) }}
                                 </span>
                             </div>
                         {% endfor %}
@@ -234,7 +216,7 @@
                             {% if run.cancelTrigger %}
                                 <div class="definition-inline-item">
                                     <span class="definition-inline-key">{{ 'run_show.cancel_trigger'|trans }}</span>
-                                    <span class="system-chip">{{ run.cancelTrigger }}</span>
+                                    <span class="sy-chip">{{ run.cancelTrigger }}</span>
                                 </div>
                             {% endif %}
                             {% if run.cancelReason %}
@@ -293,7 +275,7 @@
                 <div class="detail-message detail-message-error">
                     <div class="detail-message-head">
                         {% if run.errorCategory %}
-                            <span class="status-badge status-badge-{{ run.errorCategory == 'technical' ? 'warning' : 'failed' }}">{{ ('workflow_error_category.' ~ run.errorCategory)|trans }}</span>
+                            <span class="sy-badge {{ run.errorCategory == 'technical' ? 'warning' : 'bad' }}">{{ ('workflow_error_category.' ~ run.errorCategory)|trans }}</span>
                         {% endif %}
                         {% if run.errorCode %}
                             <span class="item-code">{{ run.errorCode }}</span>
@@ -315,7 +297,7 @@
 
         {% include '@Fluxx/workflow/_run_timeline.html.twig' %}
 
-        <section class="section-card">
+        <section class="sy-panel fx-card">
             <div class="section-heading">
                 <div>
                     <h2 class="section-title">{{ 'run_show.steps_title'|trans }}</h2>
@@ -378,7 +360,7 @@
                                         <span class="step-tone-pill step-tone-{{ step.typeTone }} step-tone-text{% if step.typeToneStyle %}" style="{{ step.typeToneStyle }}{% endif %}">{{ step.typeLabel|trans }}</span>
                                     </td>
                                     <td data-label="{{ 'run_show.step_status'|trans }}">
-                                        <span class="status-badge status-badge-{{ step.status|replace({'_': '-'}) }}">{{ ('workflow_status.' ~ step.status)|trans }}</span>
+                                        {{ status.badge(step.status) }}
                                         {% if step.isBatchSummary and (step.failedBatchCount > 0 or step.activeBatchCount > 0) %}
                                             <div class="run-step-batch-meta">
                                                 {% if step.failedBatchCount > 0 %}<span class="metric-error">{{ 'run_show.batches_failed'|trans({'%count%': step.failedBatchCount}) }}</span>{% endif %}

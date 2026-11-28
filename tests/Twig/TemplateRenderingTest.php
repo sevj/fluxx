@@ -214,7 +214,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('&lt;123&gt;', $html);
         self::assertStringContainsString('Relaunched as', $html);
         self::assertStringContainsString('run-2', $html);
-        self::assertStringContainsString('status-badge-running', $html);
+        self::assertStringContainsString('sy-badge running', $html);
     }
 
     #[Test]
@@ -233,7 +233,7 @@ final class TemplateRenderingTest extends TestCase
             'run' => $this->runView('completed') + ['activeTab' => 'report'],
         ]);
 
-        self::assertStringNotContainsString('section-tabs', $html);
+        self::assertStringNotContainsString('fx-run-tabs', $html);
         self::assertStringNotContainsString('run-report', $html);
         self::assertStringContainsString('data-run-detail-content', $html);
     }
@@ -247,7 +247,7 @@ final class TemplateRenderingTest extends TestCase
         $report = $twig->render('@Fluxx/workflow/run_show.html.twig', ['run' => $run + ['activeTab' => 'report']]);
         $execution = $twig->render('@Fluxx/workflow/run_show.html.twig', ['run' => $run + ['activeTab' => 'execution']]);
 
-        self::assertStringContainsString('section-tabs', $report);
+        self::assertStringContainsString('fx-run-tabs', $report);
         self::assertStringContainsString('Run report', $report);
         self::assertSame(5 + 3, substr_count($report, 'statistics-summary-label'), 'five indicators and three performance cards');
         self::assertStringContainsString('Unresolved owners', $report);
@@ -268,7 +268,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('id="report-check-0"', $report);
         self::assertStringContainsString('Fewer companies than in Efficy.', $report);
 
-        self::assertStringContainsString('section-tabs', $execution);
+        self::assertStringContainsString('fx-run-tabs', $execution);
         self::assertStringContainsString('data-run-detail-content', $execution);
         self::assertStringNotContainsString('Unresolved owners', $execution);
     }
