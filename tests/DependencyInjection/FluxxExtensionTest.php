@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Tests\DependencyInjection;
 
 use Fluxx\DependencyInjection\FluxxExtension;
+use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -55,6 +56,7 @@ final class FluxxExtensionTest extends TestCase
         foreach ([
             FluxxHealthProvider::class => 'switchyard.health',
             FluxxSummaryProvider::class => 'switchyard.summary',
+            FluxxActivityProvider::class => 'switchyard.activity',
         ] as $class => $tag) {
             self::assertTrue($container->hasDefinition($class), $class);
             self::assertTrue($container->getDefinition($class)->hasTag($tag), $class);

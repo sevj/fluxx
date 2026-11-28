@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Fluxx\DependencyInjection;
 
+use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
 use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
+use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
@@ -27,6 +29,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
     private const array SUITE_PROVIDERS = [
         HealthCheckProviderInterface::class => [FluxxHealthProvider::class, 'switchyard.health'],
         ProductSummaryProviderInterface::class => [FluxxSummaryProvider::class, 'switchyard.summary'],
+        ActivityProviderInterface::class => [FluxxActivityProvider::class, 'switchyard.activity'],
     ];
 
     public function prepend(ContainerBuilder $container): void
