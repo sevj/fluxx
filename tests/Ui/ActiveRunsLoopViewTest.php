@@ -74,7 +74,7 @@ final class ActiveRunsLoopViewTest extends TestCase
         self::assertStringContainsString('read_batch <b>4</b>', $html);
         self::assertStringContainsString('6 essais', $html);
         self::assertStringContainsString('prochain à 14:32:00', $html);
-        self::assertStringContainsString('status-badge-waiting', $html);
+        self::assertStringContainsString('<span class="sy-badge waiting">', $html);
         self::assertStringContainsString('Attente prévue', $html);
     }
 

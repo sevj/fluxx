@@ -1,138 +1,92 @@
 {% trans_default_domain 'fluxx' %}
 {% import '@Fluxx/_icons.html.twig' as icons %}
-<div class="active-runs-summary">
-    <div class="active-runs-summary-item">
-        <span class="active-runs-summary-value">{{ activeBoard.activeRunCount }}</span>
-        <span class="active-runs-summary-label">{{ 'runs_active.summary_runs'|trans }}</span>
-    </div>
-    <div class="active-runs-summary-item">
-        <span class="active-runs-summary-value">{{ activeBoard.runningStepCount }}</span>
-        <span class="active-runs-summary-label">{{ 'runs_active.summary_steps'|trans }}</span>
-    </div>
-    <div class="active-runs-summary-item">
-        <span class="active-runs-summary-value">{{ activeBoard.busyWorkerCount }}</span>
-        <span class="active-runs-summary-label">{{ 'runs_active.summary_workers'|trans }}</span>
-    </div>
+{% import '@Fluxx/_status.html.twig' as status %}
+<div class="sy-kpis">
+<div class="sy-kpi"><div class="sy-th">{{ 'runs_active.summary_runs'|trans }}</div><div class="value"><strong>{{ activeBoard.activeRunCount }}</strong></div></div>
+<div class="sy-kpi"><div class="sy-th">{{ 'runs_active.summary_steps'|trans }}</div><div class="value"><strong>{{ activeBoard.runningStepCount }}</strong></div></div>
+<div class="sy-kpi"><div class="sy-th">{{ 'runs_active.summary_workers'|trans }}</div><div class="value"><strong>{{ activeBoard.busyWorkerCount }}</strong></div></div>
 </div>
 
+<div class="sy-cols">
+<div class="sy-col" style="flex: 2 1 640px">
 {% if activeBoard.rows is empty %}
-    <section class="empty">
-        {{ 'runs_active.empty'|trans }}
-    </section>
+<section class="sy-panel"><div class="sy-empty">{{ 'runs_active.empty'|trans }}</div></section>
 {% else %}
-    <div class="active-runs-list">
-        {% for run in activeBoard.rows %}
-            <article class="active-run-card clickable-row" data-row-href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" tabindex="0" role="link">
-                <header class="active-run-header">
-                    <div class="active-run-title">
-                        <a href="{{ path('fluxx_workflow_show', {'code': run.workflowCode}) }}" class="workflow-link">
-                            <span class="workflow-name">{{ run.workflowName ?: run.workflowCode }}</span>
-                        </a>
-                        <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="run-id">{{ run.runId }}</a>
-                        <span class="status-badge status-badge-{{ run.status|replace({'_': '-'}) }}">{{ ('workflow_status.' ~ run.status)|trans }}</span>
-                        {% if run.isOrphaned %}
-                            <span class="status-badge status-badge-failed" title="{{ 'runs_active.orphaned_help'|trans }}">{{ 'runs_active.orphaned'|trans }}</span>
-                        {% endif %}
-                    </div>
-                    <div class="active-run-meta">
-                        <span class="system-chip system-chip-source">{{ run.sourceSystem }}</span>
-                        <span class="active-run-arrow" aria-hidden="true">{{ icons.icon('arrow-right') }}</span>
-                        <span class="system-chip system-chip-target">{{ run.targetSystem }}</span>
-                        <span class="system-chip">{{ run.trigger }}</span>
-                        {% if run.lockKey is not empty %}
-                            <span class="system-chip system-chip-lock" title="{{ 'runs_active.locked'|trans({'%key%': run.lockKey}) }}" aria-label="{{ 'runs_active.locked'|trans({'%key%': run.lockKey}) }}">
-                                {{ icons.icon('lock') }}<span class="item-code">{{ run.lockKey }}</span>
-                            </span>
-                        {% endif %}
-                        <span class="active-run-duration" title="{{ 'runs_active.duration'|trans }}">{{ run.durationLabel }}</span>
-                    </div>
-                </header>
+{% for run in activeBoard.rows %}
+{% set run_url = path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) %}
+<article class="sy-panel fx-active-run fx-row-link" data-row-href="{{ run_url }}" tabindex="0">
+<header class="fx-active-run-head">
+<div class="fx-active-run-title">
+<a class="fx-plain-link strong" href="{{ path('fluxx_workflow_show', {'code': run.workflowCode}) }}">{{ run.workflowName ?: run.workflowCode }}</a>
+<a class="fx-run-id" href="{{ run_url }}">{{ run.runId }}</a>
+{{ status.badge(run.status) }}
+{% if run.isOrphaned %}<span title="{{ 'runs_active.orphaned_help'|trans }}">{{ status.badge('failed', 'runs_active.orphaned'|trans) }}</span>{% endif %}
+</div>
+<div class="fx-active-run-meta">
+<span class="sy-chip">{{ run.sourceSystem }}</span><span aria-hidden="true">→</span><span class="sy-chip">{{ run.targetSystem }}</span>
+<span class="sy-chip">{{ run.trigger }}</span>
+{% if run.lockKey is not empty %}<span class="sy-chip" title="{{ 'runs_active.locked'|trans({'%key%': run.lockKey}) }}" aria-label="{{ 'runs_active.locked'|trans({'%key%': run.lockKey}) }}">{{ icons.icon('lock') }}{{ run.lockKey }}</span>{% endif %}
+<span class="fx-active-run-duration" title="{{ 'runs_active.duration'|trans }}">{{ run.durationLabel }}</span>
+</div>
+</header>
 
-                {% if run.currentSteps is not empty %}
-                    <div class="active-run-steps">
-                        {% for step in run.currentSteps %}
-                            <div class="active-run-step step-tone-{{ step.typeTone }} step-tone-surface{{ step.loop ? ' is-loop' : '' }}{{ step.isWaiting ? ' is-waiting' : '' }}"{% if step.typeToneStyle %} style="{{ step.typeToneStyle }}"{% endif %}>
-                                <span class="step-tone-pill" title="{{ step.code }}">{% if step.loop %}<span class="step-flow-glyph" aria-hidden="true">↻</span>{% elseif step.isWaiting %}<span class="step-flow-glyph" aria-hidden="true">⏳</span>{% else %}{{ icons.icon('activity') }}{% endif %} {{ step.name }}</span>
-                                {% if step.loop %}
-                                    {% set loop_state = step.loop %}
-                                    <span class="active-run-loop">
-                                        <span class="active-run-loop-position">{{ loop_state.totalIterations ? 'runs_active.loop_position_total'|trans({'%current%': loop_state.currentIteration, '%total%': loop_state.totalIterations}) : 'runs_active.loop_position'|trans({'%current%': loop_state.currentIteration}) }}</span>
-                                        <span class="active-run-loop-done">{{ 'runs_active.loop_done'|trans({'%count%': loop_state.completedIterations}) }}</span>
-                                        {% if loop_state.inFlight is not empty %}
-                                            <span class="active-run-loop-flight" title="{{ 'runs_active.loop_in_flight_help'|trans }}">
-                                                {% for busy in loop_state.inFlight %}<span class="active-run-loop-chip" title="{{ busy.name }}">{{ busy.code }} <b>{{ busy.iterations }}</b></span>{% endfor %}
-                                            </span>
-                                        {% endif %}
-                                        {% if loop_state.waitingForWork %}
-                                            <span class="active-run-loop-idle" title="{{ 'runs_active.loop_idle_help'|trans }}">{{ 'runs_active.loop_idle'|trans }}</span>
-                                        {% endif %}
-                                        {% if loop_state.failedIteration %}
-                                            <span class="active-run-loop-failed">{{ 'runs_active.loop_failed'|trans({'%iteration%': loop_state.failedIteration}) }}</span>
-                                        {% endif %}
-                                        {% if loop_state.percent is not null %}
-                                            <span class="active-run-step-progress-bar active-run-loop-bar" role="progressbar" aria-valuenow="{{ loop_state.percent }}" aria-valuemin="0" aria-valuemax="100"><span class="active-run-step-progress-fill" style="width: {{ loop_state.percent }}%"></span></span>
-                                        {% endif %}
-                                    </span>
-                                {% elseif step.isWaiting %}
-                                    <span class="active-run-wait">
-                                        <span>{{ 'runs_active.poll_attempts'|trans({'%count%': step.pollAttempts}) }}</span>
-                                        {% if step.nextAttemptAt %}<span>{{ 'runs_active.poll_next'|trans({'%time%': step.nextAttemptAt|date('H:i:s')}) }}</span>{% endif %}
-                                        {% if step.pollMessage %}<span class="active-run-wait-message" title="{{ step.pollMessage|e('html_attr') }}">« {{ step.pollMessage|slice(0, 80) }} »</span>{% endif %}
-                                    </span>
-                                {% endif %}
-                                <span class="active-run-step-elapsed" title="{{ 'runs_active.current_step_since'|trans }}">{{ step.elapsedLabel }}</span>
-                                {% if step.progress %}
-                                    <span class="active-run-step-progress">
-                                        <span class="active-run-step-progress-bar" role="progressbar" aria-valuenow="{{ step.progress.percent }}" aria-valuemin="0" aria-valuemax="100"><span class="active-run-step-progress-fill" style="width: {{ step.progress.percent }}%"></span></span>
-                                        {% if step.progress.label %}<span>{{ step.progress.label }}</span>{% endif %}
-                                        <span>{{ step.progress.done }} / {{ step.progress.total }}</span>
-                                    </span>
-                                {% endif %}
-                            </div>
-                        {% endfor %}
-                        {% if run.workerNames is not empty %}
-                            <span class="active-run-worker" title="{{ 'runs_active.worker'|trans }}">{{ icons.icon('server') }} {{ run.workerNames|join(', ') }}</span>
-                        {% endif %}
-                    </div>
-                {% endif %}
-
-                <div class="active-run-progress">
-                    <div class="active-run-progress-bar" role="progressbar" aria-valuenow="{{ run.progressPercent|round(0, 'floor') }}" aria-valuemin="0" aria-valuemax="100">
-                        <div class="active-run-progress-fill" style="width: {{ run.progressPercent }}%"></div>
-                        {% set failedPercent = run.totalSteps > 0 ? ((run.failedSteps / run.totalSteps) * 100) : 0 %}
-                        {% if failedPercent > 0 %}
-                            <div class="active-run-progress-failed" style="width: {{ failedPercent }}%"></div>
-                        {% endif %}
-                    </div>
-                    <span class="active-run-progress-label">
-                        {{ 'runs_active.progress'|trans({'%completed%': run.completedSteps, '%total%': run.totalSteps}) }}
-                        {% if run.failedSteps > 0 %}
-                            <span class="active-run-progress-failed-label">{{ 'runs_active.progress_failed'|trans({'%count%': run.failedSteps}) }}</span>
-                        {% endif %}
-                    </span>
-                </div>
-            </article>
-        {% endfor %}
-    </div>
+{% if run.currentSteps is not empty %}
+<div class="fx-active-steps">
+{% for step in run.currentSteps %}
+<div class="fx-active-step">
+<span class="sy-step {{ step.typeTone }}"{% if step.typeToneStyle %} style="{{ step.typeToneStyle }}"{% endif %} title="{{ step.code }}"><i></i>{% if step.loop %}<span aria-hidden="true">↻</span> {% elseif step.isWaiting %}<span aria-hidden="true">⏳</span> {% endif %}{{ step.name }}</span>
+{% if step.loop %}
+{% set loop_state = step.loop %}
+<span class="fx-active-step-detail">
+<span>{{ loop_state.totalIterations ? 'runs_active.loop_position_total'|trans({'%current%': loop_state.currentIteration, '%total%': loop_state.totalIterations}) : 'runs_active.loop_position'|trans({'%current%': loop_state.currentIteration}) }}</span>
+<span class="sy-mu">{{ 'runs_active.loop_done'|trans({'%count%': loop_state.completedIterations}) }}</span>
+{% if loop_state.inFlight is not empty %}<span class="fx-active-step-flight" title="{{ 'runs_active.loop_in_flight_help'|trans }}">{% for busy in loop_state.inFlight %}<span class="sy-chip" title="{{ busy.name }}">{{ busy.code }} <b>{{ busy.iterations }}</b></span>{% endfor %}</span>{% endif %}
+{% if loop_state.waitingForWork %}<span title="{{ 'runs_active.loop_idle_help'|trans }}">{{ status.badge('waiting', 'runs_active.loop_idle'|trans) }}</span>{% endif %}
+{% if loop_state.failedIteration %}<span class="fx-bad">{{ 'runs_active.loop_failed'|trans({'%iteration%': loop_state.failedIteration}) }}</span>{% endif %}
+{% if loop_state.percent is not null %}<span class="sy-bar-track fx-active-bar" role="progressbar" aria-valuenow="{{ loop_state.percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ loop_state.percent }}%"></span></span>{% endif %}
+</span>
+{% elseif step.isWaiting %}
+<span class="fx-active-step-detail">
+<span>{{ 'runs_active.poll_attempts'|trans({'%count%': step.pollAttempts}) }}</span>
+{% if step.nextAttemptAt %}<span>{{ 'runs_active.poll_next'|trans({'%time%': step.nextAttemptAt|date('H:i:s')}) }}</span>{% endif %}
+{% if step.pollMessage %}<span class="sy-mu" title="{{ step.pollMessage }}">« {{ step.pollMessage|slice(0, 80) }} »</span>{% endif %}
+</span>
+{% endif %}
+{% if step.progress %}
+<span class="sy-quota fx-active-step-progress"><span class="sy-bar-track" role="progressbar" aria-valuenow="{{ step.progress.percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ step.progress.percent }}%"></span></span>{% if step.progress.label %}<span>{{ step.progress.label }}</span>{% endif %}<span>{{ step.progress.done }} / {{ step.progress.total }}</span></span>
+{% endif %}
+<span class="fx-active-step-elapsed" title="{{ 'runs_active.current_step_since'|trans }}">{{ step.elapsedLabel }}</span>
+</div>
+{% endfor %}
+{% if run.workerNames is not empty %}
+<div class="fx-active-workers" title="{{ 'runs_active.worker'|trans }}">{{ icons.icon('server') }}{{ run.workerNames|join(', ') }}</div>
+{% endif %}
+</div>
 {% endif %}
 
-<div class="active-run-activity">
-    <h2 class="active-run-activity-title">{{ 'runs_active.feed_title'|trans }}</h2>
-    {% if activeBoard.activities is empty %}
-        <p class="active-run-activity-empty">{{ 'runs_active.feed_empty'|trans }}</p>
-    {% else %}
-        <ul class="active-run-activity-list">
-            {% for activity in activeBoard.activities %}
-                <li class="active-run-activity-item step-tone-{{ activity.typeTone }} step-tone-surface"{% if activity.typeToneStyle %} style="{{ activity.typeToneStyle }}"{% endif %}>
-                    <span class="active-run-activity-time">{{ activity.occurredAt|date('H:i:s') }}</span>
-                    <span class="status-badge status-badge-{{ activity.kind }}">{{ ('runs_active.feed_' ~ activity.kind)|trans }}</span>
-                    <span class="active-run-activity-step">{{ activity.stepName }}</span>
-                    <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': activity.workflowCode, 'runId': activity.runId}) }}" class="active-run-activity-run">{{ activity.runId }}</a>
-                    {% if activity.errorMessage %}
-                        <span class="active-run-activity-error" title="{{ activity.errorMessage|e('html_attr') }}">{{ activity.errorMessage|slice(0, 90) }}{% if activity.errorMessage|length > 90 %}…{% endif %}</span>
-                    {% endif %}
-                </li>
-            {% endfor %}
-        </ul>
-    {% endif %}
+{% set failed_percent = run.totalSteps > 0 ? ((run.failedSteps / run.totalSteps) * 100) : 0 %}
+<div class="fx-active-run-progress">
+<div class="sy-progress" role="progressbar" aria-valuenow="{{ run.progressPercent|round(0, 'floor') }}" aria-valuemin="0" aria-valuemax="100"><span class="ok" style="width: {{ run.progressPercent }}%"></span>{% if failed_percent > 0 %}<span class="bad" style="width: {{ failed_percent }}%"></span>{% endif %}</div>
+<span>{{ 'runs_active.progress'|trans({'%completed%': run.completedSteps, '%total%': run.totalSteps}) }}{% if run.failedSteps > 0 %} · <span class="fx-bad">{{ 'runs_active.progress_failed'|trans({'%count%': run.failedSteps}) }}</span>{% endif %}</span>
+</div>
+</article>
+{% endfor %}
+{% endif %}
+</div>
+
+<div class="sy-col" style="flex: 1 1 360px">
+<section class="sy-panel" aria-labelledby="active-feed-title">
+<div class="sy-ph"><h2 id="active-feed-title">{{ 'runs_active.feed_title'|trans }}</h2></div>
+{% if activeBoard.activities is empty %}
+<div class="sy-empty">{{ 'runs_active.feed_empty'|trans }}</div>
+{% else %}
+<div class="sy-feed fx-feed-scroll">
+{% for activity in activeBoard.activities %}
+<div class="sy-feed-row"><time datetime="{{ activity.occurredAt|date('c') }}">{{ activity.occurredAt|date('H:i:s') }}</time><span class="sy-dot {{ status.tone(activity.kind) }}"></span>
+<span class="fx-feed-text">{{ status.badge(activity.kind, ('runs_active.feed_' ~ activity.kind)|trans) }} <span class="sy-step {{ activity.typeTone }}"{% if activity.typeToneStyle %} style="{{ activity.typeToneStyle }}"{% endif %}><i></i>{{ activity.stepName }}</span> <a class="fx-run-id" href="{{ path('fluxx_workflow_run_show', {'workflowCode': activity.workflowCode, 'runId': activity.runId}) }}">{{ activity.runId }}</a>{% if activity.errorMessage %}<span class="fx-bad fx-feed-error" title="{{ activity.errorMessage }}">{{ activity.errorMessage|slice(0, 90) }}{% if activity.errorMessage|length > 90 %}…{% endif %}</span>{% endif %}</span></div>
+{% endfor %}
+</div>
+{% endif %}
+</section>
+</div>
 </div>
