@@ -7,9 +7,11 @@ namespace Fluxx\DependencyInjection;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
+use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
+use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -19,6 +21,14 @@ use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 
 final class FluxxExtension extends Extension implements PrependExtensionInterface
 {
+    /**
+     * Fluxx's providers of the suite pages, each registered when the installed switchyard-kit has its interface.
+     */
+    private const array SUITE_PROVIDERS = [
+        HealthCheckProviderInterface::class => [FluxxHealthProvider::class, 'switchyard.health'],
+        ProductSummaryProviderInterface::class => [FluxxSummaryProvider::class, 'switchyard.summary'],
+    ];
+
     public function prepend(ContainerBuilder $container): void
     {
         if ($container->hasExtension('doctrine')) {
@@ -127,10 +137,12 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxNavigation::class, FluxxNavigation::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.navigation');
-            if (interface_exists(HealthCheckProviderInterface::class)) {
-                $container->register(FluxxHealthProvider::class, FluxxHealthProvider::class)
-                    ->setAutowired(true)
-                    ->addTag('switchyard.health');
+            foreach (self::SUITE_PROVIDERS as $interface => [$class, $tag]) {
+                if (interface_exists($interface)) {
+                    $container->register($class, $class)
+                        ->setAutowired(true)
+                        ->addTag($tag);
+                }
             }
         }
     }

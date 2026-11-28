@@ -956,3 +956,16 @@ email_recap:
     memory_label: mémoire
     time: Heure
     error: Erreur
+
+switchyard:
+    summary:
+        runs_today: Exécutions du jour
+        failed_today: Échecs du jour
+        active_runs: Runs en cours
+    run:
+        failed: '%workflow% a échoué'
+        partially_failed: '%workflow% a partiellement échoué'
+        completed_with_warnings: '%workflow% terminé avec avertissements'
+        cancelled: '%workflow% annulé'
+        relaunched: '%workflow% relancé'
+        status: '%workflow% : %status%'
