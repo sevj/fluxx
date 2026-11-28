@@ -15,18 +15,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 2
-			path: src/Command/CreateUserCommand.php
-
-		-
-			message: '#^Parameter \$displayName of method Fluxx\\User\\UserManager\:\:create\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Command/CreateUserCommand.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
 			count: 34
 			path: src/Command/InspectRuntimeCommand.php
 
@@ -257,18 +245,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Controller/RunCatalogPollController.php
-
-		-
-			message: '#^Parameter \#1 \$roles of method Fluxx\\User\\AssignableRoles\:\:sanitize\(\) expects list\<string\>, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/UserCreateController.php
-
-		-
-			message: '#^Parameter \#1 \$roles of method Fluxx\\User\\AssignableRoles\:\:sanitize\(\) expects list\<string\>, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/UserEditController.php
 
 		-
 			message: '#^Parameter \#1 \$values of method Fluxx\\Operations\\WorkflowRunFilterFactory\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'

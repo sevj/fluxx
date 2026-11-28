@@ -11,12 +11,15 @@ use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxSearchProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
+use Fluxx\User\MigratingUserProvider;
+use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Message\RunWorkflowStepMessage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Shell\ShellBuilder;
 use Switchyard\Kit\SwitchyardKitBundle;
 use Switchyard\Ui\SwitchyardUiBundle;
+use Symfony\Bridge\Doctrine\Security\User\EntityUserProvider;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
@@ -102,6 +105,40 @@ final class BundleBootTest extends TestCase
         foreach ([FluxxHealthProvider::class, FluxxSummaryProvider::class, FluxxActivityProvider::class, FluxxSearchProvider::class] as $provider) {
             self::assertInstanceOf($provider, $container->get($provider));
         }
+    }
+
+    #[Test]
+    public function withSwitchyardKitTheFluxxUsersAreTheSuitesAndTheFluxxProviderMigratesThem(): void
+    {
+        $this->exceptionHandler = self::currentExceptionHandler();
+        $_SERVER['MESSENGER_TRANSPORT_FLUXX_DSN'] = 'in-memory://';
+        $this->kernel = new BootKernel('test', false, withKit: true);
+        $this->kernel->boot();
+
+        $container = $this->kernel->getContainer()->get('test.service_container');
+        self::assertInstanceOf(ContainerInterface::class, $container);
+        self::assertInstanceOf(MigratingUserProvider::class, $container->get('security.user.provider.concrete.fluxx_users'));
+        self::assertInstanceOf(SuiteUserMigrator::class, $container->get(SuiteUserMigrator::class));
+        self::assertTrue($container->has('switchyard_kit.user_store'));
+        self::assertTrue($container->getParameter('fluxx.suite_users'));
+
+        $response = $this->kernel->handle(Request::create('/switchyard/fluxx/users/7/edit'));
+        self::assertSame(301, $response->getStatusCode());
+        self::assertSame('http://localhost/switchyard/users', $response->headers->get('Location'));
+    }
+
+    #[Test]
+    public function withoutSwitchyardKitTheFluxxProviderStaysFluxxsOwn(): void
+    {
+        $this->exceptionHandler = self::currentExceptionHandler();
+        $_SERVER['MESSENGER_TRANSPORT_FLUXX_DSN'] = 'in-memory://';
+        $this->kernel = new BootKernel('test', false);
+        $this->kernel->boot();
+
+        $container = $this->kernel->getContainer()->get('test.service_container');
+        self::assertInstanceOf(ContainerInterface::class, $container);
+        self::assertInstanceOf(EntityUserProvider::class, $container->get('security.user.provider.concrete.fluxx_users'));
+        self::assertFalse($container->has(SuiteUserMigrator::class));
     }
 
     #[Test]

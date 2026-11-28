@@ -1,6 +1,7 @@
 navigation:
     label: Fluxx navigation
     users: Users
+    account: My account
     configuration: Configuration
     workflows: Workflows
     statistics: Statistics
@@ -668,60 +669,6 @@ step_run_show:
     check_outcome_ok: OK
     check_outcome_deviation: Deviation
     check_report_unreadable: The stored check report could not be read.
-
-user_index:
-    title: Users
-    heading: Users
-    subtitle: Accounts created from the command line are listed here.
-    count: Showing %from%-%to% of %total% users
-    empty: No Fluxx user exists yet.
-    empty_search: No user matches "%query%".
-    search_label: Search users
-    search_placeholder: Search by email or display name
-    search_submit: Search
-    search_reset: Reset
-    email: Email
-    display_name: Display name
-    roles: Roles
-    status: Status
-    created_at: Created
-    enabled: Enabled
-    disabled: Disabled
-    none: None
-    add: Add user
-    edit: Edit
-    enable: Enable
-    disable: Disable
-    delete: Delete
-    delete_confirm: Delete this user account?
-    actions: Actions
-
-user_form:
-    create_title: New user
-    edit_title: Edit user
-    create_heading: New user
-    edit_heading: Edit user
-    back: Back to users
-    email: Email
-    email_locked: The email cannot be changed after creation.
-    display_name: Display name
-    roles: Roles
-    roles_hint: ROLE_USER is always granted and cannot be removed.
-    enabled: Account enabled
-    password: Password
-    new_password_optional: New password
-    password_keep_placeholder: Leave blank to keep the current password
-    password_hint: At least 8 characters.
-    create_submit: Create user
-    edit_submit: Save changes
-    cancel: Cancel
-    delete_submit: Delete account
-    delete_confirm: Delete this user account?
-    created: User created.
-    updated: User updated.
-    flash_enabled: User enabled.
-    flash_disabled: User disabled.
-    deleted: User deleted.
 
 runtime_index:
     title: Runtime

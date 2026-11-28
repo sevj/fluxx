@@ -7,6 +7,8 @@ namespace Fluxx\Switchyard;
 use Switchyard\Kit\Navigation\NavigationProviderInterface;
 use Switchyard\Kit\Navigation\NavItem;
 use Switchyard\Kit\Navigation\NavSection;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -14,8 +16,11 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  */
 final readonly class FluxxNavigation implements NavigationProviderInterface
 {
-    public function __construct(private ?AuthorizationCheckerInterface $authorization = null)
-    {
+    public function __construct(
+        private ?AuthorizationCheckerInterface $authorization = null,
+        private bool $suiteUsers = false,
+        private ?UrlGeneratorInterface $urls = null,
+    ) {
     }
 
     public function product(): string
@@ -26,6 +31,9 @@ final readonly class FluxxNavigation implements NavigationProviderInterface
     public function sections(): array
     {
         $admin = null !== $this->authorization && $this->authorization->isGranted('FLUXX_ADMIN');
+        // The suite's user pages exist when the host imports switchyard-kit's routes (type: switchyard).
+        $suitePages = $this->suiteUsers && $this->routeExists('switchyard_account');
+        $suiteAdmin = $suitePages && null !== $this->authorization && $this->authorization->isGranted('ROLE_SWITCHYARD_ADMIN');
 
         return [
             new NavSection([
@@ -37,10 +45,26 @@ final readonly class FluxxNavigation implements NavigationProviderInterface
             new NavSection([
                 self::item('runtime', 'fluxx_runtime_index', 'cpu', 'fluxx_runtime', $admin),
                 self::item('health', 'fluxx_system_health', 'pulse', 'fluxx_system_health', $admin),
-                self::item('users', 'fluxx_user_index', 'users', 'fluxx_user', $admin),
+                self::item('users', 'switchyard_users', 'users', 'switchyard_user', $suiteAdmin),
                 self::item('configuration', 'fluxx_configuration_index', 'sliders', 'fluxx_configuration', $admin),
+                self::item('account', 'switchyard_account', 'key', 'switchyard_account', $suitePages),
             ]),
         ];
+    }
+
+    private function routeExists(string $route): bool
+    {
+        if (null === $this->urls) {
+            return false;
+        }
+
+        try {
+            $this->urls->generate($route);
+        } catch (RouteNotFoundException) {
+            return false;
+        }
+
+        return true;
     }
 
     private static function item(string $label, string $route, string $icon, string $prefix, bool $visible = true): NavItem
