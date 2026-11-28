@@ -29,7 +29,7 @@ final class AssetVersion
                 ...(glob($this->packageDirectory.'/src/Resources/public/scripts/*.js') ?: []),
                 ...(glob($this->packageDirectory.'/src/Resources/public/styles/*.css') ?: []),
                 $this->packageDirectory.'/logo.png',
-                $this->packageDirectory.'/favicon.png',
+                $this->packageDirectory.'/favicon.svg',
             ],
             is_file(...),
         );

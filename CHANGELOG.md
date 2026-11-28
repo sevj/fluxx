@@ -9,6 +9,10 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Changed
+- Fluxx's mark is a line mark drawn with the Switchyard suite's colours, like the other products': one
+  flow splitting in two. It replaces the cyan picture in the side menu, the suite's launcher and
+  overview, the login page and the favicon (now `favicon.svg`, which follows the light or dark system
+  theme).
 - The back office is drawn inside the shell of [switchyard-kit](https://github.com/sevj/switchyard-kit),
   the Switchyard suite's shared back office: a side menu replaces the top navigation, and with another
   Switchyard product installed (Tollbooth) a suite bar with a product launcher appears above the pages.
