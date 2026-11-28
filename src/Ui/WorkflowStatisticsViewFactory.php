@@ -282,7 +282,8 @@ final readonly class WorkflowStatisticsViewFactory
     {
         $views = [];
 
-        foreach ($workflow->steps() as $step) {
+        // Inner steps of loops too: their statistics are per batch.
+        foreach ($workflow->allSteps() as $step) {
             $stepStats = $stepStatsByCode[$step->code()] ?? null;
             $views[] = new WorkflowStepStatisticsView(
                 code: $step->code(),

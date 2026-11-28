@@ -558,6 +558,16 @@ final class LoopRuntimeDatabaseTest extends TestCase
             new RunTimeline($workflows, $stepTypes),
             new WorkflowRunReportRepository($registry),
         ))->forWorkflowCodeAndRunId('contacts', 'run-1');
+        // One row per inner step under its loop, adding up its batches, never one row per batch.
+        self::assertSame(['open', 'batches', 'read_batch', 'map', 'write'], array_map(static fn ($step): string => $step->code(), $run->steps()));
+        $readRow = $run->steps()[2];
+        self::assertTrue($readRow->isBatchSummary());
+        self::assertSame('Read a batch', $readRow->name());
+        self::assertGreaterThanOrEqual(2, $run->steps()[3]->batchCount(), 'map ran for batch 1 and was claimed for batch 2.');
+        self::assertGreaterThanOrEqual(1, $run->steps()[3]->activeBatchCount(), 'The batch whose message was lost is still in progress.');
+        self::assertSame('running', $run->steps()[3]->status());
+        self::assertSame(2 * (int) $readRow->batchCount(), $readRow->processedCount(), 'read_batch reads 2 records per batch.');
+        self::assertFalse($run->steps()[1]->isBatchSummary());
         $loopRow = array_values(array_filter($run->timeline()->steps(), static fn ($step): bool => $step->code() === 'batches'))[0];
         self::assertSame(['read_batch', 'map', 'write'], array_column($loopRow->loop()?->lanes() ?? [], 'code'));
 

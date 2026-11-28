@@ -190,10 +190,9 @@ final class LoopScheduler
         $status = $withWarnings ? WorkflowLoopRunStatus::CompletedWithWarnings : WorkflowLoopRunStatus::Completed;
         $loopRun->finish($status);
         $loopStepRun = self::loopStepRunOf($stepRuns, $loopRun->loopCode());
-        $durationMs = (int) round(((float) (new \DateTimeImmutable())->format('U.u') - (float) $loopRun->startedAt()->format('U.u')) * 1000);
         if ($loopStepRun !== null) {
             $markOutcome = $withWarnings ? $loopStepRun->markCompletedWithWarnings(...) : $loopStepRun->markCompleted(...);
-            $markOutcome(processedCount: $processed, successCount: $success, errorCount: $errors, durationMs: max(0, $durationMs), memoryPeakBytes: null);
+            $markOutcome(processedCount: $processed, successCount: $success, errorCount: $errors, durationMs: self::elapsedMs($loopRun), memoryPeakBytes: null);
         }
 
         return $status;
@@ -202,12 +201,21 @@ final class LoopScheduler
     /**
      * @param list<WorkflowStepRun> $stepRuns
      */
+    /**
+     * Wall-clock time of the loop: its batches overlap, so their durations do not add up to it.
+     */
+    private static function elapsedMs(WorkflowLoopRun $loopRun): int
+    {
+        return max(0, (int) round(((float) (new \DateTimeImmutable())->format('U.u') - (float) $loopRun->startedAt()->format('U.u')) * 1000));
+    }
+
     private function fail(WorkflowLoopRun $loopRun, array $stepRuns, BusinessWorkflowException $failure): WorkflowLoopRunStatus
     {
         $loopRun->finish(WorkflowLoopRunStatus::Failed);
         self::loopStepRunOf($stepRuns, $loopRun->loopCode())?->markFailed(
             errorMessage: $failure->getMessage(),
             errorCount: 1,
+            durationMs: self::elapsedMs($loopRun),
             errorPayload: $this->errorPayloadFactory->fromThrowable($failure),
         );
 

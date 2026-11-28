@@ -3937,3 +3937,22 @@ a.run-report-check-cell.is-deviation:focus-visible {
     border: 1px dashed var(--blue);
     color: var(--blue);
 }
+
+/* Inner step of a loop in the steps of a run: one row adds up its batches */
+.run-step-batch-summary td:first-child {
+    border-left: 2px dashed var(--orange);
+}
+
+.run-step-batch-summary td:nth-child(2) {
+    padding-left: 24px;
+}
+
+.run-step-batch-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 11px;
+}

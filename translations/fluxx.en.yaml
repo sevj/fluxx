@@ -393,6 +393,13 @@ run_show:
     loop_batch: 'Batch %iteration%'
     loop_batches: 'Batches %from% to %to%'
     loop_relaunch_from: 'Relaunch from batch %iteration%'
+    batch_count: '%count% batches'
+    batch_summary_help: 'Inner step of a loop: this row adds up every batch. Open it for its latest batch.'
+    batches_failed: '%count% failed'
+    batches_active: '%count% in progress'
+    batch_duration_average: 'avg %average%'
+    batch_duration_max: 'max %max%'
+    batch_duration_help: 'Average duration per batch'
     timeline_empty: No step has started running yet.
     steps_empty: No step has been recorded for this run.
     position: '#'

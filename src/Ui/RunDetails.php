@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Ui;
 
 use Fluxx\Entity\Enum\WorkflowRunStatus;
+use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowRunReport;
@@ -212,32 +213,108 @@ final readonly class RunDetails
         });
 
         $views = [];
+        $definition = $this->registry->has($run->workflowName()) ? $this->registry->get($run->workflowName())->definition() : null;
+        // The inner steps of a loop run once per batch: one row per inner step sums up its batches, under the loop.
+        $batchesByStep = [];
 
         foreach ($stepRuns as $stepRun) {
-            $stepType = $this->stepTypeRegistry->get($stepRun->stepType());
+            if ($stepRun->iteration() !== null && ($stepRun->metadata()['loop_end'] ?? null) === null) {
+                $batchesByStep[$stepRun->stepName()][$stepRun->iteration()] = $stepRun;
+            }
+        }
 
-            $views[] = new WorkflowExecutionStepOverview(
-                type: $stepRun->stepType(),
-                typeLabel: $stepType->label(),
-                typeTone: $stepType->toneClass(),
-                typeToneStyle: $stepType->toneStyle(),
-                code: $stepRun->stepName(),
-                name: $this->resolveStepName($run, $stepRun->stepName()),
-                status: $stepRun->status()->value,
-                processedCount: $stepRun->processedCount(),
-                successCount: $stepRun->successCount(),
-                errorCount: $stepRun->errorCount(),
-                durationMs: $stepRun->durationMs(),
-                memoryPeakBytes: $stepRun->memoryPeakBytes(),
-                idempotenceKey: $stepRun->idempotenceKey(),
-                deduplicationStatus: $stepRun->deduplicationStatus()->value,
-                deduplicatedFromRunId: $stepRun->deduplicatedFromStepRun()?->workflowRun()->runId(),
-                startedAt: $stepRun->startedAt(),
-                finishedAt: $stepRun->finishedAt(),
-            );
+        foreach ($stepRuns as $stepRun) {
+            if ($stepRun->iteration() !== null) {
+                continue;
+            }
+
+            $views[] = $this->stepView($run, $stepRun);
+
+            $loop = $definition !== null && $stepRun->stepType() === WorkflowStepType::Loop->value
+                ? (array_values(array_filter($definition->steps(), static fn ($step): bool => $step->code() === $stepRun->stepName()))[0] ?? null)
+                : null;
+
+            foreach ($loop?->loopConfiguration()?->steps() ?? [] as $innerStep) {
+                if (isset($batchesByStep[$innerStep->code()])) {
+                    $views[] = $this->batchSummaryView($run, $stepRun->stepName(), $innerStep->code(), array_values($batchesByStep[$innerStep->code()]));
+                }
+            }
         }
 
         return $views;
+    }
+
+    /**
+     * @param list<WorkflowStepRun> $batches the latest step run of an inner step for each batch
+     */
+    private function batchSummaryView(WorkflowRun $run, string $loopCode, string $stepCode, array $batches): WorkflowExecutionStepOverview
+    {
+        $stepType = $this->stepTypeRegistry->get($batches[0]->stepType());
+        $statuses = array_map(static fn (WorkflowStepRun $stepRun): WorkflowStepRunStatus => $stepRun->status(), $batches);
+        $failed = count(array_filter($statuses, static fn (WorkflowStepRunStatus $status): bool => in_array($status, [WorkflowStepRunStatus::Failed, WorkflowStepRunStatus::Cancelled], true)));
+        $active = count(array_filter($statuses, static fn (WorkflowStepRunStatus $status): bool => !$status->isCompleted() && !in_array($status, [WorkflowStepRunStatus::Failed, WorkflowStepRunStatus::Cancelled], true)));
+        $durations = array_values(array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?int => $stepRun->durationMs(), $batches), static fn (?int $duration): bool => $duration !== null));
+        $memoryPeaks = array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?int => $stepRun->memoryPeakBytes(), $batches), static fn (?int $peak): bool => $peak !== null);
+        $startedAt = array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?\DateTimeImmutable => $stepRun->startedAt(), $batches));
+        $finishedAt = array_filter(array_map(static fn (WorkflowStepRun $stepRun): ?\DateTimeImmutable => $stepRun->finishedAt(), $batches));
+        $sum = static fn (callable $count): int => array_sum(array_map($count, $batches));
+
+        return new WorkflowExecutionStepOverview(
+            type: $batches[0]->stepType(),
+            typeLabel: $stepType->label(),
+            typeTone: $stepType->toneClass(),
+            typeToneStyle: $stepType->toneStyle(),
+            code: $stepCode,
+            name: $this->resolveStepName($run, $stepCode),
+            status: match (true) {
+                $failed > 0 => WorkflowStepRunStatus::Failed->value,
+                in_array(WorkflowStepRunStatus::Running, $statuses, true), in_array(WorkflowStepRunStatus::Pending, $statuses, true) => WorkflowStepRunStatus::Running->value,
+                in_array(WorkflowStepRunStatus::Retrying, $statuses, true) => WorkflowStepRunStatus::Retrying->value,
+                in_array(WorkflowStepRunStatus::Waiting, $statuses, true) => WorkflowStepRunStatus::Waiting->value,
+                in_array(WorkflowStepRunStatus::CompletedWithWarnings, $statuses, true) => WorkflowStepRunStatus::CompletedWithWarnings->value,
+                default => WorkflowStepRunStatus::Completed->value,
+            },
+            processedCount: $sum(static fn (WorkflowStepRun $stepRun): int => $stepRun->processedCount()),
+            successCount: $sum(static fn (WorkflowStepRun $stepRun): int => $stepRun->successCount()),
+            errorCount: $sum(static fn (WorkflowStepRun $stepRun): int => $stepRun->errorCount()),
+            durationMs: $durations === [] ? null : (int) round(array_sum($durations) / count($durations)),
+            memoryPeakBytes: $memoryPeaks === [] ? null : max($memoryPeaks),
+            idempotenceKey: null,
+            deduplicationStatus: $batches[0]->deduplicationStatus()->value,
+            deduplicatedFromRunId: null,
+            startedAt: $startedAt === [] ? null : min($startedAt),
+            finishedAt: $active > 0 || $finishedAt === [] ? null : max($finishedAt),
+            loopCode: $loopCode,
+            batchCount: count($batches),
+            failedBatchCount: $failed,
+            activeBatchCount: $active,
+            maxDurationMs: $durations === [] ? null : max($durations),
+        );
+    }
+
+    private function stepView(WorkflowRun $run, WorkflowStepRun $stepRun): WorkflowExecutionStepOverview
+    {
+        $stepType = $this->stepTypeRegistry->get($stepRun->stepType());
+
+        return new WorkflowExecutionStepOverview(
+            type: $stepRun->stepType(),
+            typeLabel: $stepType->label(),
+            typeTone: $stepType->toneClass(),
+            typeToneStyle: $stepType->toneStyle(),
+            code: $stepRun->stepName(),
+            name: $this->resolveStepName($run, $stepRun->stepName()),
+            status: $stepRun->status()->value,
+            processedCount: $stepRun->processedCount(),
+            successCount: $stepRun->successCount(),
+            errorCount: $stepRun->errorCount(),
+            durationMs: $stepRun->durationMs(),
+            memoryPeakBytes: $stepRun->memoryPeakBytes(),
+            idempotenceKey: $stepRun->idempotenceKey(),
+            deduplicationStatus: $stepRun->deduplicationStatus()->value,
+            deduplicatedFromRunId: $stepRun->deduplicatedFromStepRun()?->workflowRun()->runId(),
+            startedAt: $stepRun->startedAt(),
+            finishedAt: $stepRun->finishedAt(),
+        );
     }
 
     private function resolveStepName(WorkflowRun $run, string $stepCode): string
@@ -250,7 +327,7 @@ final readonly class RunDetails
             return $stepCode;
         }
 
-        foreach ($definition->steps() as $step) {
+        foreach ($definition->allSteps() as $step) {
             if ($step->code() === $stepCode) {
                 return $step->name();
             }

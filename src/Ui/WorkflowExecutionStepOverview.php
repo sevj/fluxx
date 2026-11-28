@@ -24,7 +24,48 @@ final readonly class WorkflowExecutionStepOverview
         private ?string $deduplicatedFromRunId,
         private ?\DateTimeImmutable $startedAt = null,
         private ?\DateTimeImmutable $finishedAt = null,
+        private ?string $loopCode = null,
+        private ?int $batchCount = null,
+        private int $failedBatchCount = 0,
+        private int $activeBatchCount = 0,
+        private ?int $maxDurationMs = null,
     ) {
+    }
+
+    /**
+     * For the inner step of a loop: the loop it belongs to. Its row then sums up every batch.
+     */
+    public function loopCode(): ?string
+    {
+        return $this->loopCode;
+    }
+
+    public function isBatchSummary(): bool
+    {
+        return $this->batchCount !== null;
+    }
+
+    /**
+     * How many batches ran this inner step. Its duration is then the average per batch.
+     */
+    public function batchCount(): ?int
+    {
+        return $this->batchCount;
+    }
+
+    public function failedBatchCount(): int
+    {
+        return $this->failedBatchCount;
+    }
+
+    public function activeBatchCount(): int
+    {
+        return $this->activeBatchCount;
+    }
+
+    public function maxDurationMs(): ?int
+    {
+        return $this->maxDurationMs;
     }
 
     public function startedAt(): ?\DateTimeImmutable

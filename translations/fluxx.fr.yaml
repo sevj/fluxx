@@ -393,6 +393,13 @@ run_show:
     loop_batch: 'Lot %iteration%'
     loop_batches: 'Lots %from% à %to%'
     loop_relaunch_from: 'Relancer depuis le lot %iteration%'
+    batch_count: '%count% lots'
+    batch_summary_help: 'Étape interne d''une boucle : cette ligne additionne tous les lots. Elle ouvre son dernier lot.'
+    batches_failed: '%count% en échec'
+    batches_active: '%count% en cours'
+    batch_duration_average: 'moy. %average%'
+    batch_duration_max: 'max %max%'
+    batch_duration_help: 'Durée moyenne par lot'
     timeline_empty: Aucune étape n'a encore démarré.
     steps_empty: Aucune étape n'a été enregistrée pour cette exécution.
     position: '#'

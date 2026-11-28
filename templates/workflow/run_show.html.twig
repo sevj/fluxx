@@ -354,15 +354,18 @@
                         </thead>
                         <tbody>
                             {% for step in run.steps %}
-                                <tr class="clickable-row" data-row-href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': step.code}) }}" tabindex="0" role="link">
+                                <tr class="clickable-row{{ step.isBatchSummary ? ' run-step-batch-summary' : '' }}" data-row-href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': step.code}) }}" tabindex="0" role="link">
                                     <td data-label="{{ 'run_show.position'|trans }}">
-                                        <span class="metric-value">{{ loop.index }}</span>
+                                        <span class="metric-value">{{ step.isBatchSummary ? '↻' : loop.index }}</span>
                                     </td>
                                     <td data-label="{{ 'run_show.step'|trans }}">
                                         <a href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': step.code}) }}" class="workflow-link">
                                             <div class="workflow-name">{{ step.name }}</div>
                                             <div class="item-code">{{ step.code }}</div>
                                         </a>
+                                        {% if step.isBatchSummary %}
+                                            <div class="run-step-batch-meta" title="{{ 'run_show.batch_summary_help'|trans }}">{{ 'run_show.batch_count'|trans({'%count%': step.batchCount}) }}</div>
+                                        {% endif %}
                                     </td>
                                     <td data-label="{{ 'run_show.started_at'|trans }}">
                                         {% if step.startedAt %}
@@ -376,6 +379,12 @@
                                     </td>
                                     <td data-label="{{ 'run_show.step_status'|trans }}">
                                         <span class="status-badge status-badge-{{ step.status|replace({'_': '-'}) }}">{{ ('workflow_status.' ~ step.status)|trans }}</span>
+                                        {% if step.isBatchSummary and (step.failedBatchCount > 0 or step.activeBatchCount > 0) %}
+                                            <div class="run-step-batch-meta">
+                                                {% if step.failedBatchCount > 0 %}<span class="metric-error">{{ 'run_show.batches_failed'|trans({'%count%': step.failedBatchCount}) }}</span>{% endif %}
+                                                {% if step.activeBatchCount > 0 %}<span>{{ 'run_show.batches_active'|trans({'%count%': step.activeBatchCount}) }}</span>{% endif %}
+                                            </div>
+                                        {% endif %}
                                     </td>
                                     <td data-label="{{ 'run_show.processed'|trans }}">
                                         <span class="metric-value">{{ step.processedCount }}</span>
@@ -384,7 +393,10 @@
                                         <span class="metric-value{% if step.errorCount > 0 %} metric-error{% endif %}">{{ step.errorCount }}</span>
                                     </td>
                                     <td data-label="{{ 'run_show.duration'|trans }}">
-                                        {% if step.durationMs is not null %}
+                                        {% if step.durationMs is not null and step.isBatchSummary %}
+                                            <span class="metric-value" title="{{ 'run_show.batch_duration_help'|trans }}">{{ 'run_show.batch_duration_average'|trans({'%average%': step.durationMs|fluxx_duration}) }}</span>
+                                            <div class="run-step-batch-meta">{{ 'run_show.batch_duration_max'|trans({'%max%': step.maxDurationMs|fluxx_duration}) }}</div>
+                                        {% elseif step.durationMs is not null %}
                                             <span class="metric-value">{{ step.durationMs|fluxx_duration }}</span>
                                         {% else %}
                                             <span class="metric-empty">{{ 'run_show.not_available'|trans }}</span>
