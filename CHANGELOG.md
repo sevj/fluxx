@@ -8,6 +8,12 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-11-28
+
+### Fixed
+- Running and started badges, running steps, critical swatches and anomaly marks use the suite's status
+  amber (`--sy-amber`, switchyard-ui 1.2), so they stay amber whatever colours the user picks.
+
 ## [2.3.0] - 2026-11-28
 
 ### Added
