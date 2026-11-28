@@ -313,7 +313,7 @@ Whatever happens in between, a workflow graph should have one way in and one way
 
 - **Start with a single step.** Every other step depends on it, directly or not, so nothing runs before it.
 - **End with a single step.** With parallel branches and asynchronous workers, a run with several terminal steps can stay `running` after all its work is done. Running with `--sync` does not reveal this, so test such graphs asynchronously too.
-- **Use join steps where branches converge.** A join is a virtual step that does no work: what follows it starts once all the joined branches have completed. It loads no input and produces no records, so it stays cheap whatever the volumes.
+- **Use join steps where branches converge.** A join is a virtual step that does no work: what follows it starts once all the joined branches have completed. It loads no input and produces no records, so it stays cheap whatever the volumes. To pass the records of the branches on to the step after it, declare it with `WorkflowStepDefinition::join('writes_done', 'All writes done', ['write_a', 'write_b'], forwardRecords: true)`: it then loads what its branches send it and forwards it merged, in the order of the branches.
 
 Each step can run more than once, and it is not atomic:
 
@@ -392,6 +392,11 @@ return new WorkflowStepResult(
   steps. Inner steps depend only on each other, and may `reads` ancestors of the loop.
 - A loop has one driver (its only root) and one terminal step: an iteration is complete when its
   terminal step is. `LoopControl::done()` makes its iteration the last one; its records still flow.
+- For a source that batches in flight refill (a queue each batch adds work to), the driver returns
+  `LoopControl::idle($seconds)` when it finds nothing yet: its batch waits as `waiting` and the driver is
+  asked again after `$seconds`, with the same cursor. The loop ends when the driver still finds nothing
+  while no other batch is in flight, at two checks in a row: a batch may add work just before it ends.
+- An inner step that `reads` another inner step of its loop reads the output of its own batch.
 - Batches are pipelined: with `maxInFlight: 4`, batch 3 is read while batch 2 is mapped and batch 1 is
   written, each step on any worker. `concurrency` on an inner step caps how many batches run it at once;
   `1` runs them in order. The driver always runs one batch at a time.

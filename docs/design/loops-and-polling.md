@@ -15,6 +15,12 @@ Status: draft for discussion. Target: Fluxx 1.22 (minor, backward compatible).
 Non-goals for 1.22: nested loops, fan-out of all batches at once when the total is known
 (possible later through the driver), streaming runs that never end (use a scheduler).
 
+Added in 1.23: `LoopControl::idle($seconds)` for a source the batches in flight refill. The driver's batch
+waits as `waiting` and the driver is asked again with the same cursor; the loop ends when the driver finds
+nothing while no other batch is in flight, at two consecutive checks (one is not enough: a batch can add
+work after the driver read its source and before the driver's outcome is saved). Joins can also forward the
+records of their branches (`join(..., forwardRecords: true)`).
+
 ## 2. How the engine works today (constraints)
 
 - A workflow is a DAG of steps. `RunWorkflowStepMessage(runId, stepCode)` runs one step;

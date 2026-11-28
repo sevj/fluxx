@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See the *Versioning* section
 of `README.md` for the definition of the public API.
 
+## [1.23.0] - 2026-11-28
+
+### Added
+- Loops that wait for work: the driver of a loop returns `LoopControl::idle($seconds)` when its source is
+  empty for now but batches in flight may refill it. Its batch waits as `waiting` and the driver is asked
+  again after `$seconds` with the same cursor. The loop ends once the driver still finds nothing while no
+  other batch is in flight, at two checks in a row. Active runs show such a loop as *waiting for work*.
+- Joins that forward records: `WorkflowStepDefinition::join(..., forwardRecords: true)` passes the records
+  of its branches on to the step after it, merged in the order of the branches, inside a loop within each
+  batch. Without the option a join still loads nothing and produces nothing.
+
 ## [1.22.1] - 2026-11-28
 
 ### Fixed
