@@ -42,7 +42,7 @@ final readonly class FluxxProduct implements ProductInterface
         return '@Fluxx/switchyard/_mark.html.twig';
     }
 
-    public function summary(): ?string
+    public function tagline(): ?string
     {
         return null;
     }

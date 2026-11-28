@@ -900,6 +900,12 @@ email_recap:
     error: Erreur
 
 switchyard:
+    alert:
+        run_failed: Une exécution de workflow a échoué
+        run_partially_failed: Une exécution de workflow a partiellement échoué
+        attribute:
+            workflow: Workflow
+            trigger: Déclencheur
     summary:
         runs_today: Exécutions du jour
         failed_today: Échecs du jour

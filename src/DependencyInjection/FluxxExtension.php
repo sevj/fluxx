@@ -8,6 +8,7 @@ use Fluxx\Command\CreateUserCommand;
 use Fluxx\Command\MigrateUsersCommand;
 use Fluxx\Repository\UserRepository;
 use Fluxx\Switchyard\FluxxActivityProvider;
+use Fluxx\Switchyard\FluxxAlertTypes;
 use Fluxx\Switchyard\FluxxCausedRuns;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
@@ -17,11 +18,13 @@ use Fluxx\Switchyard\FluxxReferenceResolver;
 use Fluxx\Switchyard\FluxxSchedulableTargets;
 use Fluxx\Switchyard\FluxxSearchProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
+use Fluxx\Switchyard\RunSignals;
 use Fluxx\User\MigratingUserProvider;
 use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
+use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Product\ProductInterface;
@@ -171,7 +174,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
 
         if ($container->hasParameter('fluxx.suite_users') && true === $container->getParameter('fluxx.suite_users')) {
             $container->register(SuiteUserMigrator::class, SuiteUserMigrator::class)
-                ->setArguments([new Reference(UserRepository::class), new Reference('switchyard_kit.user_store')]);
+                ->setArguments([new Reference(UserRepository::class), new Reference('switchyard_kit.user_manager')]);
             $container->register(MigratingUserProvider::class, MigratingUserProvider::class)
                 ->setArguments([new Reference('switchyard_kit.user_provider'), new Reference(SuiteUserMigrator::class)]);
             $container->register(MigrateUsersCommand::class, MigrateUsersCommand::class)
@@ -216,6 +219,16 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxCausedRuns::class, FluxxCausedRuns::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.caused_objects_provider');
+        }
+
+        if (interface_exists(AlertTypeProviderInterface::class)) {
+            $container->register(FluxxAlertTypes::class, FluxxAlertTypes::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.alert_type_provider');
+            $container->register(RunSignals::class, RunSignals::class)
+                ->setArgument('$events', new Reference('event_dispatcher'))
+                ->addTag('doctrine.event_listener', ['event' => 'postUpdate'])
+                ->addTag('doctrine.event_listener', ['event' => 'postFlush']);
         }
     }
 
