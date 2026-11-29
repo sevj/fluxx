@@ -7,6 +7,7 @@ namespace Fluxx\Workflow\MessageHandler;
 use Fluxx\Runtime\FluxxTransports;
 use Fluxx\Workflow\Message\RunWorkflowStepMessage;
 use Fluxx\Workflow\Runtime\FluxxRuntime;
+use Fluxx\Workflow\Runtime\StepInProgress;
 use Fluxx\Workflow\Runtime\WorkflowStepFailedException;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -18,11 +19,14 @@ final readonly class RunWorkflowStepHandler
         private FluxxRuntime $fluxxRuntime,
         private MessageBusInterface $messageBus,
         private FluxxTransports $transports = new FluxxTransports(),
+        private ?StepInProgress $stepInProgress = null,
     ) {
     }
 
     public function __invoke(RunWorkflowStepMessage $message): void
     {
+        $this->stepInProgress?->start($message->runId(), $message->stepCode());
+
         try {
             $nextSteps = $this->fluxxRuntime->runStep($message->runId(), $message->stepCode(), $message->iteration());
         } catch (WorkflowStepFailedException $exception) {
@@ -30,6 +34,8 @@ final readonly class RunWorkflowStepHandler
             $this->dispatch($message->runId(), $exception->nextSteps());
 
             throw $exception;
+        } finally {
+            $this->stepInProgress?->end();
         }
 
         $this->dispatch($message->runId(), $nextSteps);
