@@ -29,7 +29,16 @@ final readonly class WorkflowExecutionStepOverview
         private int $failedBatchCount = 0,
         private int $activeBatchCount = 0,
         private ?int $maxDurationMs = null,
+        private bool $hasRun = true,
     ) {
+    }
+
+    /**
+     * False for a step of the definition the run never reached: it has no step run, so no detail page.
+     */
+    public function hasRun(): bool
+    {
+        return $this->hasRun;
     }
 
     /**

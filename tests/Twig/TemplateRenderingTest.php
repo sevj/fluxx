@@ -20,6 +20,7 @@ use Fluxx\Ui\SystemHealthFactView;
 use Fluxx\Ui\SystemHealthFindingView;
 use Fluxx\Ui\SystemHealthView;
 use Fluxx\Ui\WorkflowChoiceView;
+use Fluxx\Ui\WorkflowExecutionStepOverview;
 use Fluxx\Ui\WorkflowStatisticsPointView;
 use Fluxx\Ui\WorkflowStatisticsRangeView;
 use Fluxx\Ui\WorkflowStatisticsView;
@@ -355,6 +356,56 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringNotContainsString('fx-actions', $user);
         self::assertStringNotContainsString('fluxx_workflow_run_relaunch', $user);
         self::assertStringContainsString('data-confirm="Relaunch this whole run from the start?"', $admin);
+    }
+
+    #[Test]
+    public function aStepTheRunNeverReachedIsNotLinkedInTheExecutionsTab(): void
+    {
+        $step = static fn (string $code, string $status, bool $hasRun): WorkflowExecutionStepOverview => new WorkflowExecutionStepOverview(
+            type: 'write',
+            typeLabel: 'Write',
+            typeTone: 'write',
+            typeToneStyle: null,
+            code: $code,
+            name: ucfirst($code),
+            status: $status,
+            processedCount: 0,
+            successCount: 0,
+            errorCount: 0,
+            durationMs: null,
+            memoryPeakBytes: null,
+            idempotenceKey: null,
+            deduplicationStatus: 'none',
+            deduplicatedFromRunId: null,
+            hasRun: $hasRun,
+        );
+        $node = static fn (string $code, int $column): array => ['step' => ['code' => $code], 'columnStart' => $column, 'columnSpan' => 1, 'rowStart' => 1, 'rowSpan' => 1];
+        $context = [
+            'workflow' => [
+                'code' => 'contacts',
+                'graphColumnCount' => 2,
+                'graphRowCount' => 1,
+                'graphViewBox' => '0 0 2 1',
+                'graphEdges' => [],
+                'stepRows' => [
+                    ['layout' => 'single', 'isBranchSplit' => false, 'isMerge' => false, 'connectsToMergeNext' => false, 'nodes' => [$node('read', 1)]],
+                    ['layout' => 'single', 'isBranchSplit' => false, 'isMerge' => false, 'connectsToMergeNext' => false, 'nodes' => [$node('write', 2)]],
+                ],
+                'executionPage' => ['items' => [['synchronous' => false, 'stepMap' => [
+                    'read' => $step('read', 'failed', true),
+                    'write' => $step('write', 'pending', false),
+                ]] + $this->runView('failed')], 'totalPages' => 1],
+                'statistics' => ['selectedRange' => 'week'],
+            ],
+            'executionFilters' => ['searchQuery' => '', 'status' => '', 'errorPresence' => '', 'dateFrom' => null, 'dateTo' => null, 'hasActiveFilters' => false],
+        ];
+
+        $html = $this->twig(admin: false)->render('@Fluxx/workflow/_tab_executions.html.twig', $context);
+
+        self::assertSame(1, substr_count($html, 'fluxx_workflow_step_run_show'));
+        self::assertMatchesRegularExpression('/<a href="[^"]*fluxx_workflow_step_run_show[^"]*read[^"]*" class="step-status-link"/', $html);
+        self::assertMatchesRegularExpression('/<div class="step-status-link is-not-run"/', $html);
+        self::assertStringContainsString('Write', $html);
     }
 
     #[Test]

@@ -106,7 +106,9 @@
                             {% if step.deduplicationStatus == 'deduplicated' and step.deduplicatedFromRunId is not null %}
                                 {% set tooltipLines = tooltipLines|merge(['workflow_show.step_deduplicated'|trans({'%runId%': step.deduplicatedFromRunId})]) %}
                             {% endif %}
-                            <a href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': workflow.code, 'runId': execution.runId, 'stepCode': step.code}) }}" class="step-status-link{{ row.connectsToMergeNext ? ' has-merge-next' : '' }}" style="grid-column: {{ node.columnStart }} / span {{ node.columnSpan }}; grid-row: {{ node.rowStart }} / span {{ node.rowSpan }};" title="{{ tooltipLines|join('
+                            {# A step the run never reached has no step run, hence no detail page: a plain card, not a link. #}
+                            {% set cardTag = step.hasRun ? 'a' : 'div' %}
+                            <{{ cardTag }}{% if step.hasRun %} href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': workflow.code, 'runId': execution.runId, 'stepCode': step.code}) }}"{% endif %} class="step-status-link{{ step.hasRun ? '' : ' is-not-run' }}{{ row.connectsToMergeNext ? ' has-merge-next' : '' }}" style="grid-column: {{ node.columnStart }} / span {{ node.columnSpan }}; grid-row: {{ node.rowStart }} / span {{ node.rowSpan }};" title="{{ tooltipLines|join('
 ') }}">
                                 <div class="step-status-cell execution-step-card step-tone-{{ step.typeTone }} step-tone-surface"{% if step.typeToneStyle %} style="{{ step.typeToneStyle }}"{% endif %}>
                                     <span class="sy-dot {{ status.tone(step.status) }}" title="{{ ('workflow_status.' ~ step.status)|trans }}" aria-label="{{ ('workflow_status.' ~ step.status)|trans }}"></span>
@@ -129,7 +131,7 @@
                                         </span>
                                     </div>
                                 </div>
-                            </a>
+                            </{{ cardTag }}>
                         {% endfor %}
                     </div>
                 {% endfor %}

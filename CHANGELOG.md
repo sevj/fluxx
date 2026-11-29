@@ -8,6 +8,18 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-11-29
+
+### Added
+- While a step runs, Fluxx tells the Switchyard products that it is the cause of what they record: a
+  `CurrentCauseProviderInterface` (switchyard-contracts) answers `fluxx:step:{runId}/{stepCode}`, and the
+  reference resolver links those references to the step run page. Signalbox links each outbound call to the
+  step that made it. A run started from inside a step now records that step as its cause.
+
+### Fixed
+- The executions tab of a workflow no longer links the steps a run never reached (a cancelled or failed run,
+  a run still going): those cards had no step run and their link answered 404. They are plain cards now.
+
 ## [2.4.0] - 2026-11-28
 
 Fluxx no longer keeps its own users: the Switchyard suite's are the only ones. No host runs Fluxx 2.x
