@@ -29,7 +29,6 @@ settings:
 configuration:
     title: Configuration
     heading: Configuration
-    subtitle: Adjust runtime operational parameters and daily recap notifications without redeploying.
     tabs_label: Configuration sections
     tab_runtime: Runtime
     tab_daily_recap: Daily recap
@@ -49,7 +48,6 @@ configuration:
 workflow_index:
     title: Workflows
     heading: Workflows
-    subtitle: Configured workflows are discovered from the host Symfony application and listed here.
     count: Showing %from%-%to% of %total% workflows
     empty: No workflow is currently registered in the application.
     empty_search: No workflow matches "%query%".
@@ -220,7 +218,6 @@ statistics_chart:
 statistics_index:
     title: Global statistics
     heading: Global statistics
-    subtitle: Aggregated execution statistics across all registered workflows.
     overview_title: Execution overview
     overview_subtitle: Volume and errors across all workflows over the selected period.
     overview_subtitle_workflow: Volume and errors of this workflow over the selected period.
@@ -664,7 +661,6 @@ step_run_show:
 runtime_index:
     title: Runtime
     heading: Runtime
-    subtitle: Monitor the live state of the fluxx worker queue and the workflow steps currently waiting or running.
     health: System health
     loading: Loading runtime snapshot
     waiting: Waiting for first snapshot
@@ -789,7 +785,6 @@ system_health:
         alerts: '%warnings% warning(s), %critical% critical alert(s).'
     title: System health
     heading: System health
-    subtitle: Application health metrics for Fluxx workers, queue pressure, and execution locks.
     back_to_runtime: Back to runtime
     checks_title: Health checks
     facts_title: System

@@ -29,7 +29,6 @@ settings:
 configuration:
     title: Configuration
     heading: Configuration
-    subtitle: Ajustez les paramètres opérationnels du runtime et le récapitulatif quotidien sans redéployer.
     tabs_label: Sections de configuration
     tab_runtime: Runtime
     tab_daily_recap: Récapitulatif quotidien
@@ -49,7 +48,6 @@ configuration:
 workflow_index:
     title: Workflows
     heading: Workflows
-    subtitle: Les workflows configurés sont découverts depuis l'application Symfony hôte et listés ici.
     count: Affichage de %from%-%to% sur %total% workflows
     empty: Aucun workflow n'est actuellement enregistré dans l'application.
     empty_search: Aucun workflow ne correspond à « %query% ».
@@ -220,7 +218,6 @@ statistics_chart:
 statistics_index:
     title: Statistiques globales
     heading: Statistiques globales
-    subtitle: Statistiques d'exécution agrégées sur tous les workflows enregistrés.
     overview_title: Vue d'ensemble des exécutions
     overview_subtitle: Volume et erreurs sur tous les workflows pour la période sélectionnée.
     overview_subtitle_workflow: Volume et erreurs de ce workflow sur la période sélectionnée.
@@ -664,7 +661,6 @@ step_run_show:
 runtime_index:
     title: Runtime
     heading: Runtime
-    subtitle: Surveillez en direct l'état de la file de workers Fluxx et les étapes actuellement en attente ou en cours.
     health: Santé du système
     loading: Chargement de l'instantané du runtime
     waiting: En attente du premier instantané
@@ -789,7 +785,6 @@ system_health:
         alerts: '%warnings% avertissement(s), %critical% alerte(s) critique(s).'
     title: Santé du système
     heading: Santé du système
-    subtitle: Métriques de santé applicative des workers Fluxx, de la pression de file et des verrous d'exécution.
     back_to_runtime: Retour au runtime
     checks_title: Contrôles de santé
     facts_title: Système

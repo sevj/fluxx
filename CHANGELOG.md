@@ -8,6 +8,12 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Changed
+- The Workflows, Runtime, Statistics and Configuration pages no longer carry a descriptive subtitle under
+  their title, and System health keeps only its last refresh time. Detail pages keep the identifiers
+  under their title.
+- The category groups of the Workflows page are unfolded when the page opens. They still fold on a click.
+
 ## [2.7.0] - 2026-11-29
 
 ### Changed

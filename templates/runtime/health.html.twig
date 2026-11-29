@@ -12,7 +12,7 @@
 <header class="sy-head">
 <div>
 <h1>{{ 'system_health.heading'|trans }}</h1>
-<div class="sub">{{ 'system_health.subtitle'|trans }} · {{ 'system_health.last_refresh'|trans }} {{ health.refreshedAt|date('H:i:s') }}</div>
+<div class="sub">{{ 'system_health.last_refresh'|trans }} {{ health.refreshedAt|date('H:i:s') }}</div>
 </div>
 <div class="sy-actions">
 {{ status.badge(state_statuses[health.overallState] ?? 'completed', ('system_health.state_' ~ health.overallState)|trans, 'lg') }}
