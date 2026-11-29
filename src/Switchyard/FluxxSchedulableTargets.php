@@ -14,9 +14,9 @@ use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Contracts\Schedule\TargetStatus;
 
 /**
- * Every workflow, as something a Switchyard scheduler (Headway) may start on a schedule. A run it starts
- * has the trigger "headway" and keeps the reference of what started it. Registered only when
- * switchyard-contracts is installed.
+ * Every workflow, as something a Switchyard product may start: Headway on a schedule, Tollbooth for what a
+ * partner sent. A run it starts has the starting product as its trigger ("headway", "tollbooth") and keeps
+ * the reference of what started it. Registered only when switchyard-contracts is installed.
  */
 final readonly class FluxxSchedulableTargets implements SchedulableTargetProviderInterface
 {
@@ -58,7 +58,9 @@ final readonly class FluxxSchedulableTargets implements SchedulableTargetProvide
             $metadata['parameters'] = $parameters;
         }
 
-        return new ObjectReference('fluxx', 'run', $this->engine->run($code, self::TRIGGER, null, $metadata));
+        $trigger = 1 === preg_match('/^[a-z][a-z0-9_-]{0,31}$/', $cause->product) ? $cause->product : self::TRIGGER;
+
+        return new ObjectReference('fluxx', 'run', $this->engine->run($code, $trigger, null, $metadata));
     }
 
     public function status(ObjectReference $started): ?TargetStatus

@@ -48,6 +48,14 @@ final class FluxxSchedulableTargetsTest extends TestCase
     }
 
     #[Test]
+    public function theTriggerIsTheProductThatStartedTheRun(): void
+    {
+        $this->targets()->start('fluxx.workflow.catalog_sync', ['reception' => '0193a'], new ObjectReference('tollbooth', 'reception', '0193a'));
+
+        self::assertSame([['catalog_sync', 'tollbooth', ['cause' => 'tollbooth:reception:0193a', 'parameters' => ['reception' => '0193a']]]], $this->started->getArrayCopy());
+    }
+
+    #[Test]
     public function anUnknownTargetIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
