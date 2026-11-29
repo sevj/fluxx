@@ -50,7 +50,7 @@ final class WorkflowLoopGraphTest extends TestCase
     {
         $html = self::render(self::definition(), 'fr');
 
-        self::assertStringContainsString('class="workflow-loop-frame"', $html);
+        self::assertStringContainsString('class="fx-loop-frame"', $html);
         self::assertStringContainsString('Étapes internes de Lots de contacts', $html);
         self::assertStringContainsString('max 500 itérations', $html);
         self::assertStringContainsString('4 lots en vol', $html);
@@ -59,7 +59,7 @@ final class WorkflowLoopGraphTest extends TestCase
         self::assertStringContainsString('title="Interrogé toutes les 30.0 s, pendant 2 h 00 min au plus"', $html);
         self::assertStringContainsString('ordonné, 1 à la fois', $html);
         self::assertStringContainsString('workflow-loop-arrow-batches', $html);
-        self::assertSame(1, substr_count($html, 'workflow-loop-frame-head'));
+        self::assertSame(1, substr_count($html, 'fx-loop-head'));
     }
 
     /**
