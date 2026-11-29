@@ -195,7 +195,7 @@ body { font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 .fx-tl-label { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: calc(var(--level, 0) * 8px); }
 .fx-tl-name { display: flex; flex-direction: column; min-width: 0; color: var(--sy-text); font: 600 13px/1.3 var(--sy-sans); }
 .fx-tl-name:hover { color: var(--sy-accent); }
-.fx-tl-name, .fx-tl-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-tl-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-tl-name small { font: 400 11px var(--sy-mono); color: var(--sy-faint); }
 .fx-tl-track { position: relative; min-height: 26px; border: 1px solid var(--sy-line); background: var(--sy-sunken); overflow: hidden; }
 .fx-tl-bar { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: center; justify-content: center; min-width: 5px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--tone, var(--sy-neutral)) 45%, transparent); background: var(--tint, var(--sy-tint-neutral)); color: var(--tone, var(--sy-neutral)); font: 11px var(--sy-mono); white-space: nowrap; overflow: hidden; }

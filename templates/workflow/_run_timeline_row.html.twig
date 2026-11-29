@@ -4,7 +4,7 @@
 <div class="fx-tl-row">
 <div class="fx-tl-label" style="--level: {{ min(step.level, 10) }}">
 <span class="sy-dot {{ status.tone(step.status) }}{{ step.isRunning ? ' pulse' : '' }}" title="{{ ('workflow_status.' ~ step.status)|trans }}"></span>
-<a href="{{ stepUrl }}" class="fx-tl-name">{{ step.name }}<small>{{ step.code }}</small></a>
+<a href="{{ stepUrl }}" class="fx-tl-name"><span>{{ step.name }}</span><small>{{ step.code }}</small></a>
 {% if preserved|default(false) %}<span class="sy-tag" title="{{ 'run_report.timeline.preserved_title'|trans }}">{{ 'run_report.timeline.preserved'|trans }}</span>{% endif %}
 </div>
 <div class="fx-tl-track">
