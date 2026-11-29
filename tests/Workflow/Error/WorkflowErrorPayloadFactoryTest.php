@@ -10,6 +10,7 @@ use Fluxx\Workflow\Error\WorkflowErrorInterface;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Contracts\Failure\CategorizedFailure;
 
 final class WorkflowErrorPayloadFactoryTest extends TestCase
 {
@@ -21,6 +22,27 @@ final class WorkflowErrorPayloadFactoryTest extends TestCase
         self::assertSame('technical', $payload['category']);
         self::assertSame('boom', $payload['message']);
         self::assertSame(\RuntimeException::class, $payload['class']);
+    }
+
+    #[Test]
+    public function itFollowsACategorizedFailureEvenWhenWrapped(): void
+    {
+        $refused = new class('crm rejected POST /contacts (400 INVALID_EMAIL_ADDRESS)') extends \RuntimeException implements CategorizedFailure {
+            public function isBusinessFailure(): bool
+            {
+                return true;
+            }
+        };
+        $down = new class('crm failed on GET /contacts (503)') extends \LogicException implements CategorizedFailure {
+            public function isBusinessFailure(): bool
+            {
+                return false;
+            }
+        };
+
+        self::assertSame('business', $this->factory()->fromThrowable($refused)['category']);
+        self::assertSame('business', $this->factory()->fromThrowable(new \RuntimeException('step failed', 0, $refused))['category']);
+        self::assertSame('technical', $this->factory()->fromThrowable($down)['category'], 'a technical categorized failure wins over the class list');
     }
 
     #[Test]
