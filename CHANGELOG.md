@@ -13,6 +13,12 @@ of `README.md` for the definition of the public API.
   their title, and System health keeps only its last refresh time. Detail pages keep the identifiers
   under their title.
 - The category groups of the Workflows page are unfolded when the page opens. They still fold on a click.
+- The pages that refresh themselves show the suite's live indicator (switchyard-ui `sy_live()`, needs
+  switchyard-ui 1.4: raise the constraint at release), the same in every Switchyard product. Active runs
+  and a run in progress follow every second; Runtime, the run list and a workflow's executions tab refresh
+  every 5 s (they refreshed every 1 to 2 s). Each says when it last refreshed, and a failed refresh or a
+  lost connection is said and retried after 5, 10, 20 then 30 s. The five scripts no longer keep their own
+  timers, pause button and labels.
 
 ## [2.7.0] - 2026-11-29
 

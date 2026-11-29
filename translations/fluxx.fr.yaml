@@ -82,15 +82,6 @@ workflow_show:
     tab_statistics: Statistiques
     tab_loading: Chargement de l'onglet
     tab_error: Impossible de charger cet onglet.
-    loading: Chargement des exécutions
-    waiting: En attente du premier rafraîchissement
-    state_live: En direct
-    state_error: Erreur
-    state_offline: Hors ligne
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
-    polling: Rafraîchissement
-    refresh_failed: Échec du rafraîchissement des exécutions
     source_system: Système source
     target_system: Système cible
     execution_count: Exécutions
@@ -264,15 +255,6 @@ run_index:
     retry_run: Réessayer l'exécution
     cancel_run: Annuler l'exécution
     cancel_confirm: Annuler cette exécution ?
-    loading: Chargement des exécutions
-    waiting: En attente du premier rafraîchissement
-    state_live: En direct
-    state_error: Erreur
-    state_offline: Hors ligne
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
-    polling: Rafraîchissement
-    refresh_failed: Échec du rafraîchissement de la liste
     synchronous: Synchrone
     synchronous_title: 'Workflow lancé en synchrone (dans le processus, sans worker)'
     asynchronous_title: 'Workflow lancé en asynchrone (worker via Messenger)'
@@ -281,15 +263,6 @@ runs_active:
     title: Runs en cours
     heading: Runs en cours
     empty: Aucun run n'est en cours actuellement.
-    loading: Chargement
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
-    polling: Rafraîchissement
-    refresh_failed: Échec du rafraîchissement
-    state_live: En direct
-    state_error: Erreur
-    state_offline: Hors ligne
-    waiting: En attente
     summary_runs: Runs en cours
     summary_steps: Étapes en exécution
     summary_workers: Workers occupés
@@ -327,15 +300,6 @@ run_show:
     cancel_run: Annuler l'exécution
     cancel_confirm: Annuler cette exécution ?
     overview_title: Vue d'ensemble
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
-    polling: Actualisation
-    loading: Chargement
-    waiting: En attente de la première actualisation
-    state_live: En direct
-    state_error: Erreur
-    state_offline: Hors ligne
-    refresh_failed: Échec de l'actualisation
     parameters_group: Paramètres de lancement
     relaunched_as: Relancée dans
     workflow_group: Workflow
@@ -663,13 +627,7 @@ runtime_index:
     heading: Runtime
     health: Santé du système
     loading: Chargement de l'instantané du runtime
-    waiting: En attente du premier instantané
-    state_live: En direct
-    state_error: Erreur
     state_offline: Hors ligne
-    polling: Rafraîchissement
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
     refresh_failed: Échec de la requête d'instantané
     backlog_count: En attente
     in_flight_count: En cours

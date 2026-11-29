@@ -204,9 +204,9 @@ final class TemplateRenderingTest extends TestCase
         $active = $twig->render('@Fluxx/workflow/run_show.html.twig', ['run' => $this->runView('running') + ['isActive' => true]]);
         $finished = $twig->render('@Fluxx/workflow/run_show.html.twig', ['run' => $this->runView('completed') + ['isActive' => false]]);
 
-        self::assertStringContainsString('data-run-detail-poll-toggle', $active);
+        self::assertStringContainsString('data-refresh="follow"', $active);
         self::assertStringContainsString('run-detail', $active);
-        self::assertStringNotContainsString('data-run-detail-poll-toggle', $finished);
+        self::assertStringNotContainsString('data-refresh=', $finished);
         self::assertStringNotContainsString('run-detail.js', $finished);
     }
 
@@ -558,7 +558,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertSame(5, substr_count($html, '<form method="post" action="fluxx_runtime_self_heal" data-confirm="'));
         self::assertStringContainsString('data-confirm="Release the workflow locks whose heartbeat is older than 2 minutes? Runs waiting on them will start."', $html);
 
-        foreach (['data-runtime-summary', 'data-runtime-queue', 'data-runtime-ratelimit-section', 'data-runtime-ratelimit', 'data-runtime-locks', 'data-runtime-workers', 'data-runtime-messages', 'data-runtime-state', 'data-runtime-refresh', 'data-runtime-error', 'data-runtime-loader', 'data-runtime-poll-toggle', 'data-runtime-live', 'data-runtime-dot'] as $target) {
+        foreach (['data-runtime-summary', 'data-runtime-queue', 'data-runtime-ratelimit-section', 'data-runtime-ratelimit', 'data-runtime-locks', 'data-runtime-workers', 'data-runtime-messages', 'data-runtime-state', 'data-runtime-refresh', 'data-runtime-error', 'data-runtime-loader', 'data-refresh-toggle', 'data-runtime-live', 'data-runtime-dot'] as $target) {
             self::assertStringContainsString($target, $html);
         }
         self::assertStringContainsString('data-runtime-lock-release-url="fluxx_runtime_lock_release?runId=__RUN_ID__"', $html);
@@ -624,14 +624,14 @@ final class TemplateRenderingTest extends TestCase
      */
     public static function livePages(): iterable
     {
-        yield 'active runs' => ['@Fluxx/runs/active.html.twig', 'data-run-active-poll-toggle', []];
-        yield 'run catalog' => ['@Fluxx/runs/index.html.twig', 'data-run-catalog-poll-toggle', [
+        yield 'active runs' => ['@Fluxx/runs/active.html.twig', 'data-refresh-toggle', []];
+        yield 'run catalog' => ['@Fluxx/runs/index.html.twig', 'data-refresh-toggle', [
             'runPage' => ['items' => [], 'totalPages' => 1],
             'executionFilters' => ['hasActiveFilters' => false],
             'workflowChoices' => [],
         ]];
-        yield 'runtime' => ['@Fluxx/runtime/index.html.twig', 'data-runtime-poll-toggle', []];
-        yield 'workflow' => ['@Fluxx/workflow/show.html.twig', 'data-executions-poll-toggle', [
+        yield 'runtime' => ['@Fluxx/runtime/index.html.twig', 'data-refresh-toggle', []];
+        yield 'workflow' => ['@Fluxx/workflow/show.html.twig', 'data-refresh-toggle', [
             'workflow' => ['code' => 'contacts', 'name' => 'Contacts', 'executionCount' => 0, 'errorCount' => 0],
         ]];
     }
@@ -668,6 +668,7 @@ final class TemplateRenderingTest extends TestCase
     {
         $fluxx = new FilesystemLoader();
         $fluxx->addPath(self::TEMPLATES, 'Fluxx');
+        $fluxx->addPath(__DIR__.'/../../vendor/sevj/switchyard-ui/templates', 'SwitchyardUi');
         $loader = new ChainLoader([$fluxx, new ArrayLoader([
             '@SwitchyardKit/shell.html.twig' => '<!doctype html><title>{% block title %}{% endblock %}</title>{% block head %}{% endblock %}{% block stylesheets %}{% endblock %}<main class="sy-main">{% block body %}{% endblock %}</main>',
         ])]);

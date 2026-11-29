@@ -24,24 +24,7 @@
             </div>
             <div class="sy-actions">
                 {% if run.isActive %}
-                    <span class="sy-live"
-                        data-run-detail
-                        data-run-detail-poll-interval="2000"
-                        data-run-detail-pause-label="{{ 'run_show.pause_polling'|trans }}"
-                        data-run-detail-resume-label="{{ 'run_show.resume_polling'|trans }}"
-                        data-run-detail-state-live-label="{{ 'run_show.state_live'|trans }}"
-                        data-run-detail-state-error-label="{{ 'run_show.state_error'|trans }}"
-                        data-run-detail-state-offline-label="{{ 'run_show.state_offline'|trans }}"
-                        data-run-detail-refresh-failed-label="{{ 'run_show.refresh_failed'|trans }}"
-                    >
-                        <span class="sy-badge neutral" data-run-detail-state>{{ 'run_show.loading'|trans }}</span>
-                        <span class="sy-spinner" data-run-detail-poll-loader hidden aria-hidden="true"></span>
-                        <span data-run-detail-refresh>{{ 'run_show.waiting'|trans }}</span>
-                        <button type="button" class="sy-btn sm" data-run-detail-poll-toggle aria-pressed="true">
-                            <span class="fx-when-on" aria-hidden="true">{{ icons.icon('pause') }}</span><span class="fx-when-off" aria-hidden="true">{{ icons.icon('play') }}</span>
-                            <span data-run-detail-button-label>{{ 'run_show.pause_polling'|trans }}</span>
-                        </button>
-                    </span>
+                    <span data-run-detail>{{ sy_live('follow') }}</span>
                 {% endif %}
                 <span class="sy-actions" data-run-detail-actions data-run-status="{{ run.status }}">
                 {% if is_granted('FLUXX_OPERATE') and run.status in ['failed', 'partially_failed', 'cancelled'] %}

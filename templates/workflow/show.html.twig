@@ -18,15 +18,7 @@
 {% if workflow.description %}<p class="fx-lead">{{ workflow.description }}</p>{% endif %}
 </div>
 <div class="sy-actions">
-<span class="sy-live" data-executions-polling hidden>
-<span class="sy-badge neutral" data-executions-state>{{ 'workflow_show.loading'|trans }}</span>
-<span class="sy-spinner" data-executions-poll-loader hidden aria-hidden="true"></span>
-<span data-executions-refresh>{{ 'workflow_show.waiting'|trans }}</span>
-<button type="button" class="sy-btn sm" data-executions-poll-toggle aria-pressed="true">
-<span class="fx-when-on" aria-hidden="true">{{ icons.icon('pause') }}</span><span class="fx-when-off" aria-hidden="true">{{ icons.icon('play') }}</span>
-<span data-button-label>{{ 'workflow_show.pause_polling'|trans }}</span>
-</button>
-</span>
+<span data-executions-polling hidden>{{ sy_live() }}</span>
 <a href="{{ path('fluxx_workflow_index') }}" class="sy-btn">{{ icons.icon('arrow-left') }}{{ 'workflow_show.back'|trans }}</a>
 </div>
 </header>
@@ -63,13 +55,6 @@
     data-tab-base-url="{{ path('fluxx_workflow_tab_show', {'code': workflow.code, 'tab': '__tab__'}) }}"
     data-tab-loading-label="{{ 'workflow_show.tab_loading'|trans }}"
     data-tab-error-label="{{ 'workflow_show.tab_error'|trans }}"
-    data-tab-poll-pause-label="{{ 'workflow_show.pause_polling'|trans }}"
-    data-tab-poll-resume-label="{{ 'workflow_show.resume_polling'|trans }}"
-    data-tab-poll-loading-label="{{ 'workflow_show.polling'|trans }}"
-    data-tab-poll-state-live-label="{{ 'workflow_show.state_live'|trans }}"
-    data-tab-poll-state-error-label="{{ 'workflow_show.state_error'|trans }}"
-    data-tab-poll-state-offline-label="{{ 'workflow_show.state_offline'|trans }}"
-    data-tab-poll-refresh-failed-label="{{ 'workflow_show.refresh_failed'|trans }}"
     data-tab-initial="{{ app.request.query.get('tab', 'steps') }}"
 >
 <button type="button" role="tab" data-tab-button="steps" aria-selected="true" aria-controls="workflow-tab-steps">{{ 'workflow_show.tab_steps'|trans }}</button>

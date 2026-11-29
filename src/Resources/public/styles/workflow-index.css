@@ -2323,11 +2323,6 @@ a.run-report-check-cell.is-deviation:focus-visible {
     color: var(--sy-bad);
 }
 
-[data-executions-poll-toggle][aria-pressed="true"] .fx-when-off,
-[data-executions-poll-toggle][aria-pressed="false"] .fx-when-on {
-    display: none;
-}
-
 .fx-tab {
     padding: 20px;
 }
@@ -2427,11 +2422,6 @@ a.run-report-check-cell.is-deviation:focus-visible {
     padding: 20px;
 }
 
-[data-run-detail-poll-toggle][aria-pressed="true"] .fx-when-off,
-[data-run-detail-poll-toggle][aria-pressed="false"] .fx-when-on {
-    display: none;
-}
-
 .fx-run-tabs {
     margin-bottom: 0;
 }
@@ -2479,9 +2469,6 @@ a.run-report-check-cell.is-deviation:focus-visible {
 
 /* Admin screens: runtime (rows drawn by runtime-monitor.js). */
 @layer fluxx-ui {
-.fx-live-time { color: var(--sy-muted); }
-[data-runtime-poll-toggle][aria-pressed=true] .fx-when-off, [data-runtime-poll-toggle][aria-pressed=false] .fx-when-on { display: none; }
-[data-runtime-poll-toggle] .fx-when-on, [data-runtime-poll-toggle] .fx-when-off { display: inline-flex; }
 .fx-rows { display: contents; }
 .fx-span { grid-column: 1 / -1; }
 .fx-span .sy-empty { border-bottom: 1px solid var(--sy-line-soft); text-align: center; }
@@ -2503,10 +2490,6 @@ a.run-report-check-cell.is-deviation:focus-visible {
 
 /* Run lists: runs catalog and active runs (switchyard-ui). */
 @layer fluxx-ui {
-[data-run-catalog-poll-toggle][aria-pressed="true"] .fx-when-off,
-[data-run-catalog-poll-toggle][aria-pressed="false"] .fx-when-on,
-[data-run-active-poll-toggle][aria-pressed="true"] .fx-when-off,
-[data-run-active-poll-toggle][aria-pressed="false"] .fx-when-on { display: none; }
 .fx-row-link { cursor: pointer; }
 .sy-tr.fx-row-link:hover > * { background: var(--sy-row-hover); }
 .sy-tr.fx-row-link.bad:hover > * { background: var(--sy-tint-bad); }

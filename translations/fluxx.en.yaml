@@ -82,15 +82,6 @@ workflow_show:
     tab_statistics: Statistics
     tab_loading: Loading tab content
     tab_error: Unable to load this tab.
-    loading: Loading executions
-    waiting: Waiting for first refresh
-    state_live: Live
-    state_error: Error
-    state_offline: Offline
-    pause_polling: Pause polling
-    resume_polling: Resume polling
-    polling: Refreshing
-    refresh_failed: Execution refresh failed
     source_system: Source system
     target_system: Target system
     execution_count: Executions
@@ -264,15 +255,6 @@ run_index:
     retry_run: Retry run
     cancel_run: Cancel run
     cancel_confirm: Cancel this run?
-    loading: Loading runs
-    waiting: Waiting for first refresh
-    state_live: Live
-    state_error: Error
-    state_offline: Offline
-    pause_polling: Pause polling
-    resume_polling: Resume polling
-    polling: Refreshing
-    refresh_failed: Run list refresh failed
     synchronous: Synchronous
     synchronous_title: 'Workflow launched synchronously (in-process, no worker)'
     asynchronous_title: 'Workflow launched asynchronously (worker via Messenger)'
@@ -281,15 +263,6 @@ runs_active:
     title: Active runs
     heading: Active runs
     empty: No run is currently in progress.
-    loading: Loading
-    pause_polling: Pause polling
-    resume_polling: Resume polling
-    polling: Refreshing
-    refresh_failed: Refresh failed
-    state_live: Live
-    state_error: Error
-    state_offline: Offline
-    waiting: Waiting
     summary_runs: Active runs
     summary_steps: Steps executing
     summary_workers: Busy workers
@@ -327,15 +300,6 @@ run_show:
     cancel_run: Cancel run
     cancel_confirm: Cancel this run?
     overview_title: Overview
-    pause_polling: Pause polling
-    resume_polling: Resume polling
-    polling: Refreshing
-    loading: Loading
-    waiting: Waiting for the first refresh
-    state_live: Live
-    state_error: Error
-    state_offline: Offline
-    refresh_failed: Refresh failed
     parameters_group: Launch parameters
     relaunched_as: Relaunched as
     workflow_group: Workflow
@@ -663,13 +627,7 @@ runtime_index:
     heading: Runtime
     health: System health
     loading: Loading runtime snapshot
-    waiting: Waiting for first snapshot
-    state_live: Live
-    state_error: Error
     state_offline: Offline
-    polling: Refreshing
-    pause_polling: Pause polling
-    resume_polling: Resume polling
     refresh_failed: Snapshot request failed
     backlog_count: Backlog
     in_flight_count: In flight

@@ -23,8 +23,6 @@
     data-runtime-label-group="{{ 'runtime_index.redis_group'|trans }}"
     data-runtime-label-no-workers="{{ 'runtime_index.workers_empty'|trans }}"
     data-runtime-label-no-messages="{{ 'runtime_index.messages_empty'|trans }}"
-    data-runtime-label-state-live="{{ 'runtime_index.state_live'|trans }}"
-    data-runtime-label-state-error="{{ 'runtime_index.state_error'|trans }}"
     data-runtime-label-state-offline="{{ 'runtime_index.state_offline'|trans }}"
     data-runtime-label-message-queued="{{ 'runtime_index.message_state_queued'|trans }}"
     data-runtime-label-message-in-flight="{{ 'runtime_index.message_state_in_flight'|trans }}"
@@ -53,9 +51,6 @@
     data-runtime-label-lock-scope="{{ 'runtime_index.lock_scope'|trans }}"
     data-runtime-label-lock-key="{{ 'runtime_index.lock_key'|trans }}"
     data-runtime-label-lock-acquired="{{ 'runtime_index.lock_acquired'|trans }}"
-    data-runtime-label-polling="{{ 'runtime_index.polling'|trans }}"
-    data-runtime-label-pause-polling="{{ 'runtime_index.pause_polling'|trans }}"
-    data-runtime-label-resume-polling="{{ 'runtime_index.resume_polling'|trans }}"
     data-runtime-lock-release-url="{{ path('fluxx_runtime_lock_release', {'runId': '__RUN_ID__'}) }}"
     data-runtime-lock-release-token="{{ csrf_token('fluxx.runtime.lock_release') }}"
     data-runtime-label-release-lock="{{ 'runtime_index.release_lock'|trans }}"
@@ -80,8 +75,7 @@
 <h1>{{ 'runtime_index.heading'|trans }}</h1>
 </div>
 <div class="sy-actions">
-<span class="sy-live" data-runtime-live><span class="sy-spinner" data-runtime-loader></span><span class="sy-dot" data-runtime-dot hidden></span><b data-runtime-state>{{ 'runtime_index.loading'|trans }}</b><span class="fx-live-time">· <span data-runtime-refresh>{{ 'runtime_index.waiting'|trans }}</span></span></span>
-<button type="button" class="sy-btn sm" data-runtime-poll-toggle aria-pressed="true"><span class="fx-when-on">{{ sy_icon('pause', 'sm') }}</span><span class="fx-when-off">{{ sy_icon('play', 'sm') }}</span><span data-button-label>{{ 'runtime_index.pause_polling'|trans }}</span></button>
+{{ sy_live('standard', {now: true, key: 'fluxx-runtime'}) }}
 <a class="sy-btn sm" href="{{ path('fluxx_system_health') }}">{{ sy_icon('pulse', 'sm') }}{{ 'runtime_index.health'|trans }}</a>
 </div>
 </header>
