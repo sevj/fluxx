@@ -879,6 +879,7 @@ switchyard:
         run_secondary: '%status% · %date%'
         run_secondary_batch: '%status% · %date% · batch %batch%'
 home:
+    failures: '{1}%status% at %time%|]1,Inf[%count% failures, the last %status% at %time%'
     title: Home
     crumb: home
     summary: '%workflows% workflows · %active% runs going on'

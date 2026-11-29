@@ -25,6 +25,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class HomeController extends AbstractController
 {
     private const int FAILURES = 8;
+    private const int FAILURES_READ = 200;
     private const int ACTIVE = 6;
 
     public function __construct(
@@ -74,17 +75,22 @@ final class HomeController extends AbstractController
                 ];
             }
         }
-        foreach ($this->runs->findLatestFailures($since, self::FAILURES) as $run) {
-            $at = $run->finishedAt() ?? $run->createdAt();
+        // One line per workflow: how many runs failed, then the last one, its time and its reason.
+        $failures = [];
+        foreach ($this->runs->findLatestFailures($since, self::FAILURES_READ) as $run) {
+            $failures[$run->workflowName()][] = $run;
+        }
+        foreach (\array_slice($failures, 0, self::FAILURES, true) as $workflow => $runs) {
+            $last = $runs[0];
+            $at = $last->finishedAt() ?? $last->createdAt();
             $lines[] = [
-                'tone' => 'failed' === $run->status()->value ? 'bad' : 'warning',
+                'tone' => 'failed' === $last->status()->value ? 'bad' : 'warning',
                 'text' => implode(' · ', array_filter([
-                    $run->workflowName(),
-                    $this->translator->trans('workflow_status.'.$run->status()->value, [], 'fluxx'),
-                    $at->format('H:i'),
-                    null === $run->errorMessage() ? null : mb_strimwidth($run->errorMessage(), 0, 140, '…'),
+                    (string) $workflow,
+                    $this->translator->trans('home.failures', ['%count%' => \count($runs), '%status%' => $this->translator->trans('workflow_status.'.$last->status()->value, [], 'fluxx'), '%time%' => $at->format('H:i')], 'fluxx'),
+                    null === $last->errorMessage() ? null : mb_strimwidth($last->errorMessage(), 0, 140, '…'),
                 ])),
-                'url' => $this->urls->generate('fluxx_workflow_run_show', ['workflowCode' => $run->workflowName(), 'runId' => $run->runId()]),
+                'url' => $this->urls->generate('fluxx_workflow_run_show', ['workflowCode' => $last->workflowName(), 'runId' => $last->runId()]),
             ];
         }
         usort($lines, static fn (array $a, array $b): int => ('bad' === $b['tone']) <=> ('bad' === $a['tone']));
