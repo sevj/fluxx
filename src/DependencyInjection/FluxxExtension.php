@@ -8,6 +8,7 @@ use Fluxx\Command\MigrateUsersCommand;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxAlertTypes;
 use Fluxx\Switchyard\FluxxCausedRuns;
+use Fluxx\Switchyard\StepCause;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
@@ -20,6 +21,7 @@ use Fluxx\Switchyard\RunSignals;
 use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
+use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
@@ -203,6 +205,12 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxCausedRuns::class, FluxxCausedRuns::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.caused_objects_provider');
+        }
+
+        if (interface_exists(CurrentCauseProviderInterface::class)) {
+            $container->register(StepCause::class, StepCause::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.cause_provider');
         }
 
         if (interface_exists(AlertTypeProviderInterface::class)) {
