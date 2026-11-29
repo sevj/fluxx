@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-11-29
+
 ### Changed
 - A run another Switchyard product starts through the schedulable targets has that product as its trigger:
   `tollbooth` for a webhook, file or mail Tollbooth received, `headway` for a schedule as before. A cause
