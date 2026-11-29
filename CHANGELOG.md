@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-11-29
+
 ## [2.5.0] - 2026-11-29
 
 ### Added
