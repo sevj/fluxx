@@ -70,7 +70,7 @@ workflow_index:
     toggle_group: 'Afficher/Masquer le groupe « %category% »'
 
 workflow_show:
-    create_alert: Créer une alerte
+    create_alert: Créer une alerte…
     title: Détails du workflow
     back: Retour aux workflows
     definition_overline: Définition

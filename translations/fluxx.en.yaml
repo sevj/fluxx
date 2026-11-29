@@ -70,7 +70,7 @@ workflow_index:
     toggle_group: 'Toggle "%category%" group'
 
 workflow_show:
-    create_alert: Create an alert
+    create_alert: Create an alert…
     title: Workflow details
     back: Back to workflows
     definition_overline: Definition
