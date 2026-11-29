@@ -10,6 +10,12 @@ of `README.md` for the definition of the public API.
 
 ## [2.6.0] - 2026-11-29
 
+### Added
+- A step error that implements switchyard-contracts' `CategorizedFailure` (1.1), or wraps one, is classified
+  by it: business when `isBusinessFailure()` says so, technical otherwise, before the
+  `business_exception_classes` list. A partner call that Signalbox reports as refused (an invalid email
+  address) is no longer retried; a timeout still is.
+
 ## [2.5.0] - 2026-11-29
 
 ### Added
