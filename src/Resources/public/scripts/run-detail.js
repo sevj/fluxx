@@ -10,7 +10,7 @@
 
     // The content is rebuilt on each refresh: horizontal scrolling must survive it.
     var replaceContent = function (content, html) {
-        var selector = '.workflow-list';
+        var selector = '.sy-table-wrap, .fx-tl-lanes';
         var offsets = Array.from(content.querySelectorAll(selector)).map(function (element) {
             return element.scrollLeft;
         });

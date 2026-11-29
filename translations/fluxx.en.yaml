@@ -303,6 +303,7 @@ run_show:
     cancel_confirm: Cancel this run?
     overview_title: Overview
     parameters_group: Launch parameters
+    error_context: Error context
     relaunched_as: Relaunched as
     workflow_group: Workflow
     execution_group: Execution
@@ -335,7 +336,7 @@ run_show:
     finished_at: Finished
     not_started: Not started
     not_finished: Not finished
-    not_available: N/A
+    not_available: Not available
     step_count: Steps
     processed_total: Processed records
     success_total: Succeeded records
@@ -604,6 +605,8 @@ step_run_show:
     payload_table_target_steps: Sent to
     payload_shared_badge: shared
     retry_step: Retry from step
+    run_button: 'Run %id%'
+    manual_show: Show the relaunch form
     loop_batch: 'Batch %iteration% of %loop%'
     loop_cursor: 'Cursor received:'
     poll_attempts: '%count% "not yet" answers'

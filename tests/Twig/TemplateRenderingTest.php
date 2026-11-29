@@ -152,6 +152,48 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
+    public function theRelaunchFormOfAStepIsOpenOnlyWhenTheStepWentWrong(): void
+    {
+        $twig = $this->twig(admin: true);
+
+        $failed = $twig->render('@Fluxx/workflow/step_run_show.html.twig', ['stepRun' => ['stepStatus' => 'failed'] + $this->stepRun('failed', true)]);
+        $completed = $twig->render('@Fluxx/workflow/step_run_show.html.twig', ['stepRun' => $this->stepRun('failed', true)]);
+
+        self::assertStringContainsString('<details class="sy-collapse fx-flush fx-relaunch" open>', $failed);
+        self::assertStringContainsString('<details class="sy-collapse fx-flush fx-relaunch">', $completed);
+        self::assertStringContainsString(self::RELAUNCH_FORM, $completed, 'Still there, behind its summary.');
+        self::assertStringContainsString('Run run-1</a>', $completed, 'The run button says what it opens.');
+    }
+
+    #[Test]
+    public function aStepPageHidesWhatItDoesNotKnow(): void
+    {
+        $html = $this->twig(admin: false)->render('@Fluxx/workflow/step_run_show.html.twig', ['stepRun' => $this->stepRun('completed', true)]);
+
+        self::assertStringNotContainsString('Not available', $html);
+        self::assertStringNotContainsString('Lock key', $html);
+        self::assertStringNotContainsString('Idempotence key', $html);
+        self::assertStringContainsString('Not started', $html);
+    }
+
+    #[Test]
+    public function theStepsOfARunAreRowsThatOpenTheirStep(): void
+    {
+        $step = [
+            'code' => 'write', 'name' => 'Write', 'status' => 'failed', 'typeTone' => 'write', 'typeLabel' => 'step_type.write',
+            'isBatchSummary' => false, 'startedAt' => new \DateTimeImmutable('2026-11-29 13:55:01'), 'processedCount' => 3, 'errorCount' => 1,
+            'durationMs' => 1200, 'memoryPeakBytes' => 8 * 1048576,
+        ];
+        $html = $this->twig(admin: false)->render('@Fluxx/workflow/run_show.html.twig', ['run' => ['steps' => [$step, ['memoryPeakBytes' => null] + $step]] + $this->runView('failed')]);
+
+        self::assertStringContainsString('<div class="sy-tr link bad" role="row" data-href="fluxx_workflow_step_run_show?workflowCode=contacts&amp;runId=run-1&amp;stepCode=write">', $html);
+        self::assertStringContainsString('<span class="sy-step write"><i></i>Write</span>', $html);
+        self::assertStringContainsString('8.0 MB', $html);
+        self::assertStringNotContainsString('N/A', $html);
+        self::assertStringNotContainsString('<table', $html);
+    }
+
+    #[Test]
     public function theDailyRecapListsCheckDeviationsOfFailedAndWarningRuns(): void
     {
         $step = static fn (string $status, array $deviations, bool $unreadable = false): array => [
@@ -242,7 +284,7 @@ final class TemplateRenderingTest extends TestCase
         ]);
 
         self::assertStringNotContainsString('fx-run-tabs', $html);
-        self::assertStringNotContainsString('run-report', $html);
+        self::assertStringNotContainsString('data-report-tabs', $html);
         self::assertStringContainsString('data-run-detail-content', $html);
     }
 
@@ -257,7 +299,7 @@ final class TemplateRenderingTest extends TestCase
 
         self::assertStringContainsString('fx-run-tabs', $report);
         self::assertStringContainsString('Run report', $report);
-        self::assertSame(5 + 3, substr_count($report, 'statistics-summary-label'), 'five indicators and three performance cards');
+        self::assertSame(5 + 3, substr_count($report, '<div class="sy-stat">'), 'five indicators and three performance cards');
         self::assertStringContainsString('Unresolved owners', $report);
         self::assertStringContainsString('Contacts ↔ Companies', $report);
         self::assertStringContainsString('6 900', $report);
@@ -288,11 +330,11 @@ final class TemplateRenderingTest extends TestCase
 
         $admin = $this->twig(admin: true, locale: 'fr')->render('@Fluxx/workflow/run_show.html.twig', $context);
         $user = $this->twig(admin: false, locale: 'fr')->render('@Fluxx/workflow/run_show.html.twig', $context);
-        $unavailable = static fn (string $html): string => substr($html, (int) strpos($html, 'run-report-unavailable'));
+        $unavailable = static fn (string $html): string => substr($html, (int) strpos($html, 'fx-report-unavailable'));
 
         self::assertStringContainsString('Reconstruisez-le', $admin);
         self::assertStringContainsString('fluxx_workflow_run_report_rebuild', $unavailable($admin));
-        self::assertStringContainsString('run-report-unavailable', $user);
+        self::assertStringContainsString('fx-report-unavailable', $user);
         self::assertStringNotContainsString('Reconstruisez-le', $user);
         self::assertStringContainsString('fluxx:run:report run-1', $user);
         self::assertStringNotContainsString('fluxx_workflow_run_report_rebuild', $user);
@@ -404,8 +446,8 @@ final class TemplateRenderingTest extends TestCase
         $html = $this->twig(admin: false)->render('@Fluxx/workflow/_tab_executions.html.twig', $context);
 
         self::assertSame(1, substr_count($html, 'fluxx_workflow_step_run_show'));
-        self::assertMatchesRegularExpression('/<a href="[^"]*fluxx_workflow_step_run_show[^"]*read[^"]*" class="step-status-link"/', $html);
-        self::assertMatchesRegularExpression('/<div class="step-status-link is-not-run"/', $html);
+        self::assertMatchesRegularExpression('/<a href="[^"]*fluxx_workflow_step_run_show[^"]*read[^"]*" class="fx-node fx-tone-write"/', $html);
+        self::assertMatchesRegularExpression('/<div class="fx-node fx-tone-write is-not-run"/', $html);
         self::assertStringContainsString('Write', $html);
     }
 

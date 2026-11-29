@@ -1,6 +1,6 @@
 {% trans_default_domain 'fluxx' %}
 {% import '@Fluxx/_icons.html.twig' as icons %}
-<form method="post" action="{{ path('fluxx_workflow_run_report_rebuild', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="inline-action-form">
+<form method="post" action="{{ path('fluxx_workflow_run_report_rebuild', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}" class="sy-inline-form">
     <input type="hidden" name="_token" value="{{ csrf_token('fluxx.report.rebuild.' ~ run.runId) }}">
     <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'report'}) }}">
     <button type="submit" class="sy-btn">{{ icons.icon('refresh-cw') }}{{ 'run_report.rebuild'|trans }}</button>

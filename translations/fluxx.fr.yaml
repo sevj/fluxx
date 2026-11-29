@@ -303,6 +303,7 @@ run_show:
     cancel_confirm: Annuler cette exécution ?
     overview_title: Vue d'ensemble
     parameters_group: Paramètres de lancement
+    error_context: Contexte de l'erreur
     relaunched_as: Relancée dans
     workflow_group: Workflow
     execution_group: Exécution
@@ -335,7 +336,7 @@ run_show:
     finished_at: Terminée
     not_started: Non démarrée
     not_finished: Non terminée
-    not_available: N/D
+    not_available: Indisponible
     step_count: Étapes
     processed_total: Enregistrements traités
     success_total: Enregistrements réussis
@@ -604,6 +605,8 @@ step_run_show:
     payload_table_target_steps: Envoyé à
     payload_shared_badge: partagé
     retry_step: Réessayer depuis cette étape
+    run_button: 'Exécution %id%'
+    manual_show: Afficher le formulaire de relance
     loop_batch: 'Lot %iteration% de %loop%'
     loop_cursor: 'Curseur reçu :'
     poll_attempts: '%count% réponses « pas encore »'

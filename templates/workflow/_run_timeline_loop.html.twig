@@ -1,60 +1,51 @@
 {% trans_default_domain 'fluxx' %}
 {% import '@Fluxx/_icons.html.twig' as icons %}
+{% import '@Fluxx/_status.html.twig' as status %}
 {#
-    The iterations of a loop under its row of the run timeline: one lane per inner step on the run's time axis,
-    then the batches, completed ones folded into ranges. Expects loop_view (RunTimelineLoopView) and run.
+    The iterations of a loop under its row of the run timeline: one lane per inner step on the run's time axis
+    (in their own scrolling box on a phone), then the batches, completed ones folded into ranges.
+    Expects loop_view (RunTimelineLoopView) and run.
 #}
 {% set can_relaunch = is_granted('FLUXX_OPERATE') and run.status in ['completed', 'completed_with_warnings', 'failed', 'partially_failed', 'cancelled'] %}
-<div class="run-timeline-loop">
-    {% for lane in loop_view.lanes %}
-        <div class="run-timeline-row run-timeline-lane">
-            <div class="run-timeline-label">
-                <span class="run-timeline-lane-name step-tone-{{ lane.typeTone }} step-tone-text"{% if lane.typeToneStyle %} style="{{ lane.typeToneStyle }}"{% endif %}>{{ lane.name }}</span>
-                <span class="item-code">{{ lane.code }}</span>
-            </div>
-            <div class="run-timeline-track">
-                {% for segment in lane.segments %}
-                    <a
-                        href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': lane.code, 'iteration': segment.iteration}) }}"
-                        class="run-timeline-bar run-timeline-segment step-tone-{{ lane.typeTone }} step-tone-surface step-status-bar-{{ segment.status|replace({'_': '-'}) }}"
-                        style="left: {{ segment.leftPercent|number_format(3, '.', '') }}%; width: {{ segment.widthPercent|number_format(3, '.', '') }}%;{% if lane.typeToneStyle %} {{ lane.typeToneStyle }}{% endif %}"
-                        title="{{ 'run_show.loop_segment'|trans({'%iteration%': segment.iteration, '%step%': lane.name, '%status%': ('workflow_status.' ~ segment.status)|trans}) }}{% if segment.durationMs is not null %} — {{ segment.durationMs|fluxx_duration }}{% endif %}"
-                    >{{ segment.iteration }}</a>
-                {% endfor %}
-            </div>
-        </div>
-    {% endfor %}
+<div class="fx-tl-loop">
+<div class="fx-tl-lanes">
+{% for lane in loop_view.lanes %}
+{# Too many batches to number them legibly: thin marks, the count by the name and each batch in its tooltip. #}
+{% set dense = lane.segments|length > 24 %}
+<div class="fx-tl-row fx-tl-lane{{ dense ? ' is-dense' : '' }}">
+<div class="fx-tl-label">
+<span class="sy-step {{ lane.typeTone }}"{% if lane.typeToneStyle %} style="{{ lane.typeToneStyle }}"{% endif %} title="{{ lane.code }}"><i></i>{{ lane.name }}</span>
+{% if dense %}<small>{{ 'run_show.batch_count'|trans({'%count%': lane.segments|length}) }}</small>{% endif %}
+</div>
+<div class="fx-tl-track">
+{% for segment in lane.segments %}
+<a href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': lane.code, 'iteration': segment.iteration}) }}" class="fx-tl-bar fx-tl-seg {{ status.tone(segment.status) }}" style="left: {{ segment.leftPercent|number_format(3, '.', '') }}%; width: {{ segment.widthPercent|number_format(3, '.', '') }}%" title="{{ 'run_show.loop_segment'|trans({'%iteration%': segment.iteration, '%step%': lane.name, '%status%': ('workflow_status.' ~ segment.status)|trans}) }}{% if segment.durationMs is not null %} — {{ segment.durationMs|fluxx_duration }}{% endif %}">{% if not dense %}{{ segment.iteration }}{% endif %}</a>
+{% endfor %}
+</div>
+</div>
+{% endfor %}
+</div>
 
-    <details class="run-timeline-iterations"{% if loop_view.failedIteration or loop_view.iterations|length <= 6 %} open{% endif %}>
-        <summary>
-            {{ 'run_show.loop_iterations'|trans({'%completed%': loop_view.completedCount, '%opened%': loop_view.openedCount}) }}
-            {% if loop_view.failedIteration %}<span class="status-badge status-badge-failed">{{ 'run_show.loop_failed_at'|trans({'%iteration%': loop_view.failedIteration}) }}</span>{% endif %}
-        </summary>
-        <ol class="run-timeline-iteration-list">
-            {% for entry in loop_view.iterations %}
-                <li class="run-timeline-iteration is-{{ entry.status }}">
-                    <span class="run-timeline-iteration-range">{{ entry.from == entry.to ? 'run_show.loop_batch'|trans({'%iteration%': entry.from}) : 'run_show.loop_batches'|trans({'%from%': entry.from, '%to%': entry.to}) }}</span>
-                    <span class="status-badge status-badge-{{ entry.status }}">{{ ('workflow_status.' ~ entry.status)|trans }}</span>
-                    {% if entry.preserved %}<span class="system-chip" title="{{ 'run_report.timeline.preserved_title'|trans }}">{{ 'run_report.timeline.preserved'|trans }}</span>{% endif %}
-                    {% if entry.steps is not empty %}
-                        <span class="run-timeline-iteration-steps">
-                            {% for inner in entry.steps %}<span class="step-status-dot step-status-dot-{{ inner.status|replace({'_': '-'}) }}" title="{{ inner.code }} — {{ ('workflow_status.' ~ inner.status)|trans }}"></span>{% endfor %}
-                        </span>
-                    {% endif %}
-                    {% if entry.error %}<span class="run-timeline-iteration-error" title="{{ entry.error|e('html_attr') }}">{{ entry.error|slice(0, 120) }}</span>{% endif %}
-                    {% if can_relaunch and entry.status == 'failed' %}
-                        <form method="post" action="{{ path('fluxx_workflow_step_run_relaunch', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': loop_view.loopCode}) }}" class="inline-action-form">
-                            <input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.step.' ~ run.runId ~ '.' ~ loop_view.loopCode) }}">
-                            <input type="hidden" name="iteration" value="{{ entry.from }}">
-                            <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}">
-                            <button type="submit" class="secondary-button">
-                                <span class="button-icon" aria-hidden="true">{{ icons.icon('rotate-ccw') }}</span>
-                                <span class="button-label">{{ 'run_show.loop_relaunch_from'|trans({'%iteration%': entry.from}) }}</span>
-                            </button>
-                        </form>
-                    {% endif %}
-                </li>
-            {% endfor %}
-        </ol>
-    </details>
+<details class="fx-tl-iterations"{% if loop_view.failedIteration or loop_view.iterations|length <= 6 %} open{% endif %}>
+<summary>{{ 'run_show.loop_iterations'|trans({'%completed%': loop_view.completedCount, '%opened%': loop_view.openedCount}) }}{% if loop_view.failedIteration %} <span class="sy-badge bad">{{ 'run_show.loop_failed_at'|trans({'%iteration%': loop_view.failedIteration}) }}</span>{% endif %}</summary>
+<ol>
+{% for entry in loop_view.iterations %}
+<li{% if entry.status == 'failed' %} class="bad"{% endif %}>
+<span class="fx-tl-range">{{ entry.from == entry.to ? 'run_show.loop_batch'|trans({'%iteration%': entry.from}) : 'run_show.loop_batches'|trans({'%from%': entry.from, '%to%': entry.to}) }}</span>
+{{ status.badge(entry.status) }}
+{% if entry.preserved %}<span class="sy-tag" title="{{ 'run_report.timeline.preserved_title'|trans }}">{{ 'run_report.timeline.preserved'|trans }}</span>{% endif %}
+{% if entry.steps is not empty %}<span class="fx-tl-dots">{% for inner in entry.steps %}<span class="sy-dot {{ status.tone(inner.status) }}" title="{{ inner.code }} — {{ ('workflow_status.' ~ inner.status)|trans }}"></span>{% endfor %}</span>{% endif %}
+{% if entry.error %}<span class="fx-tl-error" title="{{ entry.error }}">{{ entry.error|slice(0, 160) }}{% if entry.error|length > 160 %}…{% endif %}</span>{% endif %}
+{% if can_relaunch and entry.status == 'failed' %}
+<form method="post" action="{{ path('fluxx_workflow_step_run_relaunch', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': loop_view.loopCode}) }}" class="sy-inline-form fx-tl-action">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.step.' ~ run.runId ~ '.' ~ loop_view.loopCode) }}">
+<input type="hidden" name="iteration" value="{{ entry.from }}">
+<input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId}) }}">
+<button type="submit" class="sy-btn sm">{{ icons.icon('rotate-ccw') }}{{ 'run_show.loop_relaunch_from'|trans({'%iteration%': entry.from}) }}</button>
+</form>
+{% endif %}
+</li>
+{% endfor %}
+</ol>
+</details>
 </div>
