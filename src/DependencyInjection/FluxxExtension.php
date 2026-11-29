@@ -16,12 +16,15 @@ use Fluxx\Switchyard\FluxxReferenceResolver;
 use Fluxx\Switchyard\FluxxSchedulableTargets;
 use Fluxx\Switchyard\FluxxSearchProvider;
 use Fluxx\Switchyard\FluxxSummaryProvider;
+use Fluxx\Switchyard\Inbound\InboundReceptions;
+use Fluxx\Switchyard\Inbound\InboundRunEnd;
 use Fluxx\Switchyard\RunSignals;
 use Fluxx\Switchyard\StepCause;
 use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
@@ -211,6 +214,17 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(StepCause::class, StepCause::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.cause_provider');
+        }
+
+        // Receptions read in batches from an inbound product (Tollbooth's sources marked "pull: true").
+        if (interface_exists(ReceptionFeedInterface::class)) {
+            $container->register(InboundReceptions::class, InboundReceptions::class)
+                ->setArgument('$feeds', new TaggedIteratorArgument('switchyard.reception_feed'))
+                ->setPublic(true);
+            $container->register(InboundRunEnd::class, InboundRunEnd::class)
+                ->setAutowired(true)
+                ->addTag('doctrine.event_listener', ['event' => 'postUpdate'])
+                ->addTag('doctrine.event_listener', ['event' => 'postFlush']);
         }
 
         if (interface_exists(AlertTypeProviderInterface::class)) {

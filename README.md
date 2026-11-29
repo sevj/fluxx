@@ -473,6 +473,29 @@ return $status === 'done'
   A technical error during an attempt follows the retry policy, then the polling goes on.
 - `WorkflowDeferralInterface` keeps working; prefer `poll()` for waits that are expected.
 
+### Reading what Tollbooth received (experimental)
+
+With sevj/switchyard-contracts 1.4 and an inbound product (Tollbooth) installed, a workflow reads in
+batches the files, mails or webhook events of a source marked `pull: true`, instead of one run per
+reception. Inject `Fluxx\Switchyard\Inbound\InboundReceptions` in the workflow:
+
+```php
+new WorkflowStepDefinition('read', 'Read the price lists', WorkflowStepType::Read,
+    $this->inbound->read('price_lists', limit: 100, lease: '1 hour')),
+```
+
+- The step takes up to `limit` receptions waiting on the source, oldest first, and holds them for the run
+  during `lease`. Each record is one reception: `reception`, `source`, `received_at`, `reference`
+  (`tollbooth:reception:<id>`), `external_id`, `content_type`, `size`, `metadata` (file name, sender…).
+- `$this->inbound->open($context, $record)` streams the content (close it). `reject($context, $record,
+  $reason)` fails one reception at once; the rest of the batch goes on. `renew($context)` holds them longer
+  for a run that takes more than its lease.
+- The run's end settles the rest: handled when the run completed, failed with the run's error when it
+  failed or partly failed, given back to wait for the next run when it was cancelled. A failed reception
+  is replayed from Tollbooth, and the next run reads it again.
+- Schedule the workflow (Headway, or a run started by hand): nothing reads a pull source otherwise.
+- One reading step per workflow: a retried step gives back what the run held, then claims again.
+
 ## Run reports
 
 A workflow that declares a report gets one for every run that ends `completed` or

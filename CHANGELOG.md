@@ -8,6 +8,13 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- Experimental: a workflow reads in batches what an inbound product (Tollbooth) received on a source
+  marked `pull: true`, through switchyard-contracts 1.4's `ReceptionFeedInterface`.
+  `Fluxx\Switchyard\Inbound\InboundReceptions::read()` builds the reading step (one record per reception,
+  oldest first, held for the run), `open()` streams a reception's content and `reject()` fails one at once.
+  The run's end settles the others: handled, failed with the run's error, or given back when cancelled.
+
 ### Changed
 - The Workflows, Runtime, Statistics and Configuration pages no longer carry a descriptive subtitle under
   their title, and System health keeps only its last refresh time. Detail pages keep the identifiers
