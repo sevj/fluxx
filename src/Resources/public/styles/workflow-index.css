@@ -1160,7 +1160,11 @@ tbody tr:hover > td {
     background: transparent;
 }
 
-.step-status-link:hover .execution-step-card {
+.step-status-link.is-not-run {
+    cursor: default;
+}
+
+.step-status-link:not(.is-not-run):hover .execution-step-card {
     border-color: var(--text-faint);
     border-left-color: var(--step-tone-text);
 }

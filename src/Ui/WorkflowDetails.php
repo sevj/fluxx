@@ -1247,6 +1247,7 @@ final readonly class WorkflowDetails
             idempotenceKey: $stepRun['idempotenceKey'] ?? null,
             deduplicationStatus: $stepRun['deduplicationStatus'] ?? 'none',
             deduplicatedFromRunId: $stepRun['deduplicatedFromRunId'] ?? null,
+            hasRun: null !== $stepRun,
         );
     }
 
