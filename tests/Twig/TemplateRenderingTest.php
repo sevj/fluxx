@@ -21,6 +21,7 @@ use Fluxx\Ui\SystemHealthFindingView;
 use Fluxx\Ui\SystemHealthView;
 use Fluxx\Ui\WorkflowChoiceView;
 use Fluxx\Ui\WorkflowExecutionStepOverview;
+use Fluxx\Ui\WorkflowOverview;
 use Fluxx\Ui\WorkflowStatisticsPointView;
 use Fluxx\Ui\WorkflowStatisticsRangeView;
 use Fluxx\Ui\WorkflowStatisticsView;
@@ -466,6 +467,33 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('y="81" text-anchor="end">4</text>', $html);
         self::assertStringContainsString('y="153" text-anchor="end">0</text>', $html);
         self::assertSame(3, substr_count($html, '<line '));
+    }
+
+    #[Test]
+    public function theHomePageShowsWhatNeedsSomeoneAndOnlyLinks(): void
+    {
+        $html = $this->twig(admin: false)->render('@Fluxx/home/index.html.twig', [
+            'attention' => [
+                ['tone' => 'bad', 'text' => 'catalog_sync failed at fetch_products', 'url' => '/fluxx/workflows/catalog_sync/runs/r1'],
+                ['tone' => 'warning', 'text' => 'stock_feed_import partially failed', 'url' => '/fluxx/workflows/stock_feed_import/runs/r2'],
+            ],
+            'runs' => 200,
+            'failed' => 10,
+            'active' => 0,
+            'running' => [],
+            'workflows' => [
+                new WorkflowOverview('catalog_sync', 'Catalog sync', 'erp', 'shop', new \DateTimeImmutable('2026-11-29 14:05'), 40, 4, new \DateTimeImmutable('2026-11-29 14:05')),
+                new WorkflowOverview('daily_recap', 'Daily recap', 'fluxx', 'mail', null, 0, 0, null),
+            ],
+        ]);
+
+        self::assertStringContainsString('<li class="bad"><span class="sy-dot bad"></span><span class="what">catalog_sync failed at fetch_products</span><a class="go" href="/fluxx/workflows/catalog_sync/runs/r1">', $html);
+        self::assertStringContainsString('data-refresh-region="home"', $html);
+        self::assertStringContainsString('Success · 24h</div><div class="v">95%', $html);
+        self::assertStringContainsString('<span class="sy-dot bad"></span> 2026-11-29 14:05', $html, 'A workflow whose last run failed shows it.');
+        self::assertStringContainsString('never run', $html);
+        self::assertStringNotContainsString('<form', $html, 'Nothing is done from the home page.');
+        self::assertSame(1, substr_count($html, '<button'), 'The only button pauses the live indicator.');
     }
 
     #[Test]

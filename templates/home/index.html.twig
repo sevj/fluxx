@@ -1,0 +1,82 @@
+{% extends '@Fluxx/base.html.twig' %}
+{% trans_default_domain 'fluxx' %}
+
+{# Fluxx's entry point. It only links to what it shows: nothing is done from here. #}
+{% block title %}{{ 'home.title'|trans }}{% endblock %}
+
+{% block crumbs %}<span class="here">{{ 'home.crumb'|trans }}</span>{% endblock %}
+
+{% block content %}
+{% import '@Fluxx/_status.html.twig' as status %}
+<header class="sy-head">
+<div>
+<h1>Fluxx</h1>
+<div class="sub sy-m">{{ 'home.summary'|trans({'%workflows%': workflows|length, '%active%': active}) }}</div>
+</div>
+<div class="sy-actions">{{ sy_live('standard', {key: 'fluxx-home'}) }}</div>
+</header>
+
+<div data-refresh-region="home" class="fx-home">
+<section class="sy-panel" aria-labelledby="home-todo-title">
+<div class="sy-ph"><h2 id="home-todo-title">{{ 'home.todo'|trans }}{% if attention is not empty %}<small>{{ attention|length }}</small>{% endif %}</h2><span class="sy-m sy-mu" style="font-size: 12px">{{ 'home.worst_first'|trans }}</span></div>
+{% if attention is empty %}
+<div class="sy-empty"><span class="sy-dot ok"></span> {{ 'home.nothing'|trans }}</div>
+{% else %}
+<ul class="fx-home-todo">
+{% for line in attention %}
+<li class="{{ line.tone }}"><span class="sy-dot {{ line.tone }}"></span><span class="what">{{ line.text }}</span><a class="go" href="{{ line.url }}">{{ 'home.open'|trans }} →</a></li>
+{% endfor %}
+</ul>
+{% endif %}
+</section>
+
+<div class="sy-stats">
+<a class="sy-stat" href="{{ path('fluxx_run_index') }}"><div class="sy-th">{{ 'home.kpi.runs'|trans }}</div><div class="v">{{ runs|sy_number }}</div></a>
+<a class="sy-stat" href="{{ path('fluxx_run_index') }}"><div class="sy-th">{{ 'home.kpi.success'|trans }}</div><div class="v">{{ runs == 0 ? '—' : ((runs - failed) / runs)|sy_percent(1) }}</div></a>
+<a class="sy-stat" href="{{ path('fluxx_run_index', {errors: 'with'}) }}"><div class="sy-th">{{ 'home.kpi.failed'|trans }}</div><div class="v{% if failed > 0 %} bad{% endif %}">{{ failed|sy_number }}</div></a>
+<a class="sy-stat" href="{{ path('fluxx_run_active') }}"><div class="sy-th">{{ 'home.kpi.active'|trans }}</div><div class="v">{{ active|sy_number }}</div></a>
+</div>
+
+<section class="sy-panel" aria-labelledby="home-running-title">
+<div class="sy-ph"><h2 id="home-running-title">{{ 'home.running'|trans }}</h2><a class="sy-m" style="font-size: 12px" href="{{ path('fluxx_run_active') }}">{{ 'home.all_running'|trans }} →</a></div>
+{% if running is empty %}
+<div class="sy-empty">{{ 'home.none_running'|trans }}</div>
+{% else %}
+<ul class="fx-home-list">
+{% for run in running %}
+<li><a href="{{ path('fluxx_workflow_run_show', {workflowCode: run.workflowName, runId: run.runId}) }}"><strong>{{ run.workflowName }}</strong><span class="sy-mu">{{ ('workflow_status.' ~ run.status.value)|trans }}{% if run.startedAt %} · {{ 'home.since'|trans({'%time%': run.startedAt|date('H:i:s')}) }}{% endif %}</span></a></li>
+{% endfor %}
+</ul>
+{% endif %}
+</section>
+
+<section class="sy-panel" aria-labelledby="home-workflows-title">
+<div class="sy-ph"><h2 id="home-workflows-title">{{ 'home.workflows'|trans }}</h2><a class="sy-m" style="font-size: 12px" href="{{ path('fluxx_workflow_index') }}">{{ 'home.all_workflows'|trans }} →</a></div>
+{% if workflows is empty %}
+<div class="sy-empty">{{ 'home.no_workflow'|trans }}</div>
+{% else %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(200px, 2fr) minmax(150px, 1.2fr) 100px 100px 110px; --min: 680px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'home.col.workflow'|trans }}</span>
+<span role="columnheader">{{ 'home.col.last'|trans }}</span>
+<span role="columnheader" class="r">{{ 'home.col.runs'|trans }}</span>
+<span role="columnheader" class="r">{{ 'home.col.errors'|trans }}</span>
+<span role="columnheader" class="r">{{ 'home.col.success'|trans }}</span>
+</div>
+{% for workflow in workflows %}
+{% set last_failed = workflow.lastErrorAt and workflow.lastExecutionAt and workflow.lastErrorAt >= workflow.lastExecutionAt %}
+<a class="sy-tr" role="row" href="{{ path('fluxx_workflow_show', {code: workflow.code}) }}">
+<span role="cell"><span class="sy-cell-label">{{ 'home.col.workflow'|trans }}</span><strong>{{ workflow.name }}</strong></span>
+<span role="cell"><span class="sy-cell-label">{{ 'home.col.last'|trans }}</span>{% if workflow.lastExecutionAt %}<span class="sy-dot {{ last_failed ? 'bad' : 'ok' }}"></span> {{ workflow.lastExecutionAt|date('Y-m-d H:i') }}{% else %}<span class="sy-mu">{{ 'home.never'|trans }}</span>{% endif %}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'home.col.runs'|trans }}</span>{{ workflow.executionCount|sy_number }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'home.col.errors'|trans }}</span>{% if workflow.errorCount > 0 %}<span style="color: var(--sy-bad)">{{ workflow.errorCount|sy_number }}</span>{% else %}<span class="sy-mu">0</span>{% endif %}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'home.col.success'|trans }}</span>{{ workflow.executionCount == 0 ? '—' : ((workflow.executionCount - workflow.errorCount) / workflow.executionCount)|sy_percent(1) }}</span>
+</a>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+</section>
+</div>
+{% endblock %}

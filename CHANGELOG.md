@@ -9,6 +9,12 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- A home page, now Fluxx's entry point (`fluxx_home`) and the first item of its menu: what needs someone
+  (health checks not fine, runs that failed over the last 24 hours), the day's figures, the runs going on
+  and the workflows. It refreshes itself (live indicator) and only links to the screens: nothing is done
+  from it.
+
+### Added
 - Experimental: a workflow reads in batches what an inbound product (Tollbooth) received on a source
   marked `pull: true`, through switchyard-contracts 1.4's `ReceptionFeedInterface`.
   `Fluxx\Switchyard\Inbound\InboundReceptions::read()` builds the reading step (one record per reception,

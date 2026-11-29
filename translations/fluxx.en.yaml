@@ -2,6 +2,7 @@ navigation:
     label: Fluxx navigation
     users: Users
     configuration: Configuration
+    home: Home
     workflows: Workflows
     statistics: Statistics
     runs: Runs
@@ -877,3 +878,30 @@ switchyard:
         run_label: '%workflow% · %run%'
         run_secondary: '%status% · %date%'
         run_secondary_batch: '%status% · %date% · batch %batch%'
+home:
+    title: Home
+    crumb: home
+    summary: '%workflows% workflows · %active% runs going on'
+    todo: To handle
+    worst_first: worst first
+    nothing: Nothing needs anyone right now.
+    open: open
+    kpi:
+        runs: Runs · 24h
+        success: Success · 24h
+        failed: Failed · 24h
+        active: Going on
+    running: Going on now
+    all_running: all runs going on
+    none_running: No run is going on.
+    since: since %time%
+    workflows: Workflows
+    all_workflows: all workflows
+    no_workflow: No workflow is declared yet.
+    never: never run
+    col:
+        workflow: Workflow
+        last: Last run
+        runs: Runs
+        errors: Errors
+        success: Success
