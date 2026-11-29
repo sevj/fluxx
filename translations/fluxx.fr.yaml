@@ -70,6 +70,7 @@ workflow_index:
     toggle_group: 'Afficher/Masquer le groupe « %category% »'
 
 workflow_show:
+    create_alert: Créer une alerte
     title: Détails du workflow
     back: Retour aux workflows
     definition_overline: Définition
@@ -857,6 +858,8 @@ switchyard:
     alert:
         run_failed: Une exécution de workflow a échoué
         run_partially_failed: Une exécution de workflow a partiellement échoué
+        run_stuck: "Une exécution de workflow n'avance plus"
+        worker_none: "Aucun worker ne lit la file de Fluxx"
         attribute:
             workflow: Workflow
             trigger: Déclencheur

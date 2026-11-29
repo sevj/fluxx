@@ -15,6 +15,7 @@ use Fluxx\Switchyard\FluxxRecurringTasks;
 use Fluxx\Switchyard\FluxxReferenceResolver;
 use Fluxx\Switchyard\FluxxSchedulableTargets;
 use Fluxx\Switchyard\FluxxSearchProvider;
+use Fluxx\Switchyard\FluxxStates;
 use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Switchyard\Inbound\InboundReceptions;
 use Fluxx\Switchyard\Inbound\InboundRunEnd;
@@ -231,6 +232,9 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxAlertTypes::class, FluxxAlertTypes::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.alert_type_provider');
+            $container->register(FluxxStates::class, FluxxStates::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.signal_state_provider');
             $container->register(RunSignals::class, RunSignals::class)
                 ->setArgument('$events', new Reference('event_dispatcher'))
                 ->addTag('doctrine.event_listener', ['event' => 'postUpdate'])

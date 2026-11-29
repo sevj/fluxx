@@ -70,6 +70,7 @@ workflow_index:
     toggle_group: 'Toggle "%category%" group'
 
 workflow_show:
+    create_alert: Create an alert
     title: Workflow details
     back: Back to workflows
     definition_overline: Definition
@@ -857,6 +858,8 @@ switchyard:
     alert:
         run_failed: A workflow run failed
         run_partially_failed: A workflow run partially failed
+        run_stuck: A workflow run has not moved for a while
+        worker_none: "No worker reads Fluxx's queue"
         attribute:
             workflow: Workflow
             trigger: Trigger

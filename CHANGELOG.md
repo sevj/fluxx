@@ -9,6 +9,10 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- Two state alert types for an alerting product such as Flagman: `fluxx.worker.none` (no worker reads the
+  queue) and `fluxx.run.stuck` (a run that has not moved for N minutes, 30 by default, by workflow).
+- A "Create an alert" link on a workflow's page, when an alerting product offers one (switchyard-kit's
+  `sy_alert_rule_url()`, switchyard-contracts ^1.4). Needs that kit.
 - A home page, now Fluxx's entry point (`fluxx_home`) and the first item of its menu: what needs someone
   (health checks not fine, runs that failed over the last 24 hours), the day's figures, the runs going on
   and the workflows. It refreshes itself (live indicator) and only links to the screens: nothing is done

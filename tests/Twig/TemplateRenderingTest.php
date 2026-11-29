@@ -719,6 +719,8 @@ final class TemplateRenderingTest extends TestCase
         }));
         $twig->addFunction(new TwigFunction('csrf_token', static fn (string $id): string => 'token'));
         $twig->addFunction(new TwigFunction('is_granted', static fn (string $role): bool => $admin));
+        // switchyard-kit's: the alerting product's address of a new rule, here only for an admin.
+        $twig->addFunction(new TwigFunction('sy_alert_rule_url', static fn (string $type, array $attributes = []): ?string => $admin ? '/flagman/rules/new?'.http_build_query(['type' => $type, 'filters' => $attributes]) : null));
         $twig->addGlobal('app', [
             'request' => [
                 'locale' => $locale,

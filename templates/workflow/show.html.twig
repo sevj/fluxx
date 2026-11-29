@@ -20,6 +20,7 @@
 <div class="sy-actions">
 <span data-executions-polling hidden>{{ sy_live() }}</span>
 <a href="{{ path('fluxx_workflow_index') }}" class="sy-btn">{{ icons.icon('arrow-left') }}{{ 'workflow_show.back'|trans }}</a>
+{% set alert_url = sy_alert_rule_url('fluxx.run.failed', {workflow: workflow.code}) %}{% if alert_url %}<a class="sy-btn" href="{{ alert_url }}">{{ 'workflow_show.create_alert'|trans }}</a>{% endif %}
 </div>
 </header>
 
