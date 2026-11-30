@@ -17,67 +17,15 @@
         const tabBaseUrl = tabs.dataset.tabBaseUrl || '';
         const loadingLabel = tabs.dataset.tabLoadingLabel || 'Loading';
         const errorLabel = tabs.dataset.tabErrorLabel || 'Unable to load this tab.';
-        const pausePollingLabel = tabs.dataset.tabPollPauseLabel || 'Pause polling';
-        const resumePollingLabel = tabs.dataset.tabPollResumeLabel || 'Resume polling';
-        const executionLiveLabel = tabs.dataset.tabPollStateLiveLabel || 'Live';
-        const executionErrorStateLabel = tabs.dataset.tabPollStateErrorLabel || 'Error';
-        const executionOfflineStateLabel = tabs.dataset.tabPollStateOfflineLabel || 'Offline';
-        const executionRefreshFailedLabel = tabs.dataset.tabPollRefreshFailedLabel || 'Execution refresh failed';
         const tabState = {};
         let activeTabName = null;
-        let executionRefreshTimer = null;
         const executionPollingControls = document.querySelector('[data-executions-polling]');
-        const executionPollingToggle = document.querySelector('[data-executions-poll-toggle]');
-        const executionPollingToggleLabel = executionPollingToggle
-            ? executionPollingToggle.querySelector('[data-button-label]')
-            : null;
-        const executionPollingLoader = document.querySelector('[data-executions-poll-loader]');
-        const executionStateTarget = document.querySelector('[data-executions-state]');
-        const executionRefreshTarget = document.querySelector('[data-executions-refresh]');
-        const executionPollingStorageKey = pageStorageKey + ':executions-polling-enabled';
-        let executionPollingEnabled = true;
-        let executionPollingGeneration = 0;
 
-        try {
-            const storedExecutionPollingState = sessionStorage.getItem(executionPollingStorageKey);
-
-            if (storedExecutionPollingState === 'false') {
-                executionPollingEnabled = false;
-            }
-        } catch (error) {
-            // Ignore storage failures and keep polling enabled by default.
-        }
-
+        // The live indicator (sy_live) only shows, and only refreshes, on the executions tab.
         const syncExecutionPollingUi = function () {
             if (executionPollingControls) {
                 executionPollingControls.hidden = activeTabName !== 'executions';
             }
-
-            if (executionPollingToggle && executionPollingToggleLabel) {
-                executionPollingToggleLabel.textContent = executionPollingEnabled ? pausePollingLabel : resumePollingLabel;
-                executionPollingToggle.setAttribute('aria-pressed', String(executionPollingEnabled));
-            }
-
-            if (executionPollingLoader) {
-                executionPollingLoader.hidden = !(executionPollingEnabled && activeTabName === 'executions');
-            }
-        };
-
-        const setExecutionState = function (state, label) {
-            if (!executionStateTarget) {
-                return;
-            }
-
-            executionStateTarget.className = 'sy-badge ' + state;
-            executionStateTarget.textContent = label;
-        };
-
-        const setExecutionRefresh = function (label) {
-            if (!executionRefreshTarget) {
-                return;
-            }
-
-            executionRefreshTarget.textContent = label;
         };
 
         panels.forEach(function (panel) {
@@ -141,11 +89,6 @@
             state.currentUrl = tabUrl(tabName, config.url || state.currentUrl);
             tabState[tabName] = state;
 
-            const isExecutionPollingRequest = tabName === 'executions'
-                && config.showPollingLoader
-                && config.pollingGeneration === executionPollingGeneration
-                && executionPollingEnabled;
-
             syncExecutionPollingUi();
 
             if (!state.loaded) {
@@ -167,61 +110,20 @@
 
                 renderTabState(tabName, await response.text());
                 state.loaded = true;
-
-                if (tabName === 'executions') {
-                    setExecutionState('ok', executionLiveLabel);
-                    setExecutionRefresh(new Date().toLocaleTimeString());
-                }
             } catch (error) {
+                // A live refresh that fails keeps the rows shown: the indicator says it failed.
+                if (config.live) {
+                    throw error;
+                }
+
                 if (!state.loaded || config.force) {
                     renderTabState(tabName, '<div class="sy-empty">' + errorLabel + '</div>');
-                }
-
-                if (tabName === 'executions') {
-                    const executionStateLabel = error instanceof TypeError ? executionOfflineStateLabel : executionErrorStateLabel;
-
-                    setExecutionState(error instanceof TypeError ? 'warning' : 'bad', executionStateLabel);
-                    setExecutionRefresh(executionRefreshFailedLabel);
                 }
             } finally {
                 state.loading = false;
 
                 syncExecutionPollingUi();
             }
-        };
-
-        const stopExecutionRefresh = function () {
-            if (executionRefreshTimer !== null) {
-                window.clearTimeout(executionRefreshTimer);
-                executionRefreshTimer = null;
-            }
-        };
-
-        const scheduleExecutionRefresh = function () {
-            stopExecutionRefresh();
-
-            if (activeTabName !== 'executions' || !executionPollingEnabled) {
-                return;
-            }
-
-            const generation = executionPollingGeneration;
-            executionRefreshTimer = window.setTimeout(async function () {
-                if (activeTabName !== 'executions' || !executionPollingEnabled || generation !== executionPollingGeneration) {
-                    return;
-                }
-
-                await loadTab('executions', {
-                    force: true,
-                    showPollingLoader: true,
-                    pollingGeneration: generation,
-                });
-
-                if (activeTabName !== 'executions' || !executionPollingEnabled || generation !== executionPollingGeneration) {
-                    return;
-                }
-
-                scheduleExecutionRefresh();
-            }, 1000);
         };
 
         const activateTab = async function (tabName, options) {
@@ -251,14 +153,6 @@
             }
 
             await loadTab(tabName, options);
-
-            if (tabName === 'executions') {
-                scheduleExecutionRefresh();
-            } else {
-                executionPollingGeneration += 1;
-                stopExecutionRefresh();
-                syncExecutionPollingUi();
-            }
         };
 
         let initialTab = availableTabs[0] || 'steps';
@@ -286,36 +180,15 @@
             });
         });
 
-        if (executionPollingToggle) {
-            executionPollingToggle.addEventListener('click', function () {
-                executionPollingEnabled = !executionPollingEnabled;
-                executionPollingGeneration += 1;
+        document.addEventListener('sy:refresh', function (event) {
+            if (activeTabName !== 'executions') {
+                event.preventDefault();
 
-                try {
-                    sessionStorage.setItem(executionPollingStorageKey, String(executionPollingEnabled));
-                } catch (error) {
-                    // Ignore storage failures and keep the in-memory state.
-                }
+                return;
+            }
 
-                syncExecutionPollingUi();
-
-                if (executionPollingEnabled) {
-                    if (activeTabName === 'executions') {
-                        loadTab('executions', { force: true }).then(function () {
-                            if (!executionPollingEnabled) {
-                                return;
-                            }
-
-                            scheduleExecutionRefresh();
-                        });
-                    }
-
-                    return;
-                }
-
-                stopExecutionRefresh();
-            });
-        }
+            event.detail.wait(loadTab('executions', { force: true, live: true }));
+        });
 
         panels.forEach(function (panel) {
             panel.addEventListener('click', function (event) {
@@ -329,10 +202,6 @@
                 activateTab(link.dataset.tabNav || panel.dataset.tabPanel, {
                     force: true,
                     url: link.href,
-                }).then(function () {
-                    if ((link.dataset.tabNav || panel.dataset.tabPanel) === 'executions') {
-                        scheduleExecutionRefresh();
-                    }
                 });
             });
 
@@ -361,10 +230,6 @@
                 activateTab(form.dataset.tabForm || panel.dataset.tabPanel, {
                     force: true,
                     url: url.pathname + url.search,
-                }).then(function () {
-                    if ((form.dataset.tabForm || panel.dataset.tabPanel) === 'executions') {
-                        scheduleExecutionRefresh();
-                    }
                 });
             });
         });

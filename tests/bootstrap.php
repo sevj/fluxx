@@ -11,6 +11,9 @@ foreach ($autoloadCandidates as $autoloadFile) {
     if (is_file($autoloadFile)) {
         require $autoloadFile;
 
+        // The entities' date column; in an application the bundles register it.
+        Switchyard\Kit\Doctrine\UtcDateTimeImmutableType::register();
+
         foreach (glob(__DIR__.'/Fixture/*.php') ?: [] as $fixtureFile) {
             require_once $fixtureFile;
         }

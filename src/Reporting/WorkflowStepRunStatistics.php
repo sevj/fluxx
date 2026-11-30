@@ -6,7 +6,6 @@ namespace Fluxx\Reporting;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\Enum\WorkflowStepDeduplicationStatus;
@@ -14,8 +13,10 @@ use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
+use Fluxx\Persistence\FluxxTables;
 use Fluxx\Workflow\Check\CheckReport;
 use Fluxx\Workflow\Check\CheckResult;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 /**
  * Provides step-run statistics and reporting read models outside of the
@@ -27,7 +28,7 @@ use Fluxx\Workflow\Check\CheckResult;
  */
 final readonly class WorkflowStepRunStatistics
 {
-    public function __construct(private ManagerRegistry $registry)
+    public function __construct(private ManagerRegistry $registry, private FluxxTables $tables = new FluxxTables())
     {
     }
 
@@ -60,7 +61,7 @@ final readonly class WorkflowStepRunStatistics
         }
 
         $rows = $this->connection()->fetchAllAssociative(
-            <<<'SQL'
+            <<<SQL
                 SELECT
                     workflow_step_run.workflow_run_id,
                     workflow_step_run.step_name,
@@ -76,20 +77,20 @@ final readonly class WorkflowStepRunStatistics
                     workflow_step_run.error_message,
                     workflow_step_run.metadata,
                     deduplicated_from_workflow_run.run_id AS deduplicated_from_run_id
-                FROM fluxx_workflow_step_run workflow_step_run
+                FROM {$this->tables->name('workflow_step_run')} workflow_step_run
                 INNER JOIN (
                     SELECT
                         workflow_run_id,
                         step_name,
                         MAX(id) AS latest_id
-                    FROM fluxx_workflow_step_run
+                    FROM {$this->tables->name('workflow_step_run')}
                     WHERE workflow_run_id IN (:workflowRunIds)
                       AND step_name IN (:stepNames)
                     GROUP BY workflow_run_id, step_name
                 ) latest_step_run ON latest_step_run.latest_id = workflow_step_run.id
-                LEFT JOIN fluxx_workflow_step_run deduplicated_from_step_run
+                LEFT JOIN {$this->tables->name('workflow_step_run')} deduplicated_from_step_run
                     ON deduplicated_from_step_run.id = workflow_step_run.deduplicated_from_step_run_id
-                LEFT JOIN fluxx_workflow_run deduplicated_from_workflow_run
+                LEFT JOIN {$this->tables->name('workflow_run')} deduplicated_from_workflow_run
                     ON deduplicated_from_workflow_run.id = deduplicated_from_step_run.workflow_run_id
             SQL,
             [
@@ -172,7 +173,7 @@ final readonly class WorkflowStepRunStatistics
                 SUM(CASE WHEN workflow_step_run.duration_ms IS NOT NULL THEN workflow_step_run.duration_ms ELSE 0 END) AS duration_total,
                 SUM(CASE WHEN workflow_step_run.duration_ms IS NOT NULL THEN 1 ELSE 0 END) AS duration_count,
                 MAX(workflow_step_run.duration_ms) AS max_duration_ms
-             FROM fluxx_workflow_step_run workflow_step_run
+             FROM '.$this->tables->name('workflow_step_run').' workflow_step_run
              WHERE workflow_step_run.workflow_run_id IN (:workflowRunIds)
                AND workflow_step_run.step_type <> :loopType',
             [
@@ -298,7 +299,7 @@ final readonly class WorkflowStepRunStatistics
                 workflow_step_run.error_message,
                 workflow_step_run.metadata,
                 workflow_step_run.report
-             FROM fluxx_workflow_step_run workflow_step_run
+             FROM '.$this->tables->name('workflow_step_run').' workflow_step_run
              WHERE workflow_step_run.workflow_run_id IN (:workflowRunIds)
                AND workflow_step_run.status IN (:statuses)
              ORDER BY workflow_step_run.workflow_run_id ASC, workflow_step_run.id ASC',
@@ -411,7 +412,7 @@ final readonly class WorkflowStepRunStatistics
             ...(null !== $workflowName ? ['workflowName' => $workflowName] : []),
         ];
         $baseTypes = [
-            'startAt' => Types::DATETIME_IMMUTABLE,
+            'startAt' => UtcDateTimeImmutableType::NAME,
         ];
 
         $rows = $connection->fetchAllAssociative(
@@ -427,7 +428,7 @@ final readonly class WorkflowStepRunStatistics
                     SUM(workflow_step_run.processed_count) AS processed_total,
                     SUM(workflow_step_run.success_count) AS success_total,
                     SUM(CASE WHEN workflow_step_run.status <> :failedStatus THEN workflow_step_run.error_count ELSE 0 END) AS record_error_total
-                 FROM fluxx_workflow_step_run workflow_step_run
+                 FROM '.$this->tables->name('workflow_step_run').' workflow_step_run
                  INNER JOIN (%s) latest_step_run ON latest_step_run.latest_id = workflow_step_run.id
                  GROUP BY workflow_step_run.step_name',
                 $latestStepRunsSubquery,
@@ -443,7 +444,7 @@ final readonly class WorkflowStepRunStatistics
         $retryRunCount = (int) $connection->fetchOne(
             \sprintf(
                 'SELECT COUNT(DISTINCT workflow_step_run.workflow_run_id)
-                 FROM fluxx_workflow_step_run workflow_step_run
+                 FROM '.$this->tables->name('workflow_step_run').' workflow_step_run
                  INNER JOIN (%s) latest_step_run ON latest_step_run.latest_id = workflow_step_run.id
                  WHERE workflow_step_run.retry_count > 0',
                 $latestStepRunsSubquery,
@@ -498,8 +499,8 @@ final readonly class WorkflowStepRunStatistics
                     workflow_step_run.workflow_run_id,
                     workflow_step_run.step_name,
                     MAX(workflow_step_run.id) AS latest_id
-                FROM fluxx_workflow_step_run workflow_step_run
-                INNER JOIN fluxx_workflow_run workflow_run ON workflow_run.id = workflow_step_run.workflow_run_id
+                FROM {$this->tables->name('workflow_step_run')} workflow_step_run
+                INNER JOIN {$this->tables->name('workflow_run')} workflow_run ON workflow_run.id = workflow_step_run.workflow_run_id
                 WHERE workflow_run.created_at >= :startAt
                   {$workflowCondition}
                 GROUP BY workflow_step_run.workflow_run_id, workflow_step_run.step_name, workflow_step_run.iteration

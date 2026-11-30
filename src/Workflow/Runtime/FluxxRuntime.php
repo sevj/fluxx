@@ -12,6 +12,7 @@ use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
+use Fluxx\Persistence\FluxxTables;
 use Fluxx\Repository\WorkflowPayloadLookupInterface;
 use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Repository\WorkflowStepRunLookupInterface;
@@ -19,6 +20,7 @@ use Fluxx\Runtime\FluxxTransports;
 use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Context\WorkflowContextFactory;
 use Fluxx\Workflow\Error\BusinessWorkflowException;
+use Fluxx\Workflow\Error\StepHeldException;
 use Fluxx\Workflow\Error\WorkflowDeferralInterface;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
@@ -39,6 +41,7 @@ use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Switchyard\Contracts\Failure\RetryLaterFailure;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -68,6 +71,8 @@ final class FluxxRuntime
         private LoggerInterface $logger = new NullLogger(),
         private FluxxTransports $transports = new FluxxTransports(),
         ?LoopScheduler $loopScheduler = null,
+        private ?StepRateLimiter $rateLimiter = null,
+        private FluxxTables $tables = new FluxxTables(),
     ) {
         $this->loopScheduler = $loopScheduler ?? new LoopScheduler($entityManager, $workflowErrorPayloadFactory);
     }
@@ -147,6 +152,9 @@ final class FluxxRuntime
             if ($this->completeFromIdempotenceHit($workflowRun, $definition, $stepDefinition, $stepRun, $context, $input, $stepStartedAt)) {
                 return $this->collectRunnableDownstreamSteps($workflowRun, $definition, $stepCode);
             }
+
+            // A rate limit reached: the step waits, nothing is called.
+            $this->rateLimiter?->acquire($stepDefinition);
 
             if ($stepDefinition->transactional()) {
                 $this->entityManager->beginTransaction();
@@ -313,7 +321,24 @@ final class FluxxRuntime
     }
 
     /**
-     * @return list<array{code: string, type: string}>
+     * When the step must wait rather than fail: one of its rate limits is reached, or what it called (Signalbox)
+     * said when to try again (switchyard-contracts' RetryLaterFailure), even wrapped by the step.
+     *
+     * @return array{\DateTimeImmutable, string}|null
+     */
+    private static function heldBy(\Throwable $throwable): ?array
+    {
+        for ($cause = $throwable; null !== $cause; $cause = $cause->getPrevious()) {
+            if ($cause instanceof StepHeldException || $cause instanceof RetryLaterFailure) {
+                return [$cause->retryAt(), $cause->reason()];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<array{code: string, type: string, iteration?: int|null, delay_ms?: int}>
      */
     private function handleStepError(
         WorkflowRun $workflowRun,
@@ -335,6 +360,36 @@ final class FluxxRuntime
             $this->entityManager->beginTransaction();
 
             $stepRun->replaceReport($report);
+
+            $held = self::heldBy($throwable);
+            if (null !== $held) {
+                [$until, $reason] = $held;
+                $now = new \DateTimeImmutable();
+                $until = max($until, $now->modify('+1 second'));
+                $metadata = $stepRun->metadata();
+                $previous = \is_array($metadata['held'] ?? null) ? $metadata['held'] : [];
+                $metadata['held'] = [
+                    'count' => (\is_int($previous['count'] ?? null) ? $previous['count'] : 0) + 1,
+                    'until' => $until->format(\DATE_ATOM),
+                    'reason' => $reason,
+                ];
+                $stepRun->replaceMetadata($metadata);
+                $stepRun->markHeld($until, $reason, $durationMs, $memoryPeakBytes);
+
+                if (!$this->cancellationSynchronizer->synchronizeIfNeeded($workflowRun)) {
+                    $this->finalizeWorkflowRunState($workflowRun, $definition);
+                    $nextSteps = [[
+                        'code' => $stepDefinition->code(),
+                        'type' => $stepDefinition->type(),
+                        'iteration' => $stepRun->iteration(),
+                        'delay_ms' => max(1000, ($until->getTimestamp() - $now->getTimestamp()) * 1000),
+                    ]];
+                }
+                $this->entityManager->flush();
+                $this->entityManager->commit();
+
+                return $nextSteps;
+            }
 
             if ($throwable instanceof WorkflowDeferralInterface) {
                 $this->retryScheduler->scheduleDeferral($workflowRun, $stepRun, $throwable, $throwable->getMessage(), $errorPayload, $durationMs, $memoryPeakBytes);
@@ -682,7 +737,7 @@ final class FluxxRuntime
 
             if (null !== $stepRunId) {
                 $connection->executeStatement(
-                    'UPDATE fluxx_workflow_step_run SET status = :step_status, error_message = :error_message, error_count = error_count + 1, duration_ms = COALESCE(duration_ms, :duration_ms), memory_peak_bytes = COALESCE(memory_peak_bytes, :memory_peak_bytes), report = :report WHERE id = :step_run_id AND status IN (:running_status, :retrying_status)',
+                    'UPDATE '.$this->tables->name('workflow_step_run').' SET status = :step_status, error_message = :error_message, error_count = error_count + 1, duration_ms = COALESCE(duration_ms, :duration_ms), memory_peak_bytes = COALESCE(memory_peak_bytes, :memory_peak_bytes), report = :report WHERE id = :step_run_id AND status IN (:running_status, :retrying_status)',
                     [
                         'step_status' => WorkflowStepRunStatus::Failed->value,
                         'running_status' => WorkflowStepRunStatus::Running->value,
@@ -697,7 +752,7 @@ final class FluxxRuntime
             }
 
             $hasCompletedStepRun = (bool) $connection->fetchOne(
-                'SELECT 1 FROM fluxx_workflow_step_run WHERE workflow_run_id = :workflow_run_id AND status IN (:completed_status, :completed_with_warnings_status) LIMIT 1',
+                'SELECT 1 FROM '.$this->tables->name('workflow_step_run').' WHERE workflow_run_id = :workflow_run_id AND status IN (:completed_status, :completed_with_warnings_status) LIMIT 1',
                 [
                     'workflow_run_id' => $workflowRunId,
                     'completed_status' => WorkflowStepRunStatus::Completed->value,
@@ -706,20 +761,20 @@ final class FluxxRuntime
             );
 
             $connection->executeStatement(
-                'UPDATE fluxx_workflow_run SET status = :run_status, error_message = :error_message, finished_at = :finished_at WHERE id = :workflow_run_id',
+                'UPDATE '.$this->tables->name('workflow_run').' SET status = :run_status, error_message = :error_message, finished_at = :finished_at WHERE id = :workflow_run_id',
                 [
                     'run_status' => $hasCompletedStepRun ? WorkflowRunStatus::PartiallyFailed->value : WorkflowRunStatus::Failed->value,
                     'error_message' => $message,
-                    'finished_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+                    'finished_at' => (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'),
                     'workflow_run_id' => $workflowRunId,
                 ],
             );
 
             // The run ended: its loop, which the step belonged to, ends with it instead of staying open.
             if (null !== $loopCode) {
-                $finishedAt = (new \DateTimeImmutable())->format('Y-m-d H:i:s');
+                $finishedAt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
                 $connection->executeStatement(
-                    'UPDATE fluxx_workflow_loop_run SET status = :failed, failed_iteration = COALESCE(failed_iteration, :iteration), finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND loop_code = :loop_code AND status = :running',
+                    'UPDATE '.$this->tables->name('workflow_loop_run').' SET status = :failed, failed_iteration = COALESCE(failed_iteration, :iteration), finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND loop_code = :loop_code AND status = :running',
                     [
                         'failed' => WorkflowLoopRunStatus::Failed->value,
                         'iteration' => $iteration,
@@ -730,7 +785,7 @@ final class FluxxRuntime
                     ],
                 );
                 $connection->executeStatement(
-                    'UPDATE fluxx_workflow_step_run SET status = :failed, error_message = :error_message, finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND step_name = :loop_code AND iteration IS NULL AND status IN (:running, :pending)',
+                    'UPDATE '.$this->tables->name('workflow_step_run').' SET status = :failed, error_message = :error_message, finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND step_name = :loop_code AND iteration IS NULL AND status IN (:running, :pending)',
                     [
                         'failed' => WorkflowStepRunStatus::Failed->value,
                         'error_message' => $message,
@@ -1114,7 +1169,7 @@ final class FluxxRuntime
         }
 
         $this->entityManager->getConnection()->executeStatement(
-            'UPDATE fluxx_workflow_run SET warning_count = warning_count + :count WHERE id = :id',
+            'UPDATE '.$this->tables->name('workflow_run').' SET warning_count = warning_count + :count WHERE id = :id',
             ['count' => $count, 'id' => $workflowRun->id()],
         );
     }

@@ -43,6 +43,7 @@ final readonly class FluxxNavigation implements NavigationProviderInterface
 
         return [
             new NavSection([
+                self::item('home', 'fluxx_home', 'grid', 'fluxx_home'),
                 self::item('workflows', 'fluxx_workflow_index', 'workflows', 'fluxx_workflow'),
                 self::item('runs', 'fluxx_run_index', 'list', 'fluxx_run_index'),
                 self::item('active_runs', 'fluxx_run_active', 'play-circle', 'fluxx_run_active'),
@@ -50,7 +51,6 @@ final readonly class FluxxNavigation implements NavigationProviderInterface
             ]),
             new NavSection([
                 self::item('runtime', 'fluxx_runtime_index', 'cpu', 'fluxx_runtime', $admin),
-                self::item('health', 'fluxx_system_health', 'pulse', 'fluxx_system_health', $admin),
                 self::item('users', 'switchyard_users', 'users', 'switchyard_user', $suiteAdmin),
                 self::item('configuration', 'fluxx_configuration_index', 'sliders', 'fluxx_configuration', $admin),
             ]),

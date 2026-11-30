@@ -9,6 +9,7 @@ use Fluxx\Entity\Enum\WorkflowStepDeduplicationStatus;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Repository\WorkflowStepRunRepository;
 use Fluxx\Workflow\Report\Utf8;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 #[ORM\Entity(repositoryClass: WorkflowStepRunRepository::class)]
 #[ORM\Table(name: 'fluxx_workflow_step_run')]
@@ -66,10 +67,10 @@ class WorkflowStepRun
     #[ORM\Column(options: ['default' => 0])]
     private int $retryCount = 0;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $lastRetryAt = null;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $nextRetryAt = null;
 
     /** @var array<string, mixed> */
@@ -80,13 +81,13 @@ class WorkflowStepRun
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $report = null;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME)]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $startedAt = null;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $finishedAt = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
@@ -102,7 +103,7 @@ class WorkflowStepRun
     #[ORM\Column(options: ['default' => 0])]
     private int $pollAttempts = 0;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $pollStartedAt = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
@@ -365,6 +366,24 @@ class WorkflowStepRun
         $this->memoryPeakBytes = $memoryPeakBytes;
         $this->errorMessage = $errorMessage;
         $this->storeErrorPayload($errorPayload);
+    }
+
+    /**
+     * The step could not run yet, held by a rate limit, its own or the partner's: it runs again at $until. It
+     * waits as `waiting`, and counts no retry nor polling attempt.
+     */
+    public function markHeld(
+        \DateTimeImmutable $until,
+        string $reason,
+        ?int $durationMs = null,
+        ?int $memoryPeakBytes = null,
+    ): void {
+        $this->pollMessage = $reason;
+        $this->nextRetryAt = $until;
+        $this->status = WorkflowStepRunStatus::Waiting;
+        $this->finishedAt = null;
+        $this->durationMs = $durationMs;
+        $this->memoryPeakBytes = $memoryPeakBytes;
     }
 
     /**

@@ -6,13 +6,13 @@ namespace Fluxx\Tests\Reporting;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 final class WorkflowStepRunStatisticsTest extends TestCase
 {
@@ -267,7 +267,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
                     'noDeduplicationStatus' => 'none',
                 ],
                 [
-                    'startAt' => Types::DATETIME_IMMUTABLE,
+                    'startAt' => UtcDateTimeImmutableType::NAME,
                 ],
             )
             ->willReturn([
@@ -293,7 +293,7 @@ final class WorkflowStepRunStatisticsTest extends TestCase
                     'startAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
                 ],
                 [
-                    'startAt' => Types::DATETIME_IMMUTABLE,
+                    'startAt' => UtcDateTimeImmutableType::NAME,
                 ],
             )
             ->willReturn(2);

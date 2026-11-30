@@ -9,12 +9,13 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\WorkflowRun;
+use Fluxx\Persistence\FluxxTables;
 use Fluxx\Ui\WorkflowRunFilters;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 /**
  * @extends ServiceEntityRepository<WorkflowRun>
@@ -23,7 +24,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
 {
     private const int SPARE_RELAUNCH_CANDIDATES = 5;
 
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry, private readonly FluxxTables $tables = new FluxxTables())
     {
         parent::__construct($registry, WorkflowRun::class);
     }
@@ -39,7 +40,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     public function findPersistedRunStateByRunId(string $runId): ?array
     {
         $row = $this->getEntityManager()->getConnection()->fetchAssociative(
-            'SELECT status, metadata, finished_at FROM fluxx_workflow_run WHERE run_id = :runId',
+            'SELECT status, metadata, finished_at FROM '.$this->tables->name('workflow_run').' WHERE run_id = :runId',
             ['runId' => $runId],
         );
 
@@ -162,7 +163,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ))
             ->setParameter('afterId', $afterId)
             ->setParameter('pruned', WorkflowRunStatus::PayloadsPruned)
-            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE)
+            ->setParameter('since', $since, UtcDateTimeImmutableType::NAME)
             ->setParameter('active', [
                 WorkflowRunStatus::Pending,
                 WorkflowRunStatus::Relaunched,
@@ -265,7 +266,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->andWhere('workflow_run.workflowName = :workflowName')
             ->andWhere('workflow_run.createdAt >= :startAt')
             ->setParameter('workflowName', $workflowName)
-            ->setParameter('startAt', $startAt)
+            ->setParameter('startAt', $startAt, UtcDateTimeImmutableType::NAME)
             ->orderBy('workflow_run.createdAt', \SortDirection::Ascending)
             ->addOrderBy('workflow_run.id', \SortDirection::Ascending)
             ->getQuery()
@@ -280,8 +281,8 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         return $this->createQueryBuilder('workflow_run')
             ->andWhere('workflow_run.createdAt >= :from')
             ->andWhere('workflow_run.createdAt <= :to')
-            ->setParameter('from', $from)
-            ->setParameter('to', $to)
+            ->setParameter('from', $from, UtcDateTimeImmutableType::NAME)
+            ->setParameter('to', $to, UtcDateTimeImmutableType::NAME)
             ->orderBy('workflow_run.createdAt', \SortDirection::Ascending)
             ->addOrderBy('workflow_run.id', \SortDirection::Ascending)
             ->getQuery()
@@ -298,7 +299,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         $rows = $connection->fetchAllAssociative(
             \sprintf(
                 'SELECT %1$s AS bucket_key, COUNT(*) AS execution_count, SUM(CASE WHEN status IN (:errorStatuses) THEN 1 ELSE 0 END) AS error_count
-                 FROM fluxx_workflow_run
+                 FROM '.$this->tables->name('workflow_run').'
                  WHERE created_at >= :startAt
                    %2$s
                  GROUP BY %1$s',
@@ -314,7 +315,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 ],
             ],
             [
-                'startAt' => Types::DATETIME_IMMUTABLE,
+                'startAt' => UtcDateTimeImmutableType::NAME,
                 'errorStatuses' => ArrayParameterType::STRING,
             ],
         );
@@ -357,7 +358,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                     SUM(CASE WHEN status = :failedStatus THEN 1 ELSE 0 END) AS failed_count,
                     SUM(CASE WHEN status = :partialFailedStatus THEN 1 ELSE 0 END) AS partial_failed_count,
                     SUM(CASE WHEN %s LIKE :relaunchMarker THEN 1 ELSE 0 END) AS relaunch_count
-                 FROM fluxx_workflow_run
+                 FROM '.$this->tables->name('workflow_run').'
                  WHERE created_at >= :startAt
                    %s',
                 $metadataTextExpression,
@@ -371,7 +372,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 'relaunchMarker' => '%"relaunch":%',
             ],
             [
-                'startAt' => Types::DATETIME_IMMUTABLE,
+                'startAt' => UtcDateTimeImmutableType::NAME,
             ],
         ) ?: [];
 
@@ -380,7 +381,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             $connection->fetchFirstColumn(
                 \sprintf(
                     'SELECT %s AS duration_ms
-                     FROM fluxx_workflow_run
+                     FROM '.$this->tables->name('workflow_run').'
                      WHERE created_at >= :startAt
                        %s
                        AND status IN (:finishedStatuses)
@@ -400,7 +401,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                     ],
                 ],
                 [
-                    'startAt' => Types::DATETIME_IMMUTABLE,
+                    'startAt' => UtcDateTimeImmutableType::NAME,
                     'finishedStatuses' => ArrayParameterType::STRING,
                 ],
             ),
@@ -443,7 +444,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 SUM(CASE WHEN status IN (:errorStatuses) THEN 1 ELSE 0 END) AS error_count,
                 MAX(created_at) AS last_execution_at,
                 MAX(CASE WHEN status IN (:errorStatuses) THEN COALESCE(finished_at, created_at) ELSE NULL END) AS last_error_at
-             FROM fluxx_workflow_run
+             FROM '.$this->tables->name('workflow_run').'
              WHERE workflow_name IN (:workflowNames)
              GROUP BY workflow_name',
             [
@@ -566,13 +567,13 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         if (null !== $filters->dateFrom()) {
             $queryBuilder
                 ->andWhere('workflow_run.createdAt >= :dateFrom')
-                ->setParameter('dateFrom', $filters->dateFrom());
+                ->setParameter('dateFrom', $filters->dateFrom(), UtcDateTimeImmutableType::NAME);
         }
 
         if (null !== $filters->dateTo()) {
             $queryBuilder
                 ->andWhere('workflow_run.createdAt <= :dateTo')
-                ->setParameter('dateTo', $filters->dateTo());
+                ->setParameter('dateTo', $filters->dateTo(), UtcDateTimeImmutableType::NAME);
         }
 
         return $queryBuilder;
@@ -647,7 +648,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             static fn (mixed $runId): string => \is_scalar($runId) ? (string) $runId : '',
             $this->getEntityManager()->getConnection()->fetchFirstColumn(
                 \sprintf(
-                    "SELECT run_id FROM fluxx_workflow_run
+                    "SELECT run_id FROM {$this->tables->name('workflow_run')}
                      WHERE %s LIKE :marker ESCAPE '!'
                      ORDER BY created_at DESC, id DESC
                      LIMIT %d",
@@ -683,7 +684,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     {
         $runIds = $this->getEntityManager()->getConnection()->fetchFirstColumn(
             \sprintf(
-                'SELECT run_id FROM fluxx_workflow_run
+                'SELECT run_id FROM '.$this->tables->name('workflow_run').'
                  WHERE workflow_name = :workflowName
                    AND created_at >= :createdAt
                    AND %s LIKE :marker
@@ -696,7 +697,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                 'marker' => \sprintf('%%"original_run_id":%%"%s"%%', $workflowRun->runId()),
             ],
             [
-                'createdAt' => Types::DATETIME_IMMUTABLE,
+                'createdAt' => UtcDateTimeImmutableType::NAME,
             ],
         );
 
@@ -751,9 +752,9 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     {
         $qb = $this->getEntityManager()->getConnection()->createQueryBuilder()
             ->select('COUNT(id)')
-            ->from('fluxx_workflow_run')
+            ->from($this->tables->name('workflow_run'))
             ->where('created_at < :before')
-            ->setParameter('before', $before, Types::DATETIME_IMMUTABLE);
+            ->setParameter('before', $before, UtcDateTimeImmutableType::NAME);
 
         if ([] !== $statuses) {
             $qb->andWhere('status IN (:statuses)')
@@ -774,9 +775,9 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     public function deleteRunsBeforeDate(\DateTimeImmutable $before, array $statuses = [], ?string $workflowCode = null): int
     {
         $qb = $this->getEntityManager()->getConnection()->createQueryBuilder()
-            ->delete('fluxx_workflow_run')
+            ->delete($this->tables->name('workflow_run'))
             ->where('created_at < :before')
-            ->setParameter('before', $before, Types::DATETIME_IMMUTABLE);
+            ->setParameter('before', $before, UtcDateTimeImmutableType::NAME);
 
         if ([] !== $statuses) {
             $qb->andWhere('status IN (:statuses)')
@@ -801,12 +802,12 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         }
 
         $qb = $this->getEntityManager()->getConnection()->createQueryBuilder()
-            ->update('fluxx_workflow_run')
+            ->update($this->tables->name('workflow_run'))
             ->set('status', ':newStatus')
             ->where('created_at < :before')
             ->andWhere('status IN (:statuses)')
             ->setParameter('newStatus', WorkflowRunStatus::PayloadsPruned->value)
-            ->setParameter('before', $before, Types::DATETIME_IMMUTABLE)
+            ->setParameter('before', $before, UtcDateTimeImmutableType::NAME)
             ->setParameter('statuses', $statuses, ArrayParameterType::STRING);
 
         if (null !== $workflowCode) {
@@ -824,7 +825,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->select('COUNT(workflow_run.id) AS runs')
             ->addSelect('SUM(CASE WHEN workflow_run.status IN (:failed) THEN 1 ELSE 0 END) AS failed')
             ->andWhere('workflow_run.createdAt >= :since')
-            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE)
+            ->setParameter('since', $since, UtcDateTimeImmutableType::NAME)
             ->setParameter('failed', [WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed])
             ->getQuery()
             ->getSingleResult();
@@ -873,7 +874,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             static fn (mixed $runId): string => \is_scalar($runId) ? (string) $runId : '',
             $this->getEntityManager()->getConnection()->fetchFirstColumn(
                 \sprintf(
-                    'SELECT run_id FROM fluxx_workflow_run
+                    'SELECT run_id FROM '.$this->tables->name('workflow_run').'
                      WHERE created_at >= :since
                        AND %s LIKE :marker
                      ORDER BY created_at DESC, id DESC
@@ -882,7 +883,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
                     max($limit, 1) + self::SPARE_RELAUNCH_CANDIDATES,
                 ),
                 ['since' => $since, 'marker' => '%"relaunch":%"original_run_id":%'],
-                ['since' => Types::DATETIME_IMMUTABLE],
+                ['since' => UtcDateTimeImmutableType::NAME],
             ),
         );
 
@@ -945,7 +946,7 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->andWhere('workflow_run.status IN (:statuses)')
             ->andWhere('workflow_run.finishedAt >= :since')
             ->setParameter('statuses', $statuses)
-            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE)
+            ->setParameter('since', $since, UtcDateTimeImmutableType::NAME)
             ->orderBy('workflow_run.finishedAt', \SortDirection::Descending)
             ->addOrderBy('workflow_run.id', \SortDirection::Descending)
             ->setMaxResults(max($limit, 1))

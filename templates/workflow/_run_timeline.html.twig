@@ -1,39 +1,24 @@
 {% trans_default_domain 'fluxx' %}
 {% set timeline = run.timeline %}
-<section class="section-card run-timeline-card">
-    <div class="section-heading">
-        <div>
-            <h2 class="section-title">{{ 'run_show.timeline_title'|trans }}</h2>
-            <p class="subtitle section-subtitle">{{ 'run_show.timeline_subtitle'|trans }}</p>
-        </div>
-        <div class="run-timeline-window">
-            {% if timeline.isLive %}
-                <span class="status-badge status-badge-running">{{ 'run_show.timeline_live'|trans }}</span>
-            {% endif %}
-            <span class="metric-value">{{ timeline.windowStart|date('H:i:s') }}</span>
-            <span class="metric-empty">→</span>
-            {% if timeline.isLive %}
-                <span class="metric-value">{{ 'run_show.timeline_now'|trans }}</span>
-            {% else %}
-                <span class="metric-value">{{ timeline.windowEnd|date('H:i:s') }}</span>
-            {% endif %}
-        </div>
-    </div>
-
-    {% if not timeline.hasTiming %}
-        <section class="empty">{{ 'run_show.timeline_empty'|trans }}</section>
-    {% else %}
-        <div class="run-timeline">
-            {% for step in timeline.steps %}
-                {% include '@Fluxx/workflow/_run_timeline_row.html.twig' with {
-                    step: step,
-                    stepUrl: path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': step.code}),
-                    barLabel: step.durationMs is not null ? step.durationMs|fluxx_duration : (step.isRunning ? 'run_show.timeline_running'|trans : ''),
-                } only %}
-                {% if step.loop %}
-                    {% include '@Fluxx/workflow/_run_timeline_loop.html.twig' with {loop_view: step.loop, run: run} only %}
-                {% endif %}
-            {% endfor %}
-        </div>
-    {% endif %}
+<section class="sy-panel fx-timeline">
+<div class="sy-ph">
+<h2>{{ 'run_show.timeline_title'|trans }}</h2>
+<span class="sub">{% if timeline.isLive %}<span class="sy-badge running">{{ 'run_show.timeline_live'|trans }}</span> {% endif %}{{ timeline.windowStart|date('H:i:s') }} → {{ timeline.isLive ? 'run_show.timeline_now'|trans : timeline.windowEnd|date('H:i:s') }}</span>
+</div>
+{% if not timeline.hasTiming %}
+<div class="sy-empty">{{ 'run_show.timeline_empty'|trans }}</div>
+{% else %}
+<div class="fx-tl">
+{% for step in timeline.steps %}
+{% include '@Fluxx/workflow/_run_timeline_row.html.twig' with {
+    step: step,
+    stepUrl: path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': step.code}),
+    barLabel: step.durationMs is not null ? step.durationMs|fluxx_duration : (step.isRunning ? 'run_show.timeline_running'|trans : ''),
+} only %}
+{% if step.loop %}
+{% include '@Fluxx/workflow/_run_timeline_loop.html.twig' with {loop_view: step.loop, run: run} only %}
+{% endif %}
+{% endfor %}
+</div>
+{% endif %}
 </section>

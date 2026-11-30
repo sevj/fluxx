@@ -18,8 +18,6 @@
             group: runtimeMonitor.dataset.runtimeLabelGroup || 'Redis group',
             noWorkers: runtimeMonitor.dataset.runtimeLabelNoWorkers || 'No active consumer was detected.',
             noMessages: runtimeMonitor.dataset.runtimeLabelNoMessages || 'No message is currently visible in the fluxx queue.',
-            stateLive: runtimeMonitor.dataset.runtimeLabelStateLive || 'Live',
-            stateError: runtimeMonitor.dataset.runtimeLabelStateError || 'Error',
             stateOffline: runtimeMonitor.dataset.runtimeLabelStateOffline || 'Offline',
             queued: runtimeMonitor.dataset.runtimeLabelMessageQueued || 'Queued',
             inFlightState: runtimeMonitor.dataset.runtimeLabelMessageInFlight || 'In flight',
@@ -52,8 +50,6 @@
             releaseLockConfirm: runtimeMonitor.dataset.runtimeLabelReleaseLockConfirm || 'Release the lock owned by this run?',
             loadMoreLocks: runtimeMonitor.dataset.runtimeLabelLoadMoreLocks || 'Load %count% more locks',
             loadMoreMessages: runtimeMonitor.dataset.runtimeLabelLoadMoreMessages || 'Load %count% more messages',
-            pausePolling: runtimeMonitor.dataset.runtimeLabelPausePolling || 'Pause polling',
-            resumePolling: runtimeMonitor.dataset.runtimeLabelResumePolling || 'Resume polling',
             lockActions: runtimeMonitor.dataset.runtimeLabelLockActions || 'Actions',
             messageRun: runtimeMonitor.dataset.runtimeLabelMessageRun || 'Run',
             messageState: runtimeMonitor.dataset.runtimeLabelMessageState || 'State',
@@ -70,34 +66,12 @@
         const rateLimitSection = runtimeMonitor.querySelector('[data-runtime-ratelimit-section]');
         const rateLimitTarget = runtimeMonitor.querySelector('[data-runtime-ratelimit]');
         const messagesTarget = runtimeMonitor.querySelector('[data-runtime-messages]');
-        const stateTarget = runtimeMonitor.querySelector('[data-runtime-state]');
-        const refreshTarget = runtimeMonitor.querySelector('[data-runtime-refresh]');
         const errorTarget = runtimeMonitor.querySelector('[data-runtime-error]');
-        const runtimeLoader = runtimeMonitor.querySelector('[data-runtime-loader]');
-        const runtimePollingToggle = runtimeMonitor.querySelector('[data-runtime-poll-toggle]');
-        const runtimePollingToggleLabel = runtimePollingToggle
-            ? runtimePollingToggle.querySelector('[data-button-label]')
-            : null;
-        const runtimePollingStorageKey = 'fluxx-runtime-polling-enabled:' + window.location.pathname;
         const LOAD_MORE_PAGE_SIZE = 10;
-        let requestInFlight = false;
-        let runtimePollingEnabled = true;
-        let runtimeRefreshTimer = null;
-        let runtimePollingGeneration = 0;
         let latestLocks = [];
         let latestMessages = [];
         let locksVisibleCount = LOAD_MORE_PAGE_SIZE;
         let messagesVisibleCount = LOAD_MORE_PAGE_SIZE;
-
-        try {
-            const storedRuntimePollingState = sessionStorage.getItem(runtimePollingStorageKey);
-
-            if (storedRuntimePollingState === 'false') {
-                runtimePollingEnabled = false;
-            }
-        } catch (error) {
-            // Ignore storage failures and keep polling enabled by default.
-        }
 
         // The lock release forms carry data-confirm: switchyard.js asks before they are sent.
 
@@ -150,42 +124,7 @@
             return (bytes / 1048576).toFixed(1) + ' MB';
         };
 
-        const liveTarget = runtimeMonitor.querySelector('[data-runtime-live]');
-        const dotTarget = runtimeMonitor.querySelector('[data-runtime-dot]');
         const locale = document.documentElement.lang || undefined;
-        let liveState = 'loading';
-
-        const formatTime = function (value) {
-            return value ? new Date(value).toLocaleTimeString(locale) : '-';
-        };
-
-        // The live indicator: a spinner until the first snapshot, then a dot toned by state
-        // (pulsing while polling is on), the state's label and the last refresh time.
-        const setState = function (state, label) {
-            liveState = state;
-
-            if (stateTarget) {
-                stateTarget.textContent = label;
-            }
-
-            if (liveTarget) {
-                liveTarget.className = 'sy-live' + (state === 'error' ? ' error' : state === 'offline' ? ' offline' : '');
-            }
-
-            syncLiveDot();
-        };
-
-        const syncLiveDot = function () {
-            if (!dotTarget) {
-                return;
-            }
-
-            const tones = { live: 'running', error: 'bad', offline: 'warning' };
-            dotTarget.hidden = liveState === 'loading';
-            dotTarget.className = 'sy-dot ' + (runtimePollingEnabled ? tones[liveState] || 'neutral' : 'off')
-                + (runtimePollingEnabled && liveState === 'live' ? ' pulse' : '');
-        };
-
         const setError = function (message) {
             if (!errorTarget) {
                 return;
@@ -199,31 +138,6 @@
 
             errorTarget.hidden = false;
             errorTarget.innerHTML = '<span class="sy-dot bad"></span><div>' + escapeHtml(message) + '</div>';
-        };
-
-        const setRuntimeLoading = function (loading) {
-            if (!runtimeLoader) {
-                return;
-            }
-
-            runtimeLoader.hidden = !(loading && liveState === 'loading');
-            syncLiveDot();
-        };
-
-        const syncRuntimePollingUi = function () {
-            if (runtimePollingToggle && runtimePollingToggleLabel) {
-                runtimePollingToggleLabel.textContent = runtimePollingEnabled ? labels.pausePolling : labels.resumePolling;
-                runtimePollingToggle.setAttribute('aria-pressed', String(runtimePollingEnabled));
-            }
-
-            setRuntimeLoading(runtimePollingEnabled);
-        };
-
-        const stopRuntimeRefresh = function () {
-            if (runtimeRefreshTimer !== null) {
-                window.clearTimeout(runtimeRefreshTimer);
-                runtimeRefreshTimer = null;
-            }
         };
 
         // Table helpers: rows are display:contents inside the .sy-table grid; every cell carries
@@ -523,33 +437,18 @@
             renderLocks(snapshot.activeLocks || []);
             renderMessages(snapshot.messages || []);
 
-            if (refreshTarget) {
-                refreshTarget.textContent = formatTime(snapshot.refreshedAt);
-            }
-
             if (snapshot.ok) {
                 setError(null);
-                setState('live', labels.stateLive);
             } else {
                 setError(snapshot.error || labels.refreshFailed);
-                setState('error', labels.stateError);
             }
         };
 
-        // once: a single snapshot while polling is paused, so a page opened paused still shows data.
-        const refreshSnapshot = async function (generation, once) {
-            if (!snapshotUrl || requestInFlight) {
-                return;
-            }
-
-            if (!once && (!runtimePollingEnabled || generation !== runtimePollingGeneration)) {
-                syncRuntimePollingUi();
-
-                return;
-            }
-
-            requestInFlight = true;
-            syncRuntimePollingUi();
+        // The suite's live indicator (sy_live) asks for each snapshot and shows how it went: a snapshot
+        // that reports an error fails the refresh, and a request that does not reach the server is a lost
+        // connection.
+        const loadSnapshot = async function () {
+            let snapshot;
 
             try {
                 const response = await fetch(snapshotUrl, {
@@ -559,30 +458,24 @@
                     },
                     cache: 'no-store',
                 });
-                const snapshot = await response.json();
-
-                renderSnapshot(snapshot);
+                snapshot = await response.json();
             } catch (error) {
                 setError(labels.refreshFailed);
-                setState('offline', labels.stateOffline);
+                throw error;
+            }
 
-                if (refreshTarget) {
-                    refreshTarget.textContent = labels.refreshFailed;
-                }
-            } finally {
-                requestInFlight = false;
-                syncRuntimePollingUi();
+            renderSnapshot(snapshot);
 
-                // Polling may have been resumed while this request was running: keep one chain going
-                // with the current generation.
-                if (runtimePollingEnabled && runtimeRefreshTimer === null) {
-                    runtimeRefreshTimer = window.setTimeout(function () {
-                        runtimeRefreshTimer = null;
-                        refreshSnapshot(runtimePollingGeneration);
-                    }, 1000);
-                }
+            if (!snapshot.ok) {
+                throw new Error(snapshot.error || labels.refreshFailed);
             }
         };
+
+        document.addEventListener('sy:refresh', function (event) {
+            if (snapshotUrl) {
+                event.detail.wait(loadSnapshot());
+            }
+        });
 
         if (locksTarget) {
             locksTarget.addEventListener('click', function (event) {
@@ -605,28 +498,5 @@
                 renderMessages(latestMessages);
             });
         }
-
-        if (runtimePollingToggle) {
-            runtimePollingToggle.addEventListener('click', function () {
-                runtimePollingEnabled = !runtimePollingEnabled;
-                runtimePollingGeneration += 1;
-
-                try {
-                    sessionStorage.setItem(runtimePollingStorageKey, String(runtimePollingEnabled));
-                } catch (error) {
-                    // Ignore storage failures and keep the in-memory state.
-                }
-
-                stopRuntimeRefresh();
-                syncRuntimePollingUi();
-
-                if (runtimePollingEnabled) {
-                    refreshSnapshot(runtimePollingGeneration);
-                }
-            });
-        }
-
-        syncRuntimePollingUi();
-        refreshSnapshot(runtimePollingGeneration, !runtimePollingEnabled);
     });
 }());

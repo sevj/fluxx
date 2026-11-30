@@ -39,8 +39,28 @@ Fluxx persists nine tables under the `fluxx_` prefix: `fluxx_setting`,
 `fluxx_workflow_payload_content`, `fluxx_workflow_execution_lock`, and
 `fluxx_runtime_worker_state`.
 
+Create and update them with the suite's command, which does the same for every installed Switchyard
+product, or with Fluxx's own:
+
+```
+bin/console switchyard:setup               # every installed product (switchyard-kit)
+bin/console fluxx:setup                    # Fluxx alone
+bin/console fluxx:setup --dump-sql         # the SQL, to paste into a migration
+```
+
+Both read the tables from Fluxx's entities (Doctrine's SchemaTool), create what is missing and alter what
+differs; they never drop a table and never touch the other tables of the database. Dates are stored in UTC
+whatever PHP's time zone (switchyard-kit's `utc_datetime_immutable` type).
+
+```yaml
+# config/packages/fluxx.yaml
+fluxx:
+    entity_manager: ~        # the Doctrine entity manager that maps Fluxx's entities: the default one when null
+    table_prefix: fluxx_     # the prefix of the tables, their indexes and unique constraints
+```
+
 The bundle does not ship Doctrine migrations to avoid forcing `doctrine/migrations`
-as a dependency. Ship your own migrations, or bootstrap from the reference schema:
+as a dependency. Ship your own migrations (`fluxx:setup --dump-sql`), or bootstrap from the reference schema:
 
 - PostgreSQL (primary, validated): apply `migrations/schema-postgresql.sql`.
 - MySQL or SQLite: run `bin/console doctrine:schema:create --dump-sql` and apply
@@ -281,7 +301,7 @@ instance every 5 minutes:
 
 Each push sends:
 
-- the system health page: overall state, facts, metrics, checks and findings. Workers and locks
+- the system health: overall state, facts, metrics, checks and findings. Workers and locks
   stay on the host;
 - a report of every run created, started or finished since the previous push, and of every run still
   active: workflow, systems, trigger, status, batch id, dates, duration, the processed, success and
@@ -472,6 +492,45 @@ return $status === 'done'
 - Past `timeoutSeconds` from the first attempt the step fails with a business error (`poll_timeout`).
   A technical error during an attempt follows the retry policy, then the polling goes on.
 - `WorkflowDeferralInterface` keeps working; prefer `poll()` for waits that are expected.
+
+### Quotas
+
+```php
+new WorkflowStepDefinition('push', 'Push contacts', WorkflowStepType::Write, $handler, rateLimiters: ['hubspot']);
+```
+
+- `rateLimiters` names services tagged `rate_limiter` (`framework.rate_limiter` ones, by name); a name ending in
+  `*` stands for all those it starts. They are checked before each run of the step: once a run, or once a batch
+  for a step in a loop. One reached, the step does not run: it waits as `waiting` until the limiter frees a
+  call, with the limit as its message, and counts no retry nor polling attempt.
+- A limiter of the application is consumed when the step runs. A limiter another product owns, tagged with an
+  `owner` (Signalbox's `signalbox.<client>.<window>`), is only checked: that product counts the calls it makes.
+- A `PartnerCallStep` checks its Signalbox client's limits, `signalbox.<client>.*`, without declaring them.
+- A step whose work throws switchyard-contracts' `RetryLaterFailure` (^1.5), even wrapped, waits the same way
+  until `retryAt()`: a call Signalbox held, or a partner that answered 429.
+
+### Reading what Tollbooth received (experimental)
+
+With sevj/switchyard-contracts 1.4 and an inbound product (Tollbooth) installed, a workflow reads in
+batches the files, mails or webhook events of a source marked `pull: true`, instead of one run per
+reception. Inject `Fluxx\Switchyard\Inbound\InboundReceptions` in the workflow:
+
+```php
+new WorkflowStepDefinition('read', 'Read the price lists', WorkflowStepType::Read,
+    $this->inbound->read('price_lists', limit: 100, lease: '1 hour')),
+```
+
+- The step takes up to `limit` receptions waiting on the source, oldest first, and holds them for the run
+  during `lease`. Each record is one reception: `reception`, `source`, `received_at`, `reference`
+  (`tollbooth:reception:<id>`), `external_id`, `content_type`, `size`, `metadata` (file name, sender…).
+- `$this->inbound->open($context, $record)` streams the content (close it). `reject($context, $record,
+  $reason)` fails one reception at once; the rest of the batch goes on. `renew($context)` holds them longer
+  for a run that takes more than its lease.
+- The run's end settles the rest: handled when the run completed, failed with the run's error when it
+  failed or partly failed, given back to wait for the next run when it was cancelled. A failed reception
+  is replayed from Tollbooth, and the next run reads it again.
+- Schedule the workflow (Headway, or a run started by hand): nothing reads a pull source otherwise.
+- One reading step per workflow: a retried step gives back what the run held, then claims again.
 
 ## Run reports
 

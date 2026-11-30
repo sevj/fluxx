@@ -18,6 +18,8 @@ final readonly class WorkflowStepDefinition
 {
     /**
      * @param list<string> $dependsOn
+     * @param list<string> $rateLimiters services tagged `rate_limiter` checked before each run of the step ("crm",
+     *                                   "signalbox.loopline.*"): one reached, the step waits until it can go
      */
     public function __construct(
         private string $code,
@@ -33,6 +35,7 @@ final readonly class WorkflowStepDefinition
         private ?int $concurrency = null,
         private ?WorkflowLoopConfiguration $loop = null,
         private ?WorkflowPollConfiguration $poll = null,
+        private array $rateLimiters = [],
     ) {
         if (WorkflowStepType::Check === $this->typeEnum() && !$handler instanceof CheckStepInterface) {
             throw new \InvalidArgumentException(\sprintf('Check step "%s" needs a handler implementing %s.', $code, CheckStepInterface::class));
@@ -93,6 +96,7 @@ final readonly class WorkflowStepDefinition
      *
      * @param list<string> $dependsOn
      * @param list<string> $reads
+     * @param list<string> $rateLimiters
      */
     public static function poll(
         string $code,
@@ -103,6 +107,7 @@ final readonly class WorkflowStepDefinition
         array $dependsOn = [],
         ?WorkflowRetryPolicy $retryPolicy = null,
         array $reads = [],
+        array $rateLimiters = [],
     ): self {
         return new self(
             code: $code,
@@ -113,6 +118,7 @@ final readonly class WorkflowStepDefinition
             retryPolicy: $retryPolicy,
             reads: $reads,
             poll: new WorkflowPollConfiguration($everySeconds, $timeoutSeconds),
+            rateLimiters: $rateLimiters,
         );
     }
 
@@ -233,5 +239,13 @@ final readonly class WorkflowStepDefinition
     public function pollConfiguration(): ?WorkflowPollConfiguration
     {
         return $this->poll;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function rateLimiters(): array
+    {
+        return $this->rateLimiters;
     }
 }

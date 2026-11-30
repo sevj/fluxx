@@ -6,6 +6,7 @@ namespace Fluxx\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\FluxxSettingRepository;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 #[ORM\Entity(repositoryClass: FluxxSettingRepository::class)]
 #[ORM\Table(name: 'fluxx_setting')]
@@ -24,7 +25,7 @@ class FluxxSetting
     #[ORM\Column(type: 'json')]
     private array $value;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME)]
     private \DateTimeImmutable $updatedAt;
 
     /**

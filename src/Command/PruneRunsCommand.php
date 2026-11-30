@@ -16,7 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'fluxx:prune:runs', description: 'Delete completed or terminal workflow runs older than the given threshold.')]
 final class PruneRunsCommand extends Command
 {
-    private const DEFAULT_RETENTION_DAYS = 30;
+    private const DEFAULT_RETENTION_DAYS = 60;
     private const TERMINAL_STATUSES = ['completed', 'completed_with_warnings', 'failed', 'partially_failed', 'cancelled', 'payloads_pruned'];
 
     public function __construct(

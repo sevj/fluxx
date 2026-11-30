@@ -2,12 +2,12 @@ navigation:
     label: Navigation Fluxx
     users: Utilisateurs
     configuration: Configuration
+    home: Accueil
     workflows: Workflows
     statistics: Statistiques
     runs: Exécutions
     active_runs: Runs en cours
     runtime: Runtime
-    health: Santé
     logout: Déconnexion
     theme_toggle: Basculer entre le thème clair et le thème sombre
 
@@ -29,7 +29,6 @@ settings:
 configuration:
     title: Configuration
     heading: Configuration
-    subtitle: Ajustez les paramètres opérationnels du runtime et le récapitulatif quotidien sans redéployer.
     tabs_label: Sections de configuration
     tab_runtime: Runtime
     tab_daily_recap: Récapitulatif quotidien
@@ -49,7 +48,6 @@ configuration:
 workflow_index:
     title: Workflows
     heading: Workflows
-    subtitle: Les workflows configurés sont découverts depuis l'application Symfony hôte et listés ici.
     count: Affichage de %from%-%to% sur %total% workflows
     empty: Aucun workflow n'est actuellement enregistré dans l'application.
     empty_search: Aucun workflow ne correspond à « %query% ».
@@ -71,6 +69,7 @@ workflow_index:
     toggle_group: 'Afficher/Masquer le groupe « %category% »'
 
 workflow_show:
+    create_alert: Créer une alerte…
     title: Détails du workflow
     back: Retour aux workflows
     definition_overline: Définition
@@ -84,15 +83,6 @@ workflow_show:
     tab_statistics: Statistiques
     tab_loading: Chargement de l'onglet
     tab_error: Impossible de charger cet onglet.
-    loading: Chargement des exécutions
-    waiting: En attente du premier rafraîchissement
-    state_live: En direct
-    state_error: Erreur
-    state_offline: Hors ligne
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
-    polling: Rafraîchissement
-    refresh_failed: Échec du rafraîchissement des exécutions
     source_system: Système source
     target_system: Système cible
     execution_count: Exécutions
@@ -220,7 +210,6 @@ statistics_chart:
 statistics_index:
     title: Statistiques globales
     heading: Statistiques globales
-    subtitle: Statistiques d'exécution agrégées sur tous les workflows enregistrés.
     overview_title: Vue d'ensemble des exécutions
     overview_subtitle: Volume et erreurs sur tous les workflows pour la période sélectionnée.
     overview_subtitle_workflow: Volume et erreurs de ce workflow sur la période sélectionnée.
@@ -267,15 +256,6 @@ run_index:
     retry_run: Réessayer l'exécution
     cancel_run: Annuler l'exécution
     cancel_confirm: Annuler cette exécution ?
-    loading: Chargement des exécutions
-    waiting: En attente du premier rafraîchissement
-    state_live: En direct
-    state_error: Erreur
-    state_offline: Hors ligne
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
-    polling: Rafraîchissement
-    refresh_failed: Échec du rafraîchissement de la liste
     synchronous: Synchrone
     synchronous_title: 'Workflow lancé en synchrone (dans le processus, sans worker)'
     asynchronous_title: 'Workflow lancé en asynchrone (worker via Messenger)'
@@ -284,15 +264,6 @@ runs_active:
     title: Runs en cours
     heading: Runs en cours
     empty: Aucun run n'est en cours actuellement.
-    loading: Chargement
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
-    polling: Rafraîchissement
-    refresh_failed: Échec du rafraîchissement
-    state_live: En direct
-    state_error: Erreur
-    state_offline: Hors ligne
-    waiting: En attente
     summary_runs: Runs en cours
     summary_steps: Étapes en exécution
     summary_workers: Workers occupés
@@ -330,16 +301,8 @@ run_show:
     cancel_run: Annuler l'exécution
     cancel_confirm: Annuler cette exécution ?
     overview_title: Vue d'ensemble
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
-    polling: Actualisation
-    loading: Chargement
-    waiting: En attente de la première actualisation
-    state_live: En direct
-    state_error: Erreur
-    state_offline: Hors ligne
-    refresh_failed: Échec de l'actualisation
     parameters_group: Paramètres de lancement
+    error_context: Contexte de l'erreur
     relaunched_as: Relancée dans
     workflow_group: Workflow
     execution_group: Exécution
@@ -372,7 +335,7 @@ run_show:
     finished_at: Terminée
     not_started: Non démarrée
     not_finished: Non terminée
-    not_available: N/D
+    not_available: Indisponible
     step_count: Étapes
     processed_total: Enregistrements traités
     success_total: Enregistrements réussis
@@ -641,6 +604,8 @@ step_run_show:
     payload_table_target_steps: Envoyé à
     payload_shared_badge: partagé
     retry_step: Réessayer depuis cette étape
+    run_button: 'Exécution %id%'
+    manual_show: Afficher le formulaire de relance
     loop_batch: 'Lot %iteration% de %loop%'
     loop_cursor: 'Curseur reçu :'
     poll_attempts: '%count% réponses « pas encore »'
@@ -664,16 +629,9 @@ step_run_show:
 runtime_index:
     title: Runtime
     heading: Runtime
-    subtitle: Surveillez en direct l'état de la file de workers Fluxx et les étapes actuellement en attente ou en cours.
     health: Santé du système
     loading: Chargement de l'instantané du runtime
-    waiting: En attente du premier instantané
-    state_live: En direct
-    state_error: Erreur
     state_offline: Hors ligne
-    polling: Rafraîchissement
-    pause_polling: Mettre en pause
-    resume_polling: Reprendre
     refresh_failed: Échec de la requête d'instantané
     backlog_count: En attente
     in_flight_count: En cours
@@ -743,6 +701,9 @@ runtime_index:
     rate_limiters_error: Le suivi des limiteurs de débit est indisponible.
 
 system_health:
+    headline:
+        workers: '{0}aucun worker|{1}1 worker|]1,Inf[%count% workers'
+        backlog: '{0}file vide|{1}1 message en file|]1,Inf[%count% messages en file'
     finding:
         snapshot_failed:
             title: L'instantané du runtime a échoué
@@ -787,18 +748,9 @@ system_health:
         latency: 'Âge du plus ancien message en attente : %age%.'
         locks: '%count% verrou(s) actif(s), %old% de plus de 10 minutes.'
         alerts: '%warnings% avertissement(s), %critical% alerte(s) critique(s).'
-    title: Santé du système
-    heading: Santé du système
-    subtitle: Métriques de santé applicative des workers Fluxx, de la pression de file et des verrous d'exécution.
-    back_to_runtime: Retour au runtime
-    checks_title: Contrôles de santé
-    facts_title: Système
-    findings_title: Constats
-    findings_empty: Aucun constat d'alerte ou critique n'est actuellement détecté.
     state_healthy: Sain
     state_warning: Alerte
     state_critical: Critique
-    last_refresh: Dernier rafraîchissement
     metric_snapshot: Instantané
     metric_consumers: Consommateurs
     metric_backlog: En attente
@@ -903,6 +855,8 @@ switchyard:
     alert:
         run_failed: Une exécution de workflow a échoué
         run_partially_failed: Une exécution de workflow a partiellement échoué
+        run_stuck: "Une exécution de workflow n'avance plus"
+        worker_none: "Aucun worker ne lit la file de Fluxx"
         attribute:
             workflow: Workflow
             trigger: Déclencheur
@@ -924,3 +878,24 @@ switchyard:
         run_label: '%workflow% · %run%'
         run_secondary: '%status% · %date%'
         run_secondary_batch: '%status% · %date% · lot %batch%'
+home:
+    title: Accueil
+    crumb: accueil
+    failing:
+        title: '{1}Un échec.|{2}Deux échecs.|{3}Trois échecs.|{4}Quatre échecs.|{5}Cinq échecs.|]5,Inf[%count% échecs.'
+        since: Depuis %time%.
+        see: Voir les échecs
+    running:
+        title: Ça tourne.
+        step: 'en est à « %step% », étape %index% sur %total%, depuis %duration%.'
+        started: 'a démarré il y a %duration%.'
+        others: '{1}Une autre exécution en cours.|]1,Inf[%count% autres exécutions en cours.'
+        progress: Étape %index% sur %total%
+    calm:
+        title: Tout roule.
+        text: Aucun workflow en échec.
+        last: 'Dernière exécution :'
+        at: à %time%.
+    empty:
+        title: Rien à faire tourner.
+        text: Aucun workflow déclaré pour l'instant.

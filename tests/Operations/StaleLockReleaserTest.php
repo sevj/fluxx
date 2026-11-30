@@ -39,6 +39,19 @@ final class StaleLockReleaserTest extends TestCase
         self::assertFalse($lock->isActive());
     }
 
+    #[Test]
+    public function byDefaultItKeepsTheLockOfARunWhoseSingleStepIsLong(): void
+    {
+        $lock = $this->lock();
+
+        // Ten minutes without a heartbeat is a step that runs long, not a dead run: the default threshold is
+        // the stale lock timeout (30 minutes), not the two minutes of a worker heartbeat.
+        self::assertSame([], $this->releaser($lock, new \DateTimeImmutable('-10 minutes'))->releaseStale());
+        self::assertTrue($lock->isActive());
+
+        self::assertCount(1, $this->releaser($lock, new \DateTimeImmutable('-1 hour'))->releaseStale());
+    }
+
     private function lock(): WorkflowExecutionLock
     {
         return new WorkflowExecutionLock('contacts', 'owner', 'contacts', WorkflowExecutionLockScope::Workflow);

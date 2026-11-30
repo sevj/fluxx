@@ -1,0 +1,48 @@
+{% extends '@Fluxx/base.html.twig' %}
+{% trans_default_domain 'fluxx' %}
+
+{# Fluxx's entry point: one sentence on how Fluxx is doing. It only links: nothing is done from here. #}
+{% block title %}{{ 'home.title'|trans }}{% endblock %}
+
+{% block crumbs %}<span class="here">{{ 'home.crumb'|trans }}</span>{% endblock %}
+
+{% block content %}
+<div class="fx-hello-live">{{ sy_live('standard', {key: 'fluxx-home'}) }}</div>
+
+<div data-refresh-region="home" class="fx-hello {{ status.state }}">
+{{ sy_mark('fluxx', 56) }}
+
+{% if status.state == 'failing' %}
+{% set since = status.failingSince %}
+<h1>{{ 'home.failing.title'|trans({'%count%': status.problems|length}) }}</h1>
+<p class="fx-hello-text">{{ 'home.failing.since'|trans({'%time%': since|date(since|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'Y-m-d H:i')}) }}</p>
+<ul class="fx-hello-list">
+{% for problem in status.problems %}
+<li><a href="{{ problem.url }}"><strong>{{ problem.label }}</strong>{% if problem.detail %}<span class="what">{{ problem.detail }}</span>{% endif %}<span class="at">{{ problem.at|date('H:i') }}</span></a></li>
+{% endfor %}
+</ul>
+<p><a class="sy-btn pri" href="{{ path('fluxx_run_index', {errors: 'with'}) }}">{{ 'home.failing.see'|trans }} →</a></p>
+
+{% elseif status.state == 'running' %}
+{% set run = status.run %}
+<h1>{{ 'home.running.title'|trans }}</h1>
+<p class="fx-hello-text"><a href="{{ path('fluxx_workflow_run_show', {workflowCode: run.workflowCode, runId: run.runId}) }}">{{ run.workflowName ?? run.workflowCode }}</a>
+{% if status.currentStepName %}{{ 'home.running.step'|trans({'%step%': status.currentStepName, '%index%': run.completedSteps + 1, '%total%': run.totalSteps, '%duration%': run.durationLabel}) }}{% else %}{{ 'home.running.started'|trans({'%duration%': run.durationLabel}) }}{% endif %}
+{% if status.runningCount > 1 %}<a href="{{ path('fluxx_run_active') }}">{{ 'home.running.others'|trans({'%count%': status.runningCount - 1}) }}</a>{% endif %}</p>
+{% if status.segments is not empty %}
+<div class="fx-hello-steps" role="img" aria-label="{{ 'home.running.progress'|trans({'%index%': run.completedSteps + 1, '%total%': run.totalSteps}) }}" style="--steps: {{ status.segments|length }}">{% for segment in status.segments %}<span class="{{ segment }}"></span>{% endfor %}</div>
+{% else %}
+<div class="fx-hello-bar" role="img" aria-label="{{ run.progressPercent|round }} %"><span style="width: {{ run.progressPercent }}%"></span></div>
+{% endif %}
+
+{% elseif status.state == 'empty' %}
+<h1>{{ 'home.empty.title'|trans }}</h1>
+<p class="fx-hello-text">{{ 'home.empty.text'|trans }}</p>
+
+{% else %}
+{% set last = status.lastWorkflow %}
+<h1>{{ 'home.calm.title'|trans }}</h1>
+<p class="fx-hello-text">{{ 'home.calm.text'|trans }}{% if last %} {{ 'home.calm.last'|trans }} <a href="{{ path('fluxx_workflow_show', {code: last.code}) }}">{{ last.name }}</a> {{ 'home.calm.at'|trans({'%time%': last.lastExecutionAt|date('H:i')}) }}{% endif %}</p>
+{% endif %}
+</div>
+{% endblock %}

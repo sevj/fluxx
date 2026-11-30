@@ -9,6 +9,7 @@ use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\WorkflowExecutionLock;
 use Fluxx\Repository\WorkflowExecutionLockStoreInterface;
 use Fluxx\Repository\WorkflowRunLookupInterface;
+use Fluxx\Settings\RuntimeSettingsManager;
 use Fluxx\Workflow\Lock\WorkflowRunAbandonmentDetector;
 
 /**
@@ -22,11 +23,15 @@ use Fluxx\Workflow\Lock\WorkflowRunAbandonmentDetector;
  */
 final readonly class StaleLockReleaser
 {
+    /** The stale lock timeout of the runtime settings when none is available. */
+    private const int DEFAULT_STALE_SECONDS = 1800;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private WorkflowExecutionLockStoreInterface $workflowExecutionLockRepository,
         private WorkflowRunLookupInterface $workflowRunRepository,
         private WorkflowRunAbandonmentDetector $abandonmentDetector,
+        private ?RuntimeSettingsManager $runtimeSettingsManager = null,
     ) {
     }
 
@@ -51,12 +56,15 @@ final readonly class StaleLockReleaser
 
     /**
      * Releases every active lock whose owner run is gone, terminal, or abandoned
-     * within the stale threshold.
+     * within the stale threshold: by default the stale lock timeout of the runtime
+     * settings (30 minutes), the one the lock manager itself recovers locks with. A
+     * shorter threshold would take the lock of a run whose single step is long.
      *
      * @return list<array{runId: string, lockKey: string, reason: string}>
      */
-    public function releaseStale(int $staleHeartbeatSeconds = 120): array
+    public function releaseStale(?int $staleHeartbeatSeconds = null): array
     {
+        $staleHeartbeatSeconds ??= max($this->runtimeSettingsManager?->get()->staleLockTimeoutSeconds ?? self::DEFAULT_STALE_SECONDS, 1);
         $heartbeatThreshold = new \DateTimeImmutable(\sprintf('-%d seconds', $staleHeartbeatSeconds));
         $released = [];
 

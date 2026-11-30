@@ -2,12 +2,12 @@ navigation:
     label: Fluxx navigation
     users: Users
     configuration: Configuration
+    home: Home
     workflows: Workflows
     statistics: Statistics
     runs: Runs
     active_runs: Active runs
     runtime: Runtime
-    health: Health
     logout: Logout
     theme_toggle: Toggle light and dark theme
 
@@ -29,7 +29,6 @@ settings:
 configuration:
     title: Configuration
     heading: Configuration
-    subtitle: Adjust runtime operational parameters and daily recap notifications without redeploying.
     tabs_label: Configuration sections
     tab_runtime: Runtime
     tab_daily_recap: Daily recap
@@ -49,7 +48,6 @@ configuration:
 workflow_index:
     title: Workflows
     heading: Workflows
-    subtitle: Configured workflows are discovered from the host Symfony application and listed here.
     count: Showing %from%-%to% of %total% workflows
     empty: No workflow is currently registered in the application.
     empty_search: No workflow matches "%query%".
@@ -71,6 +69,7 @@ workflow_index:
     toggle_group: 'Toggle "%category%" group'
 
 workflow_show:
+    create_alert: Create an alert…
     title: Workflow details
     back: Back to workflows
     definition_overline: Definition
@@ -84,15 +83,6 @@ workflow_show:
     tab_statistics: Statistics
     tab_loading: Loading tab content
     tab_error: Unable to load this tab.
-    loading: Loading executions
-    waiting: Waiting for first refresh
-    state_live: Live
-    state_error: Error
-    state_offline: Offline
-    pause_polling: Pause polling
-    resume_polling: Resume polling
-    polling: Refreshing
-    refresh_failed: Execution refresh failed
     source_system: Source system
     target_system: Target system
     execution_count: Executions
@@ -220,7 +210,6 @@ statistics_chart:
 statistics_index:
     title: Global statistics
     heading: Global statistics
-    subtitle: Aggregated execution statistics across all registered workflows.
     overview_title: Execution overview
     overview_subtitle: Volume and errors across all workflows over the selected period.
     overview_subtitle_workflow: Volume and errors of this workflow over the selected period.
@@ -267,15 +256,6 @@ run_index:
     retry_run: Retry run
     cancel_run: Cancel run
     cancel_confirm: Cancel this run?
-    loading: Loading runs
-    waiting: Waiting for first refresh
-    state_live: Live
-    state_error: Error
-    state_offline: Offline
-    pause_polling: Pause polling
-    resume_polling: Resume polling
-    polling: Refreshing
-    refresh_failed: Run list refresh failed
     synchronous: Synchronous
     synchronous_title: 'Workflow launched synchronously (in-process, no worker)'
     asynchronous_title: 'Workflow launched asynchronously (worker via Messenger)'
@@ -284,15 +264,6 @@ runs_active:
     title: Active runs
     heading: Active runs
     empty: No run is currently in progress.
-    loading: Loading
-    pause_polling: Pause polling
-    resume_polling: Resume polling
-    polling: Refreshing
-    refresh_failed: Refresh failed
-    state_live: Live
-    state_error: Error
-    state_offline: Offline
-    waiting: Waiting
     summary_runs: Active runs
     summary_steps: Steps executing
     summary_workers: Busy workers
@@ -330,16 +301,8 @@ run_show:
     cancel_run: Cancel run
     cancel_confirm: Cancel this run?
     overview_title: Overview
-    pause_polling: Pause polling
-    resume_polling: Resume polling
-    polling: Refreshing
-    loading: Loading
-    waiting: Waiting for the first refresh
-    state_live: Live
-    state_error: Error
-    state_offline: Offline
-    refresh_failed: Refresh failed
     parameters_group: Launch parameters
+    error_context: Error context
     relaunched_as: Relaunched as
     workflow_group: Workflow
     execution_group: Execution
@@ -372,7 +335,7 @@ run_show:
     finished_at: Finished
     not_started: Not started
     not_finished: Not finished
-    not_available: N/A
+    not_available: Not available
     step_count: Steps
     processed_total: Processed records
     success_total: Succeeded records
@@ -641,6 +604,8 @@ step_run_show:
     payload_table_target_steps: Sent to
     payload_shared_badge: shared
     retry_step: Retry from step
+    run_button: 'Run %id%'
+    manual_show: Show the relaunch form
     loop_batch: 'Batch %iteration% of %loop%'
     loop_cursor: 'Cursor received:'
     poll_attempts: '%count% "not yet" answers'
@@ -664,16 +629,9 @@ step_run_show:
 runtime_index:
     title: Runtime
     heading: Runtime
-    subtitle: Monitor the live state of the fluxx worker queue and the workflow steps currently waiting or running.
     health: System health
     loading: Loading runtime snapshot
-    waiting: Waiting for first snapshot
-    state_live: Live
-    state_error: Error
     state_offline: Offline
-    polling: Refreshing
-    pause_polling: Pause polling
-    resume_polling: Resume polling
     refresh_failed: Snapshot request failed
     backlog_count: Backlog
     in_flight_count: In flight
@@ -743,6 +701,9 @@ runtime_index:
     rate_limiters_error: Rate limiter monitoring is unavailable.
 
 system_health:
+    headline:
+        workers: '{0}no worker|{1}1 worker|]1,Inf[%count% workers'
+        backlog: '{0}empty queue|{1}1 message queued|]1,Inf[%count% messages queued'
     finding:
         snapshot_failed:
             title: Runtime snapshot failed
@@ -787,18 +748,9 @@ system_health:
         latency: 'Oldest pending message age: %age%.'
         locks: '%count% active lock(s), %old% older than 10 minutes.'
         alerts: '%warnings% warning(s), %critical% critical alert(s).'
-    title: System health
-    heading: System health
-    subtitle: Application health metrics for Fluxx workers, queue pressure, and execution locks.
-    back_to_runtime: Back to runtime
-    checks_title: Health checks
-    facts_title: System
-    findings_title: Findings
-    findings_empty: No warning or critical finding is currently detected.
     state_healthy: Healthy
     state_warning: Warning
     state_critical: Critical
-    last_refresh: Last refresh
     metric_snapshot: Snapshot
     metric_consumers: Consumers
     metric_backlog: Backlog
@@ -903,6 +855,8 @@ switchyard:
     alert:
         run_failed: A workflow run failed
         run_partially_failed: A workflow run partially failed
+        run_stuck: A workflow run has not moved for a while
+        worker_none: "No worker reads Fluxx's queue"
         attribute:
             workflow: Workflow
             trigger: Trigger
@@ -924,3 +878,24 @@ switchyard:
         run_label: '%workflow% · %run%'
         run_secondary: '%status% · %date%'
         run_secondary_batch: '%status% · %date% · batch %batch%'
+home:
+    title: Home
+    crumb: home
+    failing:
+        title: '{1}One failure.|{2}Two failures.|{3}Three failures.|{4}Four failures.|{5}Five failures.|]5,Inf[%count% failures.'
+        since: Since %time%.
+        see: See the failures
+    running:
+        title: Running.
+        step: 'is on “%step%”, step %index% of %total%, for %duration%.'
+        started: 'started %duration% ago.'
+        others: '{1}One more run going on.|]1,Inf[%count% more runs going on.'
+        progress: Step %index% of %total%
+    calm:
+        title: All good.
+        text: No workflow is failing.
+        last: 'Last run:'
+        at: at %time%.
+    empty:
+        title: Nothing to run.
+        text: No workflow is declared yet.

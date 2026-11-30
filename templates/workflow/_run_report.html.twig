@@ -1,414 +1,290 @@
 {% trans_default_domain 'fluxx' %}
+{% import '@Fluxx/_status.html.twig' as status %}
 {% set report = run.report %}
-<div class="page-stack run-report">
+{% set absent = constant('Fluxx\\Ui\\RunReportView::ABSENT') %}
+{# The report's own tones (status names with dashes) as switchyard tones. #}
+{% set tones = {'completed': 'ok', 'completed-with-warnings': 'warning', 'failed': 'bad', 'error': 'bad', 'pending': 'neutral'} %}
+<div class="fx-report">
 {% if report is null %}
-    <section class="section-card">
-        <div class="detail-message detail-message-warning run-report-unavailable">
-            {% if is_granted('FLUXX_OPERATE') and run.reportRebuildable %}
-                <div class="detail-message-body">{{ 'run_report.unavailable'|trans }}</div>
-                <div class="run-report-unavailable-action">{% include '@Fluxx/workflow/_run_report_rebuild_form.html.twig' %}</div>
-            {% else %}
-                <div class="detail-message-body">
-                    {{ 'run_report.unavailable_read_only'|trans }}
-                    {% if run.reportRebuildable %}{{ 'run_report.unavailable_rebuild_hint'|trans({'%command%': 'fluxx:run:report ' ~ run.runId}) }}{% endif %}
-                </div>
-            {% endif %}
-        </div>
-    </section>
+<div class="sy-notice warning fx-report-unavailable" role="status">
+<span class="sy-dot warning" aria-hidden="true"></span>
+{% if is_granted('FLUXX_OPERATE') and run.reportRebuildable %}
+<div class="fx-notice-body"><span>{{ 'run_report.unavailable'|trans }}</span>{% include '@Fluxx/workflow/_run_report_rebuild_form.html.twig' %}</div>
 {% else %}
-    <section class="section-card">
-        <div class="section-heading section-heading-compact">
-            <div>
-                <h2 class="section-title">{{ 'run_report.title'|trans }}</h2>
-                <p class="subtitle section-subtitle">{{ 'run_report.built_at'|trans({'%date%': report.builtAt|date('Y-m-d H:i:s')}) }}</p>
-            </div>
-        </div>
-        <div class="run-report-meta">
-            <span class="status-badge status-badge-{{ report.status|replace({'_': '-'}) }}">{{ ('workflow_status.' ~ report.status)|trans }}</span>
-            <span class="metric-value">
-                {{ report.startedAt ? report.startedAt|date('Y-m-d H:i:s') : constant('Fluxx\\Ui\\RunReportView::ABSENT') }}
-                → {{ report.finishedAt ? report.finishedAt|date('H:i:s') : constant('Fluxx\\Ui\\RunReportView::ABSENT') }}
-            </span>
-            <span class="definition-inline-value">{{ report.workflowName }}</span>
-            <span class="item-code">{{ report.workflowCode }}</span>
-            <span class="system-chip">{{ report.trigger }}</span>
-        </div>
-    </section>
-    <nav class="section-tabs run-report-tabs" aria-label="{{ 'run_report.tabs.label'|trans }}" data-report-tabs>
-        {% for tab in report.tabs %}
-            <a href="#report-{{ tab.id }}" class="section-tab" data-report-tab="report-{{ tab.id }}">
-                <span class="button-label">{% if tab.labelKey %}{{ tab.labelKey|trans }}{% else %}{{ tab.label }}{% endif %}</span>
-                {% if tab.count is not null %}<span class="run-report-tab-count{% if tab.tone %} run-report-tab-count-{{ tab.tone }}{% endif %}">{{ tab.count }}</span>{% endif %}
-            </a>
-        {% endfor %}
-    </nav>
+<div class="fx-notice-body"><span>{{ 'run_report.unavailable_read_only'|trans }}{% if run.reportRebuildable %} {{ 'run_report.unavailable_rebuild_hint'|trans({'%command%': 'fluxx:run:report ' ~ run.runId}) }}{% endif %}</span></div>
+{% endif %}
+</div>
+{% else %}
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'run_report.title'|trans }}</h2><span class="sub">{{ 'run_report.built_at'|trans({'%date%': report.builtAt|date('Y-m-d H:i:s')}) }}</span></div>
+<div class="sy-pad fx-meta-line">
+{{ status.badge(report.status) }}
+<span>{{ report.startedAt ? report.startedAt|date('Y-m-d H:i:s') : absent }} → {{ report.finishedAt ? report.finishedAt|date('H:i:s') : absent }}</span>
+<span class="strong">{{ report.workflowName }}</span>
+<span class="sy-mu">{{ report.workflowCode }}</span>
+<span class="sy-chip">{{ report.trigger }}</span>
+</div>
+<nav class="sy-tabs fx-report-tabs" aria-label="{{ 'run_report.tabs.label'|trans }}" data-report-tabs>
+{% for tab in report.tabs %}
+<a href="#report-{{ tab.id }}" data-report-tab="report-{{ tab.id }}">{% if tab.labelKey %}{{ tab.labelKey|trans }}{% else %}{{ tab.label }}{% endif %}{% if tab.count is not null %} <span class="n{{ tab.tone ? ' ' ~ tones[tab.tone]|default('') : '' }}">{{ tab.count }}</span>{% endif %}</a>
+{% endfor %}
+</nav>
+</section>
 
+<div class="fx-report-panel" id="report-overview" data-report-panel>
+<div class="sy-stats fx-report-kpis" aria-label="{{ 'run_report.kpi.label'|trans }}">
+{% for kpi in report.kpis %}
+<div class="sy-stat"><div class="sy-th">{{ kpi.label|trans }}</div><div class="v{{ kpi.tone ? ' ' ~ tones[kpi.tone]|default('') : '' }}">{{ kpi.value }}</div>{% if kpi.hint %}<small class="fx-stat-hint">{{ kpi.hint|trans(kpi.hintParameters) }}</small>{% endif %}</div>
+{% endfor %}
+</div>
 
-    <div class="run-report-panel" id="report-overview" data-report-panel>
-    <section class="statistics-summary run-report-kpis" aria-label="{{ 'run_report.kpi.label'|trans }}">
-        {% for kpi in report.kpis %}
-            <div class="statistics-summary-item{% if kpi.tone %} statistics-summary-item-{{ kpi.tone }}{% endif %}">
-                <span class="statistics-summary-label">{{ kpi.label|trans }}</span>
-                <span class="statistics-summary-value">{{ kpi.value }}</span>
-                {% if kpi.hint %}
-                    <span class="run-report-hint">{{ kpi.hint|trans(kpi.hintParameters) }}</span>
-                {% endif %}
-            </div>
-        {% endfor %}
-    </section>
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'run_report.overview.title'|trans }}</h2></div>
+<div class="sy-checks">
+{% set deviations = report.checkDeviations|length %}
+{% if report.checks is not empty %}
+<div class="sy-check-row{{ deviations > 0 ? ' warning' : '' }}"><span class="sy-dot {{ deviations > 0 ? 'warning' : 'ok' }}"></span><span class="n">{{ 'run_report.tabs.checks'|trans }}</span><a href="#report-checks" data-report-tab="report-checks">{{ 'run_report.overview.checks'|trans({'%ok%': report.checksWithoutDeviation|length, '%deviations%': deviations}) }}</a><span class="t"></span></div>
+{% endif %}
+{% if report.anomalies is not empty or report.unreadableStepReports is not empty %}
+<div class="sy-check-row warning"><span class="sy-dot warning"></span><span class="n">{{ 'run_report.tabs.anomalies'|trans }}</span><a href="#report-anomalies" data-report-tab="report-anomalies">{{ 'run_report.overview.anomalies'|trans({'%count%': report.anomalies|length + report.unreadableStepReports|length}) }}</a><span class="t"></span></div>
+{% endif %}
+<div class="sy-check-row"><span class="sy-dot info"></span><span class="n">{{ 'run_report.performance.critical_path'|trans }}</span><a href="#report-performance" data-report-tab="report-performance">{% if report.criticalPath is empty %}{{ absent }}{% else %}{{ report.criticalPathDuration }}{% if report.criticalPathShare is not null %} · {{ 'run_report.performance.critical_path_share'|trans({'%share%': report.criticalPathShare}) }}{% endif %}{% endif %}</a><span class="t"></span></div>
+</div>
+</section>
+</div>
 
-    <section class="section-card">
-        <div class="section-heading section-heading-compact">
-            <div><h2 class="section-title">{{ 'run_report.overview.title'|trans }}</h2></div>
-        </div>
-        <ul class="run-report-lines run-report-overview">
-            {% set deviations = report.checkDeviations|length %}
-            {% if report.checks is not empty %}
-                <li>
-                    <span class="run-report-section-label"><span class="status-badge status-badge-{{ deviations > 0 ? 'completed-with-warnings' : 'completed' }}">{{ 'run_report.tabs.checks'|trans }}</span></span>
-                    <a href="#report-checks" data-report-tab="report-checks" class="metric-value">{{ 'run_report.overview.checks'|trans({'%ok%': report.checksWithoutDeviation|length, '%deviations%': deviations}) }}</a>
-                </li>
-            {% endif %}
-            {% if report.anomalies is not empty or report.unreadableStepReports is not empty %}
-                <li>
-                    <span class="run-report-section-label"><span class="status-badge status-badge-completed-with-warnings">{{ 'run_report.tabs.anomalies'|trans }}</span></span>
-                    <a href="#report-anomalies" data-report-tab="report-anomalies" class="metric-value">{{ 'run_report.overview.anomalies'|trans({'%count%': report.anomalies|length + report.unreadableStepReports|length}) }}</a>
-                </li>
-            {% endif %}
-            <li>
-                <span class="run-report-section-label"><span class="status-badge">{{ 'run_report.performance.critical_path'|trans }}</span></span>
-                <a href="#report-performance" data-report-tab="report-performance" class="metric-value">{% if report.criticalPath is empty %}{{ constant('Fluxx\\Ui\\RunReportView::ABSENT') }}{% else %}{{ report.criticalPathDuration }}{% if report.criticalPathShare is not null %} · {{ 'run_report.performance.critical_path_share'|trans({'%share%': report.criticalPathShare}) }}{% endif %}{% endif %}</a>
-            </li>
-        </ul>
-    </section>
-    </div>
+<div class="fx-report-panel" id="report-objects" data-report-panel>
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'run_report.objects.title'|trans }}</h2><span class="sub">{{ 'run_report.objects.subtitle'|trans }}</span></div>
+{% if report.objects is empty %}
+<div class="sy-empty">{{ 'run_report.objects.empty'|trans }}</div>
+{% else %}
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(180px, 2fr) repeat(6, minmax(80px, 1fr)) minmax(100px, 1fr); --min: 860px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'run_report.objects.object'|trans }}</span>
+{% for column in ['read', 'excluded', 'written', 'created', 'rejected', 'duration', 'rate'] %}<span role="columnheader" class="r">{{ ('run_report.objects.' ~ column)|trans }}</span>{% endfor %}
+</div>
+{% for object in report.objects %}
+<div class="sy-tr" role="row">
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'run_report.objects.object'|trans }}</span><span class="strong">{{ object.label }}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.objects.read'|trans }}</span>{{ object.read }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.objects.excluded'|trans }}</span>{{ object.excluded }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.objects.written'|trans }}</span>{{ object.written }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.objects.created'|trans }}</span>{{ object.created }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.objects.rejected'|trans }}</span><span class="sy-count{{ object.rejected not in ['0', absent] ? ' bad' : '' }}">{{ object.rejected }}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.objects.duration'|trans }}</span>{{ object.duration }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.objects.rate'|trans }}</span>{{ object.rate is null ? absent : 'run_report.rate'|trans({'%rate%': object.rate}) }}</span>
+</div>
+{% endfor %}
+</div>
+</div>
+{% endif %}
+<div class="sy-foot">{{ 'run_report.objects.note'|trans }}</div>
+</section>
+</div>
 
-    <div class="run-report-panel" id="report-objects" data-report-panel>
-    <section class="section-card">
-        <div class="section-heading">
-            <div>
-                <h2 class="section-title">{{ 'run_report.objects.title'|trans }}</h2>
-                <p class="subtitle section-subtitle">{{ 'run_report.objects.subtitle'|trans }}</p>
-            </div>
-        </div>
-        {% if report.objects is empty %}
-            <section class="empty">{{ 'run_report.objects.empty'|trans }}</section>
-        {% else %}
-            <section class="workflow-list">
-                <table class="workflow-table-compact run-report-table">
-                    <thead>
-                        <tr>
-                            <th>{{ 'run_report.objects.object'|trans }}</th>
-                            <th>{{ 'run_report.objects.read'|trans }}</th>
-                            <th>{{ 'run_report.objects.excluded'|trans }}</th>
-                            <th>{{ 'run_report.objects.written'|trans }}</th>
-                            <th>{{ 'run_report.objects.created'|trans }}</th>
-                            <th>{{ 'run_report.objects.rejected'|trans }}</th>
-                            <th>{{ 'run_report.objects.duration'|trans }}</th>
-                            <th>{{ 'run_report.objects.rate'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for object in report.objects %}
-                            <tr>
-                                <td data-label="{{ 'run_report.objects.object'|trans }}"><div class="workflow-name">{{ object.label }}</div></td>
-                                <td data-label="{{ 'run_report.objects.read'|trans }}"><span class="metric-value">{{ object.read }}</span></td>
-                                <td data-label="{{ 'run_report.objects.excluded'|trans }}"><span class="metric-value">{{ object.excluded }}</span></td>
-                                <td data-label="{{ 'run_report.objects.written'|trans }}"><span class="metric-value">{{ object.written }}</span></td>
-                                <td data-label="{{ 'run_report.objects.created'|trans }}"><span class="metric-value">{{ object.created }}</span></td>
-                                <td data-label="{{ 'run_report.objects.rejected'|trans }}"><span class="metric-value{% if object.rejected not in ['0', constant('Fluxx\\Ui\\RunReportView::ABSENT')] %} metric-error{% endif %}">{{ object.rejected }}</span></td>
-                                <td data-label="{{ 'run_report.objects.duration'|trans }}"><span class="metric-value">{{ object.duration }}</span></td>
-                                <td data-label="{{ 'run_report.objects.rate'|trans }}"><span class="metric-value">{{ object.rate is null ? constant('Fluxx\\Ui\\RunReportView::ABSENT') : 'run_report.rate'|trans({'%rate%': object.rate}) }}</span></td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </section>
-        {% endif %}
-        <p class="table-note">{{ 'run_report.objects.note'|trans }}</p>
-    </section>
-    </div>
+{% if report.links is not empty %}
+<div class="fx-report-panel" id="report-links" data-report-panel>
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'run_report.links.title'|trans }}</h2><span class="sub">{{ 'run_report.links.subtitle'|trans }}</span></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(200px, 2fr) repeat(6, minmax(80px, 1fr)) minmax(100px, 1fr); --min: 880px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'run_report.links.link'|trans }}</span>
+{% for column in ['read', 'excluded', 'written', 'removed', 'rejected', 'duration', 'rate'] %}<span role="columnheader" class="r">{{ ('run_report.links.' ~ column)|trans }}</span>{% endfor %}
+</div>
+{% for link in report.links %}
+<div class="sy-tr" role="row">
+<span role="cell" class="cell-stack wrap"><span class="sy-cell-label">{{ 'run_report.links.link'|trans }}</span><span class="strong">{{ link.label }}</span>{% if link.source %}<small>{{ link.source }}</small>{% endif %}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.links.read'|trans }}</span>{{ link.read }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.links.excluded'|trans }}</span>{{ link.excluded }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.links.written'|trans }}</span>{{ link.written }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.links.removed'|trans }}</span>{{ link.removed }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.links.rejected'|trans }}</span><span class="sy-count{{ link.rejected not in ['0', absent] ? ' bad' : '' }}">{{ link.rejected }}</span></span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.links.duration'|trans }}</span>{{ link.duration }}</span>
+<span role="cell" class="r"><span class="sy-cell-label">{{ 'run_report.links.rate'|trans }}</span>{{ link.rate is null ? absent : 'run_report.rate'|trans({'%rate%': link.rate}) }}</span>
+</div>
+{% endfor %}
+</div>
+</div>
+<div class="sy-foot">{{ 'run_report.links.note'|trans }}</div>
+</section>
+</div>
+{% endif %}
 
-    {% if report.links is not empty %}
-    <div class="run-report-panel" id="report-links" data-report-panel>
-        <section class="section-card">
-            <div class="section-heading">
-                <div>
-                    <h2 class="section-title">{{ 'run_report.links.title'|trans }}</h2>
-                    <p class="subtitle section-subtitle">{{ 'run_report.links.subtitle'|trans }}</p>
-                </div>
-            </div>
-            <section class="workflow-list">
-                <table class="workflow-table-compact run-report-table">
-                    <thead>
-                        <tr>
-                            <th>{{ 'run_report.links.link'|trans }}</th>
-                            <th>{{ 'run_report.links.read'|trans }}</th>
-                            <th>{{ 'run_report.links.excluded'|trans }}</th>
-                            <th>{{ 'run_report.links.written'|trans }}</th>
-                            <th>{{ 'run_report.links.removed'|trans }}</th>
-                            <th>{{ 'run_report.links.rejected'|trans }}</th>
-                            <th>{{ 'run_report.links.duration'|trans }}</th>
-                            <th>{{ 'run_report.links.rate'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for link in report.links %}
-                            <tr>
-                                <td data-label="{{ 'run_report.links.link'|trans }}"><div class="workflow-name">{{ link.label }}</div>{% if link.source %}<div class="item-code">{{ link.source }}</div>{% endif %}</td>
-                                <td data-label="{{ 'run_report.links.read'|trans }}"><span class="metric-value">{{ link.read }}</span></td>
-                                <td data-label="{{ 'run_report.links.excluded'|trans }}"><span class="metric-value">{{ link.excluded }}</span></td>
-                                <td data-label="{{ 'run_report.links.written'|trans }}"><span class="metric-value">{{ link.written }}</span></td>
-                                <td data-label="{{ 'run_report.links.removed'|trans }}"><span class="metric-value">{{ link.removed }}</span></td>
-                                <td data-label="{{ 'run_report.links.rejected'|trans }}"><span class="metric-value{% if link.rejected not in ['0', constant('Fluxx\\Ui\\RunReportView::ABSENT')] %} metric-error{% endif %}">{{ link.rejected }}</span></td>
-                                <td data-label="{{ 'run_report.links.duration'|trans }}"><span class="metric-value">{{ link.duration }}</span></td>
-                                <td data-label="{{ 'run_report.links.rate'|trans }}"><span class="metric-value">{{ link.rate is null ? constant('Fluxx\\Ui\\RunReportView::ABSENT') : 'run_report.rate'|trans({'%rate%': link.rate}) }}</span></td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </section>
-            <p class="table-note">{{ 'run_report.links.note'|trans }}</p>
-        </section>
-    </div>
-    {% endif %}
+{% if report.checks is not empty %}
+<div class="fx-report-panel" id="report-checks" data-report-panel>
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'run_report.checks.title'|trans }}</h2><span class="sub">{{ 'run_report.checks.summary'|trans({'%ok%': report.checksWithoutDeviation|length, '%deviations%': report.checkDeviations|length}) }}</span></div>
+{% set grid = report.checkGrid %}
+{% if grid.rows is not empty %}
+<div class="sy-table-wrap">
+<div class="sy-table fx-check-grid" role="table" style="--cols: minmax(180px, 2fr) repeat({{ grid.columns|length }}, minmax(80px, 1fr)); --min: {{ 200 + grid.columns|length * 90 }}px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'run_report.checks.subject'|trans }}</span>
+{% for column in grid.columns %}<span role="columnheader" class="c">{{ column }}</span>{% endfor %}
+</div>
+{% for row in grid.rows %}
+<div class="sy-tr" role="row">
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'run_report.checks.subject'|trans }}</span><span class="strong">{{ row.subject }}</span></span>
+{% for cell in row.cells %}
+<span role="cell" class="c"><span class="sy-cell-label">{{ grid.columns[loop.index0] }}</span>
+{% if cell is null %}<span class="sy-mu">{{ absent }}</span>
+{% elseif cell.check.tone == 'completed' %}<span class="sy-text-ok" title="{{ 'run_report.checks.cell_title'|trans({'%expected%': cell.check.expected, '%actual%': cell.check.actual}) }}">✓</span>
+{% else %}<a href="#report-check-{{ cell.index }}" class="fx-deviation-cell" title="{{ 'run_report.checks.cell_title'|trans({'%expected%': cell.check.expected, '%actual%': cell.check.actual}) }}">{{ cell.check.actual }}</a>
+{% endif %}</span>
+{% endfor %}
+</div>
+{% endfor %}
+</div>
+</div>
+<div class="sy-foot">{{ 'run_report.checks.grid_note'|trans }}</div>
+{% endif %}
+</section>
 
-    {% if report.checks is not empty %}
-    <div class="run-report-panel" id="report-checks" data-report-panel>
-    <section class="section-card">
-        <div class="section-heading">
-            <div>
-                <h2 class="section-title">{{ 'run_report.checks.title'|trans }}</h2>
-                <p class="subtitle section-subtitle">{{ 'run_report.checks.summary'|trans({'%ok%': report.checksWithoutDeviation|length, '%deviations%': report.checkDeviations|length}) }}</p>
-            </div>
-        </div>
-        {% set grid = report.checkGrid %}
-        {% if grid.rows is not empty %}
-            <section class="workflow-list">
-                <table class="workflow-table-compact run-report-table run-report-check-grid">
-                    <thead>
-                        <tr>
-                            <th>{{ 'run_report.checks.subject'|trans }}</th>
-                            {% for column in grid.columns %}<th>{{ column }}</th>{% endfor %}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in grid.rows %}
-                            <tr>
-                                <td data-label="{{ 'run_report.checks.subject'|trans }}"><div class="workflow-name">{{ row.subject }}</div></td>
-                                {% for cell in row.cells %}
-                                    <td data-label="{{ grid.columns[loop.index0] }}">
-                                        {% if cell is null %}
-                                            <span class="run-report-check-cell is-absent">{{ constant('Fluxx\\Ui\\RunReportView::ABSENT') }}</span>
-                                        {% elseif cell.check.tone == 'completed' %}
-                                            <span class="run-report-check-cell is-ok" title="{{ 'run_report.checks.cell_title'|trans({'%expected%': cell.check.expected, '%actual%': cell.check.actual}) }}">✓</span>
-                                        {% else %}
-                                            <a href="#report-check-{{ cell.index }}" class="run-report-check-cell is-deviation" title="{{ 'run_report.checks.cell_title'|trans({'%expected%': cell.check.expected, '%actual%': cell.check.actual}) }}">{{ cell.check.actual }}</a>
-                                        {% endif %}
-                                    </td>
-                                {% endfor %}
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </section>
-            <p class="table-note">{{ 'run_report.checks.grid_note'|trans }}</p>
-        {% endif %}
-    </section>
+{% if report.checkDeviations is not empty %}
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'run_report.checks.deviations'|trans }}</h2></div>
+<ol class="fx-deviations">
+{% for check in report.checks %}
+{% if check.tone != 'completed' %}
+<li id="report-check-{{ loop.index0 }}">
+<div class="fx-deviation-head"><b>{% if check.subject %}{{ check.subject }} · {% endif %}{{ check.name }}</b><span>{{ 'run_report.checks.expected_found'|trans({'%expected%': check.expected, '%actual%': check.actual}) }}</span></div>
+{% if check.hint %}<p>{{ check.hint }}</p>{% endif %}
+<div class="fx-chips">{% for sample in check.samples %}<span class="sy-chip">{{ sample }}</span>{% endfor %}<small>{{ check.step }}</small></div>
+</li>
+{% endif %}
+{% endfor %}
+</ol>
+</section>
+{% endif %}
 
-    {% if report.checkDeviations is not empty %}
-        <section class="section-card">
-            <div class="section-heading section-heading-compact">
-                <div><h2 class="section-title">{{ 'run_report.checks.deviations'|trans }}</h2></div>
-            </div>
-            <div class="run-report-check-cards">
-                {% for check in report.checks %}
-                    {% if check.tone != 'completed' %}
-                        <article class="run-report-check-card" id="report-check-{{ loop.index0 }}">
-                            <div class="run-report-check-card-head">
-                                <span class="workflow-name">{% if check.subject %}{{ check.subject }} · {% endif %}{{ check.name }}</span>
-                                <span class="metric-value">{{ 'run_report.checks.expected_found'|trans({'%expected%': check.expected, '%actual%': check.actual}) }}</span>
-                            </div>
-                            {% if check.hint %}<p class="run-report-hint">{{ check.hint }}</p>{% endif %}
-                            {% if check.samples is not empty %}
-                                <div class="run-report-check-samples">{% for sample in check.samples %}<span class="item-code">{{ sample }}</span>{% endfor %}</div>
-                            {% endif %}
-                            <span class="item-code run-report-check-step">{{ check.step }}</span>
-                        </article>
-                    {% endif %}
-                {% endfor %}
-            </div>
-        </section>
-    {% endif %}
+{% if report.checksWithoutDeviation is not empty %}
+<details class="sy-collapse fx-block">
+<summary>{{ sy_icon('chevron', 'sm') }}{{ 'run_report.checks.without_deviation'|trans({'%count%': report.checksWithoutDeviation|length}) }}</summary>
+<dl class="sy-kv sy-pad" style="--kv-label: minmax(0, 1fr)">
+{% for check in report.checksWithoutDeviation %}
+<dt>{% if check.subject %}{{ check.subject }} · {% endif %}{{ check.name }}</dt>
+<dd>{{ check.actual }}</dd>
+{% endfor %}
+</dl>
+</details>
+{% endif %}
+</div>
+{% endif %}
 
-    {% if report.checksWithoutDeviation is not empty %}
-        <section class="section-card">
-            <details class="run-report-check-ok">
-                <summary class="section-title">{{ 'run_report.checks.without_deviation'|trans({'%count%': report.checksWithoutDeviation|length}) }}</summary>
-                <ul class="run-report-lines">
-                    {% for check in report.checksWithoutDeviation %}
-                        <li><span class="workflow-name">{% if check.subject %}{{ check.subject }} · {% endif %}{{ check.name }}</span><span class="metric-value">{{ check.actual }}</span></li>
-                    {% endfor %}
-                </ul>
-            </details>
-        </section>
-    {% endif %}
-    </div>
-    {% endif %}
+{% if report.anomalies is not empty or report.unreadableStepReports is not empty %}
+<div class="fx-report-panel" id="report-anomalies" data-report-panel>
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'run_report.anomalies.title'|trans }}</h2><span class="sub">{{ 'run_report.anomalies.subtitle'|trans }}</span></div>
+{% if report.unreadableStepReports is not empty %}
+<div class="sy-pad"><div class="sy-notice warning fx-flat"><span class="sy-dot warning" aria-hidden="true"></span><div class="fx-notice-body"><span>{{ 'run_report.anomalies.unreadable'|trans }}</span>
+<dl class="sy-kv">
+{% for unreadable in report.unreadableStepReports %}
+<dt>{{ unreadable.step }}</dt>
+<dd>{{ unreadable.message }}</dd>
+{% endfor %}
+</dl></div></div></div>
+{% endif %}
+{% if report.anomalies is empty %}
+<div class="sy-empty">{{ 'run_report.anomalies.empty'|trans }}</div>
+{% else %}
+<div class="fx-anomalies">
+{% for anomaly in report.anomalies %}
+<details class="sy-collapse fx-flush">
+<summary>{{ sy_icon('chevron', 'sm') }}<span class="sy-badge {{ tones[anomaly.tone]|default('neutral') }}">{{ anomaly.kindKey|trans }}</span><span class="fx-anomaly-title"><b>{% if anomaly.titleKey %}{{ anomaly.titleKey|trans({'%object%': anomaly.title}) }}{% else %}{{ anomaly.title }}{% endif %}</b>{% if anomaly.source %}<small>{{ anomaly.source }}</small>{% endif %}</span><span class="meta">{{ anomaly.countKey|trans({'%count%': anomaly.count}) }}</span></summary>
+<dl class="sy-kv sy-pad fx-anomaly-lines" style="--kv-label: minmax(120px, 30%)">
+{% for line in anomaly.lines %}
+<dt>{{ line.key }}</dt>
+<dd>{{ line.value }}</dd>
+{% endfor %}
+</dl>
+{% if anomaly.hiddenLines > 0 %}<div class="sy-foot">{{ 'run_report.anomalies.hidden_lines'|trans({'%count%': anomaly.hiddenLines}) }}</div>{% endif %}
+</details>
+{% endfor %}
+</div>
+{% endif %}
+</section>
+</div>
+{% endif %}
 
-    {% if report.anomalies is not empty or report.unreadableStepReports is not empty %}
-    <div class="run-report-panel" id="report-anomalies" data-report-panel>
-    <section class="section-card">
-        <div class="section-heading">
-            <div>
-                <h2 class="section-title">{{ 'run_report.anomalies.title'|trans }}</h2>
-                <p class="subtitle section-subtitle">{{ 'run_report.anomalies.subtitle'|trans }}</p>
-            </div>
-        </div>
-        {% if report.unreadableStepReports is not empty %}
-            <div class="detail-message detail-message-warning run-report-unreadable">
-                <div class="detail-message-body">{{ 'run_report.anomalies.unreadable'|trans }}</div>
-                <ul class="run-report-lines">
-                    {% for unreadable in report.unreadableStepReports %}
-                        <li><span class="item-code">{{ unreadable.step }}</span><span>{{ unreadable.message }}</span></li>
-                    {% endfor %}
-                </ul>
-            </div>
-        {% endif %}
-        {% if report.anomalies is empty %}
-            <section class="empty">{{ 'run_report.anomalies.empty'|trans }}</section>
-        {% else %}
-            <div class="run-report-anomalies">
-                {% for anomaly in report.anomalies %}
-                    <details class="run-report-anomaly">
-                        <summary class="run-report-anomaly-summary">
-                            <span class="status-badge status-badge-{{ anomaly.tone }}">{{ anomaly.kindKey|trans }}</span>
-                            <span class="run-report-anomaly-title">
-                                <span class="workflow-name">{% if anomaly.titleKey %}{{ anomaly.titleKey|trans({'%object%': anomaly.title}) }}{% else %}{{ anomaly.title }}{% endif %}</span>
-                                {% if anomaly.source %}<span class="item-code">{{ anomaly.source }}</span>{% endif %}
-                            </span>
-                            <span class="metric-value">{{ anomaly.countKey|trans({'%count%': anomaly.count}) }}</span>
-                        </summary>
-                        <ul class="run-report-lines">
-                            {% for line in anomaly.lines %}
-                                <li><span class="item-code">{{ line.key }}</span><span class="metric-value">{{ line.value }}</span></li>
-                            {% endfor %}
-                        </ul>
-                        {% if anomaly.hiddenLines > 0 %}
-                            <p class="table-note">{{ 'run_report.anomalies.hidden_lines'|trans({'%count%': anomaly.hiddenLines}) }}</p>
-                        {% endif %}
-                    </details>
-                {% endfor %}
-            </div>
-        {% endif %}
-    </section>
-    </div>
-    {% endif %}
+<div class="fx-report-panel" id="report-performance" data-report-panel>
+<section class="sy-panel fx-timeline">
+<div class="sy-ph">
+<h2>{{ 'run_report.performance.title'|trans }}</h2>
+<div class="sy-legend"><span><i class="running"></i>{{ 'run_report.performance.legend_critical'|trans }}</span><span><i class="off"></i>{{ 'run_report.performance.legend_other'|trans }}</span></div>
+</div>
+<p class="fx-ph-note">{{ 'run_report.performance.subtitle'|trans }}</p>
+{% if not report.hasTiming %}
+<div class="sy-empty">{{ 'run_show.timeline_empty'|trans }}</div>
+{% else %}
+<div class="fx-tl fx-tl-report">
+{% for row in report.timelineRows %}
+{% include '@Fluxx/workflow/_run_timeline_row.html.twig' with {
+    step: row.step,
+    stepUrl: path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': row.step.code}),
+    barLabel: row.rate is null ? row.duration : row.duration ~ ' · ' ~ 'run_report.rate'|trans({'%rate%': row.rate}),
+    barClass: row.critical ? 'is-critical' : '',
+    preserved: row.preserved,
+} only %}
+{% endfor %}
+</div>
+{% if report.shortStepCount > 0 %}
+<div class="sy-foot">{{ 'run_report.performance.short_steps'|trans({'%count%': report.shortStepCount}) }}{% if report.shortPreservedCount > 0 %} {{ 'run_report.performance.short_steps_preserved'|trans({'%count%': report.shortPreservedCount}) }}{% endif %}</div>
+{% endif %}
+{% endif %}
+</section>
 
-    <div class="run-report-panel" id="report-performance" data-report-panel>
-    <section class="section-card run-timeline-card">
-        <div class="section-heading">
-            <div>
-                <h2 class="section-title">{{ 'run_report.performance.title'|trans }}</h2>
-                <p class="subtitle section-subtitle">{{ 'run_report.performance.subtitle'|trans }}</p>
-            </div>
-            <div class="execution-status-legend">
-                <span class="execution-status-legend-item"><span class="run-report-swatch run-report-swatch-critical" aria-hidden="true"></span>{{ 'run_report.performance.legend_critical'|trans }}</span>
-                <span class="execution-status-legend-item"><span class="run-report-swatch" aria-hidden="true"></span>{{ 'run_report.performance.legend_other'|trans }}</span>
-            </div>
-        </div>
+<div class="sy-stats fx-report-cards">
+<div class="sy-stat">
+<div class="sy-th">{{ 'run_report.performance.critical_path'|trans }}</div>
+{% if report.criticalPath is empty %}
+<div class="v">{{ absent }}</div>
+{% else %}
+<div class="v fx-stat-text">{% for step in report.criticalPath %}{{ step.name }} ({{ step.duration }}){% if not loop.last %} → {% endif %}{% endfor %}</div>
+<small class="fx-stat-hint">{{ report.criticalPathDuration }}{% if report.criticalPathShare is not null %} · {{ 'run_report.performance.critical_path_share'|trans({'%share%': report.criticalPathShare}) }}{% endif %}</small>
+{% endif %}
+</div>
+<div class="sy-stat">
+<div class="sy-th">{{ 'run_report.performance.longest_step'|trans }}</div>
+{% if report.longestStep is null %}
+<div class="v">{{ absent }}</div>
+{% else %}
+<div class="v fx-stat-text">{{ report.longestStep.name }} ({{ report.longestStep.duration }})</div>
+<small class="fx-stat-hint">{{ report.longestStep.code }} · {{ 'run_report.performance.processed'|trans({'%count%': report.longestStep.processed}) }}{% if report.longestStep.rate is not null %} · {{ 'run_report.rate'|trans({'%rate%': report.longestStep.rate}) }}{% endif %}</small>
+{% endif %}
+</div>
+<div class="sy-stat">
+<div class="sy-th">{{ 'run_report.performance.memory_peak'|trans }}</div>
+{% if report.memoryPeak is null %}
+<div class="v">{{ absent }}</div>
+{% else %}
+<div class="v">{{ report.memoryPeak.value }}</div>
+<small class="fx-stat-hint">{{ report.memoryPeak.name }} · {{ report.memoryPeak.code }}</small>
+{% endif %}
+</div>
+</div>
+</div>
 
-        {% if not report.hasTiming %}
-            <section class="empty">{{ 'run_show.timeline_empty'|trans }}</section>
-        {% else %}
-            <div class="run-timeline run-report-timeline">
-                {% for row in report.timelineRows %}
-                    {% include '@Fluxx/workflow/_run_timeline_row.html.twig' with {
-                        step: row.step,
-                        stepUrl: path('fluxx_workflow_step_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'stepCode': row.step.code}),
-                        barLabel: row.rate is null ? row.duration : row.duration ~ ' · ' ~ 'run_report.rate'|trans({'%rate%': row.rate}),
-                        barClass: row.critical ? 'is-critical' : '',
-                        preserved: row.preserved,
-                    } only %}
-                {% endfor %}
-            </div>
-            {% if report.shortStepCount > 0 %}
-                <p class="table-note">
-                    {{ 'run_report.performance.short_steps'|trans({'%count%': report.shortStepCount}) }}
-                    {% if report.shortPreservedCount > 0 %}{{ 'run_report.performance.short_steps_preserved'|trans({'%count%': report.shortPreservedCount}) }}{% endif %}
-                </p>
-            {% endif %}
-        {% endif %}
-
-        <div class="statistics-summary run-report-cards">
-            <div class="statistics-summary-item">
-                <span class="statistics-summary-label">{{ 'run_report.performance.critical_path'|trans }}</span>
-                {% if report.criticalPath is empty %}
-                    <span class="run-report-card-value">{{ constant('Fluxx\\Ui\\RunReportView::ABSENT') }}</span>
-                {% else %}
-                    <span class="run-report-card-value">
-                        {% for step in report.criticalPath %}{{ step.name }} ({{ step.duration }}){% if not loop.last %} → {% endif %}{% endfor %}
-                    </span>
-                    <span class="run-report-hint">
-                        {{ report.criticalPathDuration }}{% if report.criticalPathShare is not null %} · {{ 'run_report.performance.critical_path_share'|trans({'%share%': report.criticalPathShare}) }}{% endif %}
-                    </span>
-                {% endif %}
-            </div>
-            <div class="statistics-summary-item">
-                <span class="statistics-summary-label">{{ 'run_report.performance.longest_step'|trans }}</span>
-                {% if report.longestStep is null %}
-                    <span class="run-report-card-value">{{ constant('Fluxx\\Ui\\RunReportView::ABSENT') }}</span>
-                {% else %}
-                    <span class="run-report-card-value">{{ report.longestStep.name }} ({{ report.longestStep.duration }})</span>
-                    <span class="run-report-hint">
-                        <span class="item-code">{{ report.longestStep.code }}</span>
-                        {{ 'run_report.performance.processed'|trans({'%count%': report.longestStep.processed}) }}{% if report.longestStep.rate is not null %} · {{ 'run_report.rate'|trans({'%rate%': report.longestStep.rate}) }}{% endif %}
-                    </span>
-                {% endif %}
-            </div>
-            <div class="statistics-summary-item">
-                <span class="statistics-summary-label">{{ 'run_report.performance.memory_peak'|trans }}</span>
-                {% if report.memoryPeak is null %}
-                    <span class="run-report-card-value">{{ constant('Fluxx\\Ui\\RunReportView::ABSENT') }}</span>
-                {% else %}
-                    <span class="run-report-card-value">{{ report.memoryPeak.value }}</span>
-                    <span class="run-report-hint">{{ report.memoryPeak.name }} <span class="item-code">{{ report.memoryPeak.code }}</span></span>
-                {% endif %}
-            </div>
-        </div>
-    </section>
-    </div>
-
-    {% for section in report.sections %}
-        <div class="run-report-panel" id="report-section-{{ loop.index }}" data-report-panel>
-        <section class="section-card run-report-section">
-            <div class="section-heading section-heading-compact">
-                <div>
-                    <h2 class="section-title">{{ section.title }}</h2>
-                    <p class="subtitle section-subtitle">{{ 'run_report.sections.subtitle'|trans }}</p>
-                </div>
-            </div>
-            {% if not section.available %}
-                <div class="detail-message detail-message-warning">
-                    <div class="detail-message-body">{{ 'run_report.sections.unavailable'|trans }}{% if section.message %} {{ section.message }}{% endif %}</div>
-                </div>
-            {% elseif section.lines is empty %}
-                <section class="empty">{{ 'run_report.sections.empty'|trans }}</section>
-            {% else %}
-                <ul class="run-report-lines run-report-section-lines">
-                    {% for line in section.lines %}
-                        <li>
-                            <span class="run-report-section-label">
-                                {% if line.status %}<span class="status-badge status-badge-{{ line.tone }}">{{ line.status }}</span>{% endif %}
-                                <span class="workflow-name">{{ line.label }}</span>
-                            </span>
-                            {% if line.detail is not null %}<span class="metric-value">{{ line.detail }}</span>{% endif %}
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-        </section>
-        </div>
-    {% endfor %}
+{% for section in report.sections %}
+<div class="fx-report-panel" id="report-section-{{ loop.index }}" data-report-panel>
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ section.title }}</h2><span class="sub">{{ 'run_report.sections.subtitle'|trans }}</span></div>
+{% if not section.available %}
+<div class="sy-pad"><div class="sy-notice warning fx-flat"><span class="sy-dot warning" aria-hidden="true"></span><span>{{ 'run_report.sections.unavailable'|trans }}{% if section.message %} {{ section.message }}{% endif %}</span></div></div>
+{% elseif section.lines is empty %}
+<div class="sy-empty">{{ 'run_report.sections.empty'|trans }}</div>
+{% else %}
+<div class="sy-checks">
+{% for line in section.lines %}
+{% set tone = tones[line.tone]|default('neutral') %}
+<div class="sy-check-row{{ tone in ['warning', 'bad'] ? ' ' ~ tone : '' }}"><span class="sy-dot {{ tone }}"></span><span class="n">{{ line.label }}</span><span>{{ line.detail }}</span><span class="t">{% if line.status %}<span class="sy-badge {{ tone }}">{{ line.status }}</span>{% endif %}</span></div>
+{% endfor %}
+</div>
+{% endif %}
+</section>
+</div>
+{% endfor %}
 {% endif %}
 </div>

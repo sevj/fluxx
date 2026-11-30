@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Repository\WorkflowRunRepository;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 #[ORM\Entity(repositoryClass: WorkflowRunRepository::class)]
 #[ORM\Table(name: 'fluxx_workflow_run')]
@@ -54,13 +55,13 @@ class WorkflowRun
     #[ORM\Column(type: 'json')]
     private array $metadata;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME)]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $startedAt = null;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $finishedAt = null;
 
     #[ORM\Column(length: 190, nullable: true)]

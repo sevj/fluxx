@@ -7,21 +7,20 @@
 }) }}
 
 {% for loop_view in workflow.loops %}
-    <section class="workflow-loop-frame" aria-label="{{ 'workflow_show.loop_frame'|trans({'%name%': loop_view.name}) }}">
-        <header class="workflow-loop-frame-head">
-            <span class="workflow-loop-glyph" aria-hidden="true">↻</span>
-            <span class="workflow-loop-name">{{ loop_view.name }}</span>
-            <span class="workflow-loop-kind">{{ 'step_type.loop'|trans }}</span>
-            <span class="workflow-loop-params">
-                <span>{{ 'workflow_show.loop_max_iterations'|trans({'%count%': loop_view.maxIterations}) }}</span>
-                <span>{{ loop_view.isPipelined ? 'workflow_show.loop_in_flight'|trans({'%count%': loop_view.maxInFlight}) : 'workflow_show.loop_sequential'|trans }}</span>
-                {% if loop_view.pruneCompletedIterations %}<span>{{ 'workflow_show.loop_pruned'|trans }}</span>{% endif %}
-            </span>
-        </header>
-        {{ include('@Fluxx/workflow/_step_graph.html.twig', {
-            graph: {columns: loop_view.graphColumnCount, rows: loop_view.graphRowCount, viewBox: loop_view.graphViewBox, edges: loop_view.graphEdges, stepRows: loop_view.stepRows},
-            arrow_id: 'workflow-loop-arrow-' ~ loop_view.code,
-        }) }}
-        <p class="workflow-loop-back">{{ 'workflow_show.loop_repeat'|trans }}</p>
-    </section>
+<section class="fx-loop-frame" aria-label="{{ 'workflow_show.loop_frame'|trans({'%name%': loop_view.name}) }}">
+<header class="fx-loop-head">
+<span class="sy-step loop"><i></i>{{ 'step_type.loop'|trans }}</span>
+<b>{{ loop_view.name }}</b>
+<span class="fx-loop-params">
+<span>{{ 'workflow_show.loop_max_iterations'|trans({'%count%': loop_view.maxIterations}) }}</span>
+<span>{{ loop_view.isPipelined ? 'workflow_show.loop_in_flight'|trans({'%count%': loop_view.maxInFlight}) : 'workflow_show.loop_sequential'|trans }}</span>
+{% if loop_view.pruneCompletedIterations %}<span>{{ 'workflow_show.loop_pruned'|trans }}</span>{% endif %}
+</span>
+</header>
+{{ include('@Fluxx/workflow/_step_graph.html.twig', {
+    graph: {columns: loop_view.graphColumnCount, rows: loop_view.graphRowCount, viewBox: loop_view.graphViewBox, edges: loop_view.graphEdges, stepRows: loop_view.stepRows},
+    arrow_id: 'workflow-loop-arrow-' ~ loop_view.code,
+}) }}
+<p class="fx-loop-back">↺ {{ 'workflow_show.loop_repeat'|trans }}</p>
+</section>
 {% endfor %}

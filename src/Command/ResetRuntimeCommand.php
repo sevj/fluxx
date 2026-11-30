@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Command;
 
 use Doctrine\DBAL\Connection;
+use Fluxx\Persistence\FluxxTables;
 use Fluxx\Runtime\FluxxTransports;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -19,6 +20,7 @@ final class ResetRuntimeCommand extends Command
     public function __construct(
         private readonly Connection $connection,
         private readonly FluxxTransports $transports,
+        private readonly FluxxTables $tables = new FluxxTables(),
     ) {
         parent::__construct();
     }
@@ -27,7 +29,7 @@ final class ResetRuntimeCommand extends Command
     {
         $this
             ->addOption('force', null, InputOption::VALUE_NONE, 'Execute without confirmation.')
-            ->addOption('keep-worker-state', null, InputOption::VALUE_NONE, 'Do not truncate fluxx_runtime_worker_state.');
+            ->addOption('keep-worker-state', null, InputOption::VALUE_NONE, 'Do not truncate the runtime worker state table.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -78,14 +80,14 @@ final class ResetRuntimeCommand extends Command
             }
 
             $tables = [
-                'fluxx_workflow_payload',
-                'fluxx_workflow_step_run',
-                'fluxx_workflow_execution_lock',
-                'fluxx_workflow_run',
+                $this->tables->name('workflow_payload'),
+                $this->tables->name('workflow_step_run'),
+                $this->tables->name('workflow_execution_lock'),
+                $this->tables->name('workflow_run'),
             ];
 
             if (!$keepWorkerState) {
-                array_unshift($tables, 'fluxx_runtime_worker_state');
+                array_unshift($tables, $this->tables->name('runtime_worker_state'));
             }
 
             $this->connection->executeStatement(\sprintf(

@@ -15,7 +15,6 @@
 <div class="sy-head">
 <div>
 <h1>{{ 'workflow_index.heading'|trans }}</h1>
-<div class="sub">{{ 'workflow_index.subtitle'|trans }}</div>
 </div>
 </div>
 
@@ -46,9 +45,9 @@
 </div>
 {% for group in workflowPage.groups %}
 {% set category = group.category ?: 'workflow_index.uncategorized'|trans %}
-<div class="sy-group" role="row" tabindex="0" data-workflow-group aria-expanded="{{ searchQuery ? 'true' : 'false' }}" aria-label="{{ 'workflow_index.toggle_group'|trans({'%category%': category}) }}"><svg class="fx-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4.5 3 7.5 6 4.5 9"></path></svg>{{ category }}<span class="n">{{ group.items|length }}</span></div>
+<div class="sy-group" role="row" tabindex="0" data-workflow-group aria-expanded="true" aria-label="{{ 'workflow_index.toggle_group'|trans({'%category%': category}) }}"><svg class="fx-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4.5 3 7.5 6 4.5 9"></path></svg>{{ category }}<span class="n">{{ group.items|length }}</span></div>
 {% for workflow in group.items %}
-<a class="sy-tr" role="row" href="{{ path('fluxx_workflow_show', {'code': workflow.code}) }}" data-workflow-item data-search-text="{{ [workflow.name, workflow.code, workflow.sourceSystem, workflow.targetSystem, workflow.description, group.category]|join(' ')|lower }}"{% if not searchQuery %} hidden{% endif %}>
+<a class="sy-tr" role="row" href="{{ path('fluxx_workflow_show', {'code': workflow.code}) }}" data-workflow-item data-search-text="{{ [workflow.name, workflow.code, workflow.sourceSystem, workflow.targetSystem, workflow.description, group.category]|join(' ')|lower }}">
 <span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'workflow_index.workflow'|trans }}</span><span class="strong">{{ workflow.name }}</span>{% if workflow.description %}<small>{{ workflow.description }}</small>{% endif %}</span>
 <span role="cell"><span class="sy-cell-label">{{ 'workflow_index.code'|trans }}</span>{{ workflow.code }}</span>
 <span role="cell"><span class="sy-cell-label">{{ 'workflow_index.source_system'|trans }}</span><span class="sy-chip">{{ workflow.sourceSystem }}</span></span>

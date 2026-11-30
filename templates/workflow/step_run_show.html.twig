@@ -8,486 +8,230 @@
 {% block crumbs %}<a href="{{ path('fluxx_workflow_index') }}">{{ 'workflow_index.heading'|trans|lower }}</a> <span class="slash">/</span> <a href="{{ path('fluxx_workflow_show', {'code': stepRun.workflowCode}) }}">{{ stepRun.workflowCode }}</a> <span class="slash">/</span> <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}">{{ stepRun.runId|slice(0, 12) }}…</a> <span class="slash">/</span> <span class="here">{{ stepRun.stepCode }}</span>{% endblock %}
 
 {% block content %}
-    {% set can_operate = is_granted('FLUXX_OPERATE') %}
-    <div class="page-stack">
-        <header class="sy-head">
-            <div>
-                <h1>{{ stepRun.stepName }} {{ status.badge(stepRun.stepStatus, null, 'lg') }}</h1>
-                <div class="sub">{{ stepRun.stepCode }}
-                {% if stepRun.iteration %} · <span class="sy-chip">{{ 'step_run_show.loop_batch'|trans({'%iteration%': stepRun.iteration, '%loop%': stepRun.loopCode}) }}</span>{% if stepRun.loopCursorJson %} <span title="{{ 'step_run_show.loop_cursor'|trans }}">{{ 'step_run_show.loop_cursor'|trans }} {{ stepRun.loopCursorJson }}</span>{% endif %}{% endif %}
-                {% if stepRun.pollAttempts > 0 %} · <span class="sy-chip">{{ 'step_run_show.poll_attempts'|trans({'%count%': stepRun.pollAttempts}) }}</span>{% if stepRun.pollMessage %} « {{ stepRun.pollMessage }} »{% endif %}{% endif %}
-                </div>
-            </div>
-            <div class="sy-actions">
-                {% if can_operate and stepRun.workflowStatus in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
-                    <form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}" data-confirm="{{ 'workflow_show.cancel_confirm'|trans }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ stepRun.runId) }}">
-                        <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_step_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': stepRun.stepCode}) }}">
-                        <button type="submit" class="sy-btn dng">{{ icons.icon('x') }}{{ 'workflow_show.cancel_run'|trans }}</button>
-                    </form>
-                {% endif %}
-                {% if can_operate and stepRun.canRelaunch %}
-                    <a href="#manual-operations" class="sy-btn">{{ icons.icon('refresh-cw') }}{{ 'step_run_show.retry_step'|trans }}</a>
-                {% endif %}
-                <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}" class="sy-btn">{{ icons.icon('zap') }}{{ stepRun.runId|slice(0, 12) }}…</a>
-                <a href="{{ path('fluxx_workflow_show', {'code': stepRun.workflowCode}) }}" class="sy-btn">{{ icons.icon('arrow-left') }}{{ 'step_run_show.back'|trans }}</a>
-            </div>
-        </header>
+{% set can_operate = is_granted('FLUXX_OPERATE') %}
+{% set run_url = path('fluxx_workflow_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) %}
+{# The relaunch form is open on a step that went wrong; on another one it waits behind its summary. #}
+{% set relaunch_open = stepRun.stepStatus in ['failed', 'partially_failed', 'completed_with_warnings', 'warning', 'cancelled'] %}
+<header class="sy-head">
+<div>
+<h1>{{ stepRun.stepName }} {{ status.badge(stepRun.stepStatus, null, 'lg') }}</h1>
+<div class="sub">{{ stepRun.stepCode }}
+{% if stepRun.iteration %} · <span class="sy-chip">{{ 'step_run_show.loop_batch'|trans({'%iteration%': stepRun.iteration, '%loop%': stepRun.loopCode}) }}</span>{% if stepRun.loopCursorJson %} <span title="{{ 'step_run_show.loop_cursor'|trans }}">{{ 'step_run_show.loop_cursor'|trans }} {{ stepRun.loopCursorJson }}</span>{% endif %}{% endif %}
+{% if stepRun.pollAttempts > 0 %} · <span class="sy-chip">{{ 'step_run_show.poll_attempts'|trans({'%count%': stepRun.pollAttempts}) }}</span>{% if stepRun.pollMessage %} « {{ stepRun.pollMessage }} »{% endif %}{% endif %}
+</div>
+</div>
+<div class="sy-actions">
+{% if can_operate and stepRun.workflowStatus in ['pending', 'relaunched', 'retrying', 'waiting', 'running'] %}
+<form method="post" action="{{ path('fluxx_workflow_run_cancel', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}" data-confirm="{{ 'workflow_show.cancel_confirm'|trans }}">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.cancel.run.' ~ stepRun.runId) }}">
+<input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_step_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': stepRun.stepCode}) }}">
+<button type="submit" class="sy-btn dng">{{ icons.icon('x') }}{{ 'workflow_show.cancel_run'|trans }}</button>
+</form>
+{% endif %}
+{% if can_operate and stepRun.canRelaunch %}
+<a href="#manual-operations" class="sy-btn">{{ icons.icon('refresh-cw') }}{{ 'step_run_show.retry_step'|trans }}</a>
+{% endif %}
+<a href="{{ run_url }}" class="sy-btn" title="{{ stepRun.runId }}">{{ icons.icon('zap') }}{{ 'step_run_show.run_button'|trans({'%id%': stepRun.runId|slice(0, 8)}) }}</a>
+<a href="{{ path('fluxx_workflow_show', {'code': stepRun.workflowCode}) }}" class="sy-btn">{{ icons.icon('arrow-left') }}{{ 'step_run_show.back'|trans }}</a>
+</div>
+</header>
 
-        <section class="sy-panel fx-card">
-            <div class="section-heading">
-                <div>
-                    <h2 class="section-title">{{ 'step_run_show.overview_title'|trans }}</h2>
-                </div>
-            </div>
+{% if stepRun.errorMessage %}
+<div class="sy-error fx-block" role="alert">
+<div class="top">
+{% if stepRun.errorCategory %}<span class="sy-badge {{ stepRun.errorCategory == 'technical' ? 'warning' : 'bad' }}">{{ ('workflow_error_category.' ~ stepRun.errorCategory)|trans }}</span>{% endif %}
+{% if stepRun.errorCode %}<span class="sy-chip">{{ stepRun.errorCode }}</span>{% endif %}
+{% if stepRun.errorOccurredAt %}<time>{{ stepRun.errorOccurredAt|date('Y-m-d H:i:s') }}</time>{% endif %}
+</div>
+<div class="msg">{{ stepRun.errorMessage }}</div>
+{% if stepRun.errorClass %}<div class="where">{{ stepRun.errorClass }}</div>{% endif %}
+{% if stepRun.errorContext is not empty %}
+<details class="sy-collapse fx-flush"><summary>{{ sy_icon('chevron', 'sm') }}{{ 'run_show.error_context'|trans }}</summary><pre class="sy-code">{{ stepRun.errorContext|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre></details>
+{% endif %}
+</div>
+{% endif %}
 
-            <div class="workflow-definition-groups">
-                <section class="definition-block definition-block-compact">
-                    <div class="definition-label">{{ 'step_run_show.workflow_group'|trans }}</div>
-                    <div class="definition-inline-list">
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.workflow'|trans }}</span>
-                            <span class="definition-inline-value">{{ stepRun.workflowName }}</span>
-                            <span class="item-code">{{ stepRun.workflowCode }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.run'|trans }}</span>
-                            <a href="{{ path('fluxx_workflow_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId}) }}" class="run-id">{{ stepRun.runId }}</a>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.trigger'|trans }}</span>
-                            <span class="sy-chip">{{ stepRun.trigger }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.source_system'|trans }}</span>
-                            <span class="sy-chip">{{ stepRun.workflowSourceSystem }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.target_system'|trans }}</span>
-                            <span class="sy-chip">{{ stepRun.workflowTargetSystem }}</span>
-                        </div>
-                    </div>
-                </section>
+<div class="sy-stats" aria-label="{{ 'step_run_show.execution_group'|trans }}">
+<div class="sy-stat"><div class="sy-th">{{ 'step_run_show.processed_count'|trans }}</div><div class="v">{{ stepRun.processedCount }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'step_run_show.success_count'|trans }}</div><div class="v">{{ stepRun.successCount }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'step_run_show.error_count'|trans }}</div><div class="v{{ stepRun.errorCount > 0 ? ' bad' : '' }}">{{ stepRun.errorCount }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'step_run_show.duration'|trans }}</div><div class="v">{{ stepRun.durationMs is not null ? stepRun.durationMs|fluxx_duration : '—' }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'step_run_show.memory_peak'|trans }}</div><div class="v">{{ stepRun.memoryPeakBytes is not null ? stepRun.memoryPeakBytes|fluxx_bytes : '—' }}</div></div>
+<div class="sy-stat"><div class="sy-th">{{ 'step_run_show.retry_count'|trans }}</div><div class="v{{ stepRun.retryCount > 0 ? ' warning' : '' }}">{{ stepRun.retryCount|default(0) }}</div></div>
+</div>
 
-                <section class="definition-block definition-block-compact step-tone-{{ stepRun.stepTypeTone }} step-tone-surface"{% if stepRun.stepTypeToneStyle %} style="{{ stepRun.stepTypeToneStyle }}"{% endif %}>
-                    <div class="definition-label step-tone-text">{{ 'step_run_show.step_group'|trans }}</div>
-                    <div class="definition-inline-list">
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.step_type'|trans }}</span>
-                            <span class="definition-value">
-                                <span class="step-tone-pill">{{ stepRun.stepTypeLabel|trans }}</span>
-                            </span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.step_status'|trans }}</span>
-                            {{ status.badge(stepRun.stepStatus) }}
-                        </div>
-                    </div>
-                </section>
+<div class="sy-split even">
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'step_run_show.step_group'|trans }}</h2></div>
+<dl class="sy-kv sy-pad" style="--kv-label: 150px">
+<dt>{{ 'step_run_show.step_type'|trans }}</dt>
+<dd><span class="sy-step {{ stepRun.stepTypeTone }}"{% if stepRun.stepTypeToneStyle %} style="{{ stepRun.stepTypeToneStyle }}"{% endif %}><i></i>{{ stepRun.stepTypeLabel|trans }}</span></dd>
+<dt>{{ 'step_run_show.created_at'|trans }}</dt>
+<dd>{{ stepRun.createdAt|date('Y-m-d H:i:s') }}</dd>
+<dt>{{ 'step_run_show.started_at'|trans }}</dt>
+<dd>{% if stepRun.startedAt %}{{ stepRun.startedAt|date('Y-m-d H:i:s') }}{% else %}<span class="sy-mu">{{ 'step_run_show.not_started'|trans }}</span>{% endif %}</dd>
+<dt>{{ 'step_run_show.finished_at'|trans }}</dt>
+<dd>{% if stepRun.finishedAt %}{{ stepRun.finishedAt|date('Y-m-d H:i:s') }}{% else %}<span class="sy-mu">{{ 'step_run_show.not_finished'|trans }}</span>{% endif %}</dd>
+{% if stepRun.lastRetryAt %}
+<dt>{{ 'step_run_show.last_retry_at'|trans }}</dt>
+<dd>{{ stepRun.lastRetryAt|date('Y-m-d H:i:s') }}</dd>
+{% endif %}
+{% if stepRun.nextRetryAt %}
+<dt>{{ 'step_run_show.next_retry_at'|trans }}</dt>
+<dd>{{ stepRun.nextRetryAt|date('Y-m-d H:i:s') }}</dd>
+{% endif %}
+{% if stepRun.idempotenceKey %}
+<dt>{{ 'step_run_show.idempotence_key'|trans }}</dt>
+<dd>{{ stepRun.idempotenceKey }}</dd>
+{% endif %}
+{% if stepRun.deduplicationStatus != 'none' or stepRun.deduplicatedFromRunId %}
+<dt>{{ 'step_run_show.deduplication_status'|trans }}</dt>
+<dd>{{ ('step_run_show.deduplication_' ~ stepRun.deduplicationStatus)|trans }}</dd>
+{% endif %}
+{% if stepRun.deduplicatedFromRunId %}
+<dt>{{ 'step_run_show.deduplication_source'|trans }}</dt>
+<dd>{{ 'step_run_show.deduplication_source_value'|trans({'%runId%': stepRun.deduplicatedFromRunId, '%stepCode%': stepRun.deduplicatedFromStepCode}) }}</dd>
+{% endif %}
+</dl>
+</section>
 
-                <section class="definition-block definition-block-compact">
-                    <div class="definition-label">{{ 'step_run_show.execution_group'|trans }}</div>
-                    <div class="definition-inline-list">
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.workflow_status'|trans }}</span>
-                            {{ status.badge(stepRun.workflowStatus) }}
-                        </div>
-                        {% if stepRun.workflowOriginalRunId %}
-                            <div class="definition-inline-item">
-                                <span class="definition-inline-key">{{ 'step_run_show.relaunch'|trans }}</span>
-                                <span class="definition-inline-value">
-                                    {{ 'step_run_show.relaunch_value'|trans({
-                                        '%runId%': stepRun.workflowOriginalRunId,
-                                        '%mode%': ('workflow_relaunch_mode.' ~ stepRun.workflowRelaunchMode)|trans
-                                    }) }}
-                                </span>
-                            </div>
-                        {% endif %}
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.lock_scope'|trans }}</span>
-                            {% if stepRun.workflowLockScope %}
-                                <span class="definition-inline-value">{{ ('workflow_lock_scope.' ~ stepRun.workflowLockScope)|trans }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_available'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.lock_key'|trans }}</span>
-                            {% if stepRun.workflowLockKey %}
-                                <span class="item-code">{{ stepRun.workflowLockKey }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_available'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.processed_count'|trans }}</span>
-                            <span class="definition-inline-value">{{ stepRun.processedCount }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.success_count'|trans }}</span>
-                            <span class="definition-inline-value">{{ stepRun.successCount }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.error_count'|trans }}</span>
-                            <span class="definition-inline-value{% if stepRun.errorCount > 0 %} metric-error{% endif %}">{{ stepRun.errorCount }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.duration'|trans }}</span>
-                            {% if stepRun.durationMs is not null %}
-                                <span class="definition-inline-value">{{ stepRun.durationMs|fluxx_duration }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_available'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.memory_peak'|trans }}</span>
-                            {% if stepRun.memoryPeakBytes is not null %}
-                                <span class="definition-inline-value">{{ (stepRun.memoryPeakBytes / 1048576)|number_format(2, '.', ' ') }} MB</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_available'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.retry_count'|trans }}</span>
-                            <span class="definition-inline-value">{{ stepRun.retryCount }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.last_retry_at'|trans }}</span>
-                            {% if stepRun.lastRetryAt %}
-                                <span class="definition-inline-value">{{ stepRun.lastRetryAt|date('Y-m-d H:i') }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_available'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.next_retry_at'|trans }}</span>
-                            {% if stepRun.nextRetryAt %}
-                                <span class="definition-inline-value">{{ stepRun.nextRetryAt|date('Y-m-d H:i') }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_available'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.created_at'|trans }}</span>
-                            <span class="definition-inline-value">{{ stepRun.createdAt|date('Y-m-d H:i') }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.started_at'|trans }}</span>
-                            {% if stepRun.startedAt %}
-                                <span class="definition-inline-value">{{ stepRun.startedAt|date('Y-m-d H:i') }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_started'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.finished_at'|trans }}</span>
-                            {% if stepRun.finishedAt %}
-                                <span class="definition-inline-value">{{ stepRun.finishedAt|date('Y-m-d H:i') }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_finished'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.idempotence_key'|trans }}</span>
-                            {% if stepRun.idempotenceKey %}
-                                <span class="item-code">{{ stepRun.idempotenceKey }}</span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_available'|trans }}</span>
-                            {% endif %}
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.deduplication_status'|trans }}</span>
-                            <span class="definition-inline-value">{{ ('step_run_show.deduplication_' ~ stepRun.deduplicationStatus)|trans }}</span>
-                        </div>
-                        <div class="definition-inline-item">
-                            <span class="definition-inline-key">{{ 'step_run_show.deduplication_source'|trans }}</span>
-                            {% if stepRun.deduplicatedFromRunId %}
-                                <span class="definition-inline-value">
-                                    {{ 'step_run_show.deduplication_source_value'|trans({
-                                        '%runId%': stepRun.deduplicatedFromRunId,
-                                        '%stepCode%': stepRun.deduplicatedFromStepCode
-                                    }) }}
-                                </span>
-                            {% else %}
-                                <span class="metric-empty">{{ 'step_run_show.not_available'|trans }}</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                </section>
-            </div>
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'step_run_show.workflow_group'|trans }}</h2></div>
+<dl class="sy-kv sy-pad" style="--kv-label: 150px">
+<dt>{{ 'step_run_show.workflow'|trans }}</dt>
+<dd><a class="fx-plain-link" href="{{ path('fluxx_workflow_show', {'code': stepRun.workflowCode}) }}">{{ stepRun.workflowName }}</a> <span class="sy-mu">{{ stepRun.workflowCode }}</span></dd>
+<dt>{{ 'step_run_show.run'|trans }}</dt>
+<dd><a href="{{ run_url }}">{{ stepRun.runId }}</a></dd>
+<dt>{{ 'step_run_show.workflow_status'|trans }}</dt>
+<dd>{{ status.badge(stepRun.workflowStatus) }}</dd>
+<dt>{{ 'step_run_show.trigger'|trans }}</dt>
+<dd><span class="sy-chip">{{ stepRun.trigger }}</span></dd>
+<dt>{{ 'step_run_show.source_system'|trans }}</dt>
+<dd><span class="sy-chip">{{ stepRun.workflowSourceSystem }}</span></dd>
+<dt>{{ 'step_run_show.target_system'|trans }}</dt>
+<dd><span class="sy-chip">{{ stepRun.workflowTargetSystem }}</span></dd>
+{% if stepRun.workflowOriginalRunId %}
+<dt>{{ 'step_run_show.relaunch'|trans }}</dt>
+<dd>{{ 'step_run_show.relaunch_value'|trans({'%runId%': stepRun.workflowOriginalRunId, '%mode%': ('workflow_relaunch_mode.' ~ stepRun.workflowRelaunchMode)|trans}) }}</dd>
+{% endif %}
+{% if stepRun.workflowLockScope %}
+<dt>{{ 'step_run_show.lock_scope'|trans }}</dt>
+<dd>{{ ('workflow_lock_scope.' ~ stepRun.workflowLockScope)|trans }}</dd>
+{% endif %}
+{% if stepRun.workflowLockKey %}
+<dt>{{ 'step_run_show.lock_key'|trans }}</dt>
+<dd>{{ stepRun.workflowLockKey }}</dd>
+{% endif %}
+</dl>
+</section>
+</div>
 
-            {% if stepRun.errorMessage %}
-                <div class="detail-message detail-message-error">
-                    <div class="detail-message-head">
-                        {% if stepRun.errorCategory %}
-                            <span class="sy-badge {{ stepRun.errorCategory == 'technical' ? 'warning' : 'bad' }}">{{ ('workflow_error_category.' ~ stepRun.errorCategory)|trans }}</span>
-                        {% endif %}
-                        {% if stepRun.errorCode %}
-                            <span class="item-code">{{ stepRun.errorCode }}</span>
-                        {% endif %}
-                        {% if stepRun.errorClass %}
-                            <span class="item-code">{{ stepRun.errorClass }}</span>
-                        {% endif %}
-                        {% if stepRun.errorOccurredAt %}
-                            <span class="metric-value">{{ stepRun.errorOccurredAt|date('Y-m-d H:i:s') }}</span>
-                        {% endif %}
-                    </div>
-                    <div class="detail-message-body">{{ stepRun.errorMessage }}</div>
-                    {% if stepRun.errorContext is not empty %}
-                        <pre class="code-block code-block-compact">{{ stepRun.errorContext|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
-                    {% endif %}
-                </div>
-            {% endif %}
-        </section>
+{% if stepRun.checkReportUnreadable|default(false) %}
+<section class="sy-panel" id="checks">
+<div class="sy-ph"><h2>{{ 'step_run_show.checks_title'|trans }}</h2></div>
+<div class="sy-pad"><div class="sy-notice bad fx-flat"><span class="sy-dot bad" aria-hidden="true"></span>{{ 'step_run_show.check_report_unreadable'|trans }}</div></div>
+</section>
+{% elseif stepRun.checks|default([]) is not empty %}
+<section class="sy-panel" id="checks">
+<div class="sy-ph"><h2>{{ 'step_run_show.checks_title'|trans }}</h2><span class="sub">{{ 'step_run_show.checks_subtitle'|trans }}</span></div>
+<div class="sy-table-wrap">
+<div class="sy-table" role="table" style="--cols: minmax(200px, 2fr) minmax(100px, auto) minmax(90px, 1fr) minmax(90px, 1fr) minmax(160px, 2fr); --min: 720px">
+<div class="sy-tr head" role="row">
+<span role="columnheader">{{ 'step_run_show.check_name'|trans }}</span>
+<span role="columnheader">{{ 'step_run_show.check_outcome'|trans }}</span>
+<span role="columnheader">{{ 'step_run_show.check_expected'|trans }}</span>
+<span role="columnheader">{{ 'step_run_show.check_actual'|trans }}</span>
+<span role="columnheader">{{ 'step_run_show.check_samples'|trans }}</span>
+</div>
+{% for check in stepRun.checks %}
+{% set deviation = check.outcome.value != 'ok' %}
+<div class="sy-tr{{ deviation ? ' warning' : '' }}" role="row">
+<span role="cell" class="cell-stack wrap"><span class="sy-cell-label">{{ 'step_run_show.check_name'|trans }}</span><span class="strong">{% if check.subject %}{{ check.subject }} · {% endif %}{{ check.name }}</span>{% if check.hint %}<small>{{ check.hint }}</small>{% endif %}</span>
+<span role="cell"><span class="sy-cell-label">{{ 'step_run_show.check_outcome'|trans }}</span><span class="sy-badge {{ deviation ? 'bad striped' : 'ok' }}">{{ ('step_run_show.check_outcome_' ~ check.outcome.value)|trans }}</span></span>
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'step_run_show.check_expected'|trans }}</span>{{ check.expected ?? '—' }}</span>
+<span role="cell" class="wrap"><span class="sy-cell-label">{{ 'step_run_show.check_actual'|trans }}</span>{{ check.actual ?? '—' }}</span>
+<span role="cell" class="wrap fx-chips"><span class="sy-cell-label">{{ 'step_run_show.check_samples'|trans }}</span>{% for sample in check.samples %}<span class="sy-chip">{{ sample }}</span>{% else %}<span class="sy-mu">—</span>{% endfor %}</span>
+</div>
+{% endfor %}
+</div>
+</div>
+</section>
+{% endif %}
 
-        {% if stepRun.checkReportUnreadable|default(false) %}
-            <section class="sy-panel fx-card" id="checks">
-                <div class="section-heading">
-                    <div>
-                        <h2 class="section-title">{{ 'step_run_show.checks_title'|trans }}</h2>
-                    </div>
-                </div>
-                <div class="detail-message detail-message-error">
-                    <div class="detail-message-body">{{ 'step_run_show.check_report_unreadable'|trans }}</div>
-                </div>
-            </section>
-        {% elseif stepRun.checks|default([]) is not empty %}
-            <section class="sy-panel fx-card" id="checks">
-                <div class="section-heading">
-                    <div>
-                        <h2 class="section-title">{{ 'step_run_show.checks_title'|trans }}</h2>
-                        <p class="subtitle section-subtitle">{{ 'step_run_show.checks_subtitle'|trans }}</p>
-                    </div>
-                </div>
+{% if can_operate and stepRun.canRelaunch %}
+{# An inner step of a loop relaunches its loop, from this batch. #}
+{% set relaunched_step = stepRun.loopCode ?: stepRun.stepCode %}
+<section class="sy-panel sy-form-panel">
+<div class="sy-ph"><h2>{{ 'step_run_show.manual_title'|trans }}</h2><span class="sub">{{ 'step_run_show.manual_subtitle'|trans }}</span></div>
+<details class="sy-collapse fx-flush fx-relaunch"{% if relaunch_open %} open{% endif %}>
+<summary>{{ sy_icon('chevron', 'sm') }}{{ 'step_run_show.manual_show'|trans }}</summary>
+<form method="post" id="manual-operations" action="{{ path('fluxx_workflow_step_run_relaunch', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': relaunched_step}) }}" class="sy-form">
+<input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.step.' ~ stepRun.runId ~ '.' ~ relaunched_step) }}">
+{% if stepRun.iteration %}
+<input type="hidden" name="iteration" value="{{ stepRun.iteration }}">
+<p class="fx-form-intro">{{ 'step_run_show.loop_relaunch_help'|trans({'%iteration%': stepRun.iteration, '%loop%': stepRun.loopCode}) }}</p>
+{% endif %}
+<input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_step_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': stepRun.stepCode}) }}">
+<label class="sy-field">
+<span>{{ 'step_run_show.reason_label'|trans }}</span>
+<textarea name="reason" rows="3" placeholder="{{ 'step_run_show.reason_placeholder'|trans }}"></textarea>
+</label>
+<label class="sy-check">
+<input type="checkbox" required data-ack>
+<span>{{ 'step_run_show.confirm_relaunch'|trans }}</span>
+</label>
+<div class="sy-form-actions">
+<button type="submit" class="sy-btn pri" data-ack-target>{{ icons.icon('refresh-cw') }}{{ 'step_run_show.retry_step'|trans }}</button>
+</div>
+</form>
+</details>
+</section>
+{% endif %}
 
-                <section class="workflow-list">
-                    <table class="workflow-table-compact">
-                        <thead>
-                            <tr>
-                                <th>{{ 'step_run_show.check_name'|trans }}</th>
-                                <th>{{ 'step_run_show.check_outcome'|trans }}</th>
-                                <th>{{ 'step_run_show.check_expected'|trans }}</th>
-                                <th>{{ 'step_run_show.check_actual'|trans }}</th>
-                                <th>{{ 'step_run_show.check_samples'|trans }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for check in stepRun.checks %}
-                                {% set outcome_badge = check.outcome.value == 'ok' ? 'ok' : 'ok striped' %}
-                                <tr>
-                                    <td data-label="{{ 'step_run_show.check_name'|trans }}"><div class="workflow-name">{% if check.subject %}{{ check.subject }} · {% endif %}{{ check.name }}</div>{% if check.hint %}<div class="run-report-hint">{{ check.hint }}</div>{% endif %}</td>
-                                    <td data-label="{{ 'step_run_show.check_outcome'|trans }}"><span class="sy-badge {{ outcome_badge }}">{{ ('step_run_show.check_outcome_' ~ check.outcome.value)|trans }}</span></td>
-                                    <td data-label="{{ 'step_run_show.check_expected'|trans }}">{{ check.expected ?? '—' }}</td>
-                                    <td data-label="{{ 'step_run_show.check_actual'|trans }}">{{ check.actual ?? '—' }}</td>
-                                    <td data-label="{{ 'step_run_show.check_samples'|trans }}">
-                                        {% for sample in check.samples %}
-                                            <code class="item-code">{{ sample }}</code>
-                                        {% else %}
-                                            —
-                                        {% endfor %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </section>
-            </section>
-        {% endif %}
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'step_run_show.metadata_title'|trans }}</h2></div>
+{% if stepRun.metadata is empty %}
+<div class="sy-empty">{{ 'step_run_show.metadata_empty'|trans }}</div>
+{% else %}
+<pre class="sy-code fx-code-scroll">{{ stepRun.metadata|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
+{% endif %}
+</section>
 
-        {% if can_operate and stepRun.canRelaunch %}
-            <section class="sy-panel fx-card" id="manual-operations">
-                <div class="section-heading">
-                    <div>
-                        <h2 class="section-title">{{ 'step_run_show.manual_title'|trans }}</h2>
-                        <p class="subtitle section-subtitle">{{ 'step_run_show.manual_subtitle'|trans }}</p>
-                    </div>
-                </div>
-
-                {# An inner step of a loop relaunches its loop, from this batch. #}
-                {% set relaunched_step = stepRun.loopCode ?: stepRun.stepCode %}
-                <form method="post" action="{{ path('fluxx_workflow_step_run_relaunch', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': relaunched_step}) }}" class="sy-form fx-operation-form">
-                    <input type="hidden" name="_token" value="{{ csrf_token('fluxx.relaunch.step.' ~ stepRun.runId ~ '.' ~ relaunched_step) }}">
-                    {% if stepRun.iteration %}
-                        <input type="hidden" name="iteration" value="{{ stepRun.iteration }}">
-                        <p class="subtitle">{{ 'step_run_show.loop_relaunch_help'|trans({'%iteration%': stepRun.iteration, '%loop%': stepRun.loopCode}) }}</p>
-                    {% endif %}
-                    <input type="hidden" name="_redirect" value="{{ path('fluxx_workflow_step_run_show', {'workflowCode': stepRun.workflowCode, 'runId': stepRun.runId, 'stepCode': stepRun.stepCode}) }}">
-
-                    <label class="sy-field">
-                        <span>{{ 'step_run_show.reason_label'|trans }}</span>
-                        <textarea name="reason" rows="3" placeholder="{{ 'step_run_show.reason_placeholder'|trans }}"></textarea>
-                    </label>
-
-                    <label class="sy-check">
-                        <input type="checkbox" required data-ack>
-                        <span>{{ 'step_run_show.confirm_relaunch'|trans }}</span>
-                    </label>
-
-                    <div class="sy-form-actions">
-                        <button type="submit" class="sy-btn pri" data-ack-target>{{ icons.icon('refresh-cw') }}{{ 'step_run_show.retry_step'|trans }}</button>
-                    </div>
-                </form>
-            </section>
-        {% endif %}
-
-        <section class="sy-panel fx-card">
-            <div class="section-heading">
-                <div>
-                    <h2 class="section-title">{{ 'step_run_show.metadata_title'|trans }}</h2>
-                </div>
-            </div>
-
-            {% if stepRun.metadata is empty %}
-                <section class="empty">
-                    {{ 'step_run_show.metadata_empty'|trans }}
-                </section>
-            {% else %}
-                <details class="code-block-details">
-                    <summary class="code-block-summary">{{ 'step_run_show.metadata_title'|trans }}</summary>
-                    <pre class="code-block">{{ stepRun.metadata|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
-                </details>
-            {% endif %}
-        </section>
-
-        <section class="sy-panel fx-card">
-            <div class="section-heading">
-                <div>
-                    <h2 class="section-title">{{ 'step_run_show.payloads_title'|trans }}</h2>
-                </div>
-            </div>
-
-            <div class="payload-grid">
-                <section class="payload-column">
-                    <h3 class="payload-title">{{ 'step_run_show.input_payloads'|trans }}</h3>
-
-                    {% if stepRun.inputPayloads is empty %}
-                        <section class="empty">
-                            {{ 'step_run_show.input_payloads_empty'|trans }}
-                        </section>
-                    {% else %}
-                        <div class="payload-list">
-                            {% for payload in stepRun.inputPayloads %}
-                                <article class="payload-card">
-                                    <table class="payload-table">
-                                        <caption class="payload-table-caption">
-                                            <span class="payload-chip payload-chip-id">#{{ payload.id }}</span>
-                                            {{ 'step_run_show.payload_table_sequence'|trans }} {{ payload.sequence }}
-                                        </caption>
-                                        <tbody>
-                                            <tr>
-                                                <th scope="row">{{ 'step_run_show.payload_table_records'|trans }}</th>
-                                                <td>{{ payload.recordCount }}</td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_format'|trans }}</th>
-                                                <td>{{ payload.format }}</td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_storage'|trans }}</th>
-                                                <td>{{ payload.storageMode }}</td>
-                                            </tr>
-                                            <tr>
-                                                <th scope="row">{{ 'step_run_show.payload_table_raw_size'|trans }}</th>
-                                                <td>{{ '%.2f MB'|format(payload.rawSize / 1048576) }}</td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_stored_size'|trans }}</th>
-                                                <td>{{ '%.2f MB'|format(payload.storedSize / 1048576) }}</td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_compression'|trans }}</th>
-                                                <td>{% if payload.rawSize > 0 %}{{ '%d%%'|format((1 - (payload.storedSize / payload.rawSize)) * 100) }}{% else %}—{% endif %}</td>
-                                            </tr>
-                                            <tr>
-                                                <th scope="row">{{ 'step_run_show.payload_table_content_hash'|trans }}</th>
-                                                <td colspan="3"><code class="item-code">{{ payload.contentHash|slice(0, 12) }}…</code></td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_created'|trans }}</th>
-                                                <td>{{ payload.createdAt|date('Y-m-d H:i') }}</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                    {% if payload.metadata is not empty %}
-                                        <details class="code-block-details">
-                                            <summary class="code-block-summary">{{ 'step_run_show.payload_metadata'|trans }}</summary>
-                                            <pre class="code-block code-block-compact">{{ payload.metadata|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
-                                        </details>
-                                    {% endif %}
-                                    <div class="payload-content">
-                                        <details class="code-block-details">
-                                            <summary class="code-block-summary">{{ 'step_run_show.payload_content'|trans }}</summary>
-                                            <pre class="code-block">{{ payload.snapshot|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
-                                        </details>
-                                    </div>
-                                </article>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                </section>
-
-                <section class="payload-column">
-                    <h3 class="payload-title">{{ 'step_run_show.output_payloads'|trans }}</h3>
-
-                    {% if stepRun.outputPayloads is empty %}
-                        <section class="empty">
-                            {{ 'step_run_show.output_payloads_empty'|trans }}
-                        </section>
-                    {% else %}
-                        <div class="payload-list">
-                            {% for payload in stepRun.outputPayloads %}
-                                <article class="payload-card">
-                                    <table class="payload-table">
-                                        <caption class="payload-table-caption">
-                                            <span class="payload-chip payload-chip-id">#{{ payload.id }}</span>
-                                            {{ 'step_run_show.payload_table_sequence'|trans }} {{ payload.sequence }}
-                                            {% if payload.isShared %}
-                                                <span class="payload-chip payload-chip-shared">{{ 'step_run_show.payload_shared_badge'|trans }} ×{{ payload.targetSteps|length }}</span>
-                                            {% endif %}
-                                        </caption>
-                                        <tbody>
-                                            {% if payload.targetSteps is not empty %}
-                                            <tr>
-                                                <th scope="row">{{ 'step_run_show.payload_table_target_steps'|trans }}</th>
-                                                <td colspan="5">
-                                                    {% for step in payload.targetSteps %}
-                                                        <code class="item-code">{{ step }}</code>{% if not loop.last %}, {% endif %}
-                                                    {% endfor %}
-                                                </td>
-                                            </tr>
-                                            {% endif %}
-                                            <tr>
-                                                <th scope="row">{{ 'step_run_show.payload_table_records'|trans }}</th>
-                                                <td>{{ payload.recordCount }}</td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_format'|trans }}</th>
-                                                <td>{{ payload.format }}</td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_storage'|trans }}</th>
-                                                <td>{{ payload.storageMode }}</td>
-                                            </tr>
-                                            <tr>
-                                                <th scope="row">{{ 'step_run_show.payload_table_raw_size'|trans }}</th>
-                                                <td>{{ '%.2f MB'|format(payload.rawSize / 1048576) }}</td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_stored_size'|trans }}</th>
-                                                <td>{{ '%.2f MB'|format(payload.storedSize / 1048576) }}</td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_compression'|trans }}</th>
-                                                <td>{% if payload.rawSize > 0 %}{{ '%d%%'|format((1 - (payload.storedSize / payload.rawSize)) * 100) }}{% else %}—{% endif %}</td>
-                                            </tr>
-                                            <tr>
-                                                <th scope="row">{{ 'step_run_show.payload_table_content_hash'|trans }}</th>
-                                                <td colspan="3"><code class="item-code">{{ payload.contentHash|slice(0, 12) }}…</code></td>
-                                                <th scope="row">{{ 'step_run_show.payload_table_created'|trans }}</th>
-                                                <td>{{ payload.createdAt|date('Y-m-d H:i') }}</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                    {% if payload.metadata is not empty %}
-                                        <details class="code-block-details">
-                                            <summary class="code-block-summary">{{ 'step_run_show.payload_metadata'|trans }}</summary>
-                                            <pre class="code-block code-block-compact">{{ payload.metadata|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
-                                        </details>
-                                    {% endif %}
-                                    <div class="payload-content">
-                                        <details class="code-block-details">
-                                            <summary class="code-block-summary">{{ 'step_run_show.payload_content'|trans }}</summary>
-                                            <pre class="code-block">{{ payload.snapshot|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
-                                        </details>
-                                    </div>
-                                </article>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                </section>
-            </div>
-        </section>
-    </div>
+<div class="sy-split even">
+{% for side in ['input', 'output'] %}
+{% set payloads = side == 'input' ? stepRun.inputPayloads : stepRun.outputPayloads %}
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ ('step_run_show.' ~ side ~ '_payloads')|trans }}</h2>{% if payloads is not empty %}<span class="sub">{{ payloads|length }}</span>{% endif %}</div>
+{% for payload in payloads %}
+<article class="fx-payload">
+<div class="fx-payload-head"><b>{{ 'step_run_show.payload_table_id'|trans }} #{{ payload.id }}</b><span class="sy-mu">{{ 'step_run_show.payload_table_sequence'|trans }} {{ payload.sequence }}</span>{% if side == 'output' and payload.isShared %}<span class="sy-tag">{{ 'step_run_show.payload_shared_badge'|trans }} ×{{ payload.targetSteps|length }}</span>{% endif %}</div>
+<dl class="sy-kv sy-pad" style="--kv-label: 120px">
+{% if side == 'output' and payload.targetSteps is not empty %}
+<dt>{{ 'step_run_show.payload_table_target_steps'|trans }}</dt>
+<dd>{{ payload.targetSteps|join(', ') }}</dd>
+{% endif %}
+<dt>{{ 'step_run_show.payload_table_records'|trans }}</dt>
+<dd>{{ payload.recordCount }}</dd>
+<dt>{{ 'step_run_show.payload_table_format'|trans }}</dt>
+<dd>{{ payload.format }} · {{ payload.storageMode }}</dd>
+<dt>{{ 'step_run_show.payload_table_raw_size'|trans }}</dt>
+<dd>{{ payload.rawSize|fluxx_bytes }}</dd>
+<dt>{{ 'step_run_show.payload_table_stored_size'|trans }}</dt>
+<dd>{{ payload.storedSize|fluxx_bytes }}{% if payload.rawSize > 0 %} <span class="sy-mu">({{ 'step_run_show.payload_table_compression'|trans|lower }} {{ '%d%%'|format((1 - (payload.storedSize / payload.rawSize)) * 100) }})</span>{% endif %}</dd>
+<dt>{{ 'step_run_show.payload_table_content_hash'|trans }}</dt>
+<dd title="{{ payload.contentHash }}">{{ payload.contentHash|slice(0, 12) }}…</dd>
+<dt>{{ 'step_run_show.payload_table_created'|trans }}</dt>
+<dd>{{ payload.createdAt|date('Y-m-d H:i:s') }}</dd>
+</dl>
+{% if payload.metadata is not empty %}
+<details class="sy-collapse fx-flush"><summary>{{ sy_icon('chevron', 'sm') }}{{ 'step_run_show.payload_metadata'|trans }}</summary><pre class="sy-code fx-code-scroll">{{ payload.metadata|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre></details>
+{% endif %}
+<details class="sy-collapse fx-flush"><summary>{{ sy_icon('chevron', 'sm') }}{{ 'step_run_show.payload_content'|trans }}<span class="meta">{{ 'step_run_show.payload_records'|trans({'%count%': payload.recordCount}) }}</span></summary><pre class="sy-code fx-code-scroll">{{ payload.snapshot|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre></details>
+</article>
+{% else %}
+<div class="sy-empty">{{ ('step_run_show.' ~ side ~ '_payloads_empty')|trans }}</div>
+{% endfor %}
+</section>
+{% endfor %}
+</div>
 {% endblock %}

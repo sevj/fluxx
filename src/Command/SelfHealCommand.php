@@ -40,6 +40,7 @@ final class SelfHealCommand extends Command
         $this->addOption('orphan-threshold', null, InputOption::VALUE_REQUIRED, 'Finish runs with no worker activity for this many seconds. 0 uses the stale lock timeout setting.', 0);
         $this->addOption('skip-reclaim', null, InputOption::VALUE_NONE, 'Do not reclaim pending messages.');
         $this->addOption('skip-locks', null, InputOption::VALUE_NONE, 'Do not release stale locks.');
+        $this->addOption('lock-threshold', null, InputOption::VALUE_REQUIRED, 'Release the locks of runs with no activity for this many seconds. 0 uses the stale lock timeout setting.', 0);
         $this->addOption('skip-orphans', null, InputOption::VALUE_NONE, 'Do not finish orphaned runs.');
     }
 
@@ -83,7 +84,8 @@ final class SelfHealCommand extends Command
         if (!$input->getOption('skip-locks')) {
             $io->section('Releasing stale locks');
             try {
-                $locks = $this->lockReleaser->releaseStale(staleHeartbeatSeconds: (int) $input->getOption('stale-heartbeat'));
+                $lockThreshold = (int) $input->getOption('lock-threshold');
+                $locks = $this->lockReleaser->releaseStale($lockThreshold > 0 ? $lockThreshold : null);
                 $io->text(\sprintf('%d stale lock(s) released.', \count($locks)));
             } catch (\Throwable $exception) {
                 $io->error($exception->getMessage());

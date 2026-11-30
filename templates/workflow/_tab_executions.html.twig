@@ -68,75 +68,46 @@
 <span role="cell"><span class="sy-cell-label">{{ 'workflow_show.trigger'|trans }}</span><span class="sy-chip">{{ execution.trigger }}</span></span>
 <span role="cell"><span class="sy-cell-label">{{ 'workflow_show.status'|trans }}</span>{{ status.badge(execution.status) }}</span>
 <span role="cell" class="fx-graph-cell"><span class="sy-cell-label">{{ 'workflow_show.step_statuses'|trans }}</span>
-        <div class="execution-step-flow-scroll">
-            <div class="execution-step-flow" style="--workflow-graph-columns: {{ workflow.graphColumnCount }}; --workflow-graph-rows: {{ workflow.graphRowCount }};">
-                <svg class="execution-step-flow-lines" viewBox="{{ workflow.graphViewBox }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                    <defs>
-                        <marker id="execution-step-flow-arrow-{{ execution.runId }}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto-start-reverse">
-                            <path d="M 0 0 L 10 5 L 0 10 z"></path>
-                        </marker>
-                    </defs>
-                    {% for edge in workflow.graphEdges %}
-                        <path d="{{ edge.path }}" marker-end="url(#execution-step-flow-arrow-{{ execution.runId }})"></path>
-                    {% endfor %}
-                </svg>
-                {% for row in workflow.stepRows %}
-                    <div class="execution-step-flow-column execution-step-flow-column-{{ row.layout }}">
-                        {% if row.isBranchSplit or row.isMerge %}
-                            <div class="execution-step-flow-connector" style="grid-column: {{ row.connectorColumnStart }} / span {{ row.connectorColumnSpan }};"></div>
-                        {% endif %}
-                        {% for node in row.nodes %}
-                            {% set stepDefinition = node.step %}
-                            {% set step = execution.stepMap[stepDefinition.code] %}
-                            {% set tooltipLines = [step.name] %}
-                            {% set tooltipLines = tooltipLines|merge([step.typeLabel|trans]) %}
-                            {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_status'|trans({'%status%': ('workflow_status.' ~ step.status)|trans})]) %}
-                            {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_counts'|trans({'%processed%': step.processedCount, '%success%': step.successCount, '%errors%': step.errorCount})]) %}
-                            {% if step.durationMs is not null %}
-                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_duration'|trans({'%duration%': step.durationMs|fluxx_duration})]) %}
-                            {% endif %}
-                            {% if step.memoryPeakBytes is not null %}
-                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_memory'|trans({'%memory%': ((step.memoryPeakBytes / 1048576)|round(1, 'common'))})]) %}
-                            {% endif %}
-                            {% if step.idempotenceKey is not null %}
-                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_idempotence'|trans({'%key%': step.idempotenceKey})]) %}
-                            {% elseif step.deduplicationStatus == 'applied' %}
-                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_idempotent'|trans]) %}
-                            {% endif %}
-                            {% if step.deduplicationStatus == 'deduplicated' and step.deduplicatedFromRunId is not null %}
-                                {% set tooltipLines = tooltipLines|merge(['workflow_show.step_deduplicated'|trans({'%runId%': step.deduplicatedFromRunId})]) %}
-                            {% endif %}
-                            {# A step the run never reached has no step run, hence no detail page: a plain card, not a link. #}
-                            {% set cardTag = step.hasRun ? 'a' : 'div' %}
-                            <{{ cardTag }}{% if step.hasRun %} href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': workflow.code, 'runId': execution.runId, 'stepCode': step.code}) }}"{% endif %} class="step-status-link{{ step.hasRun ? '' : ' is-not-run' }}{{ row.connectsToMergeNext ? ' has-merge-next' : '' }}" style="grid-column: {{ node.columnStart }} / span {{ node.columnSpan }}; grid-row: {{ node.rowStart }} / span {{ node.rowSpan }};" title="{{ tooltipLines|join('
+<div class="fx-graph-scroll sm">
+<div class="fx-graph sm" style="--graph-cols: {{ workflow.graphColumnCount }}; --graph-rows: {{ workflow.graphRowCount }}">
+<svg class="fx-graph-lines" viewBox="{{ workflow.graphViewBox }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+<defs><marker id="execution-step-flow-arrow-{{ execution.runId }}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"></path></marker></defs>
+{% for edge in workflow.graphEdges %}<path d="{{ edge.path }}" marker-end="url(#execution-step-flow-arrow-{{ execution.runId }})"></path>{% endfor %}
+</svg>
+{% for row in workflow.stepRows %}
+{% for node in row.nodes %}
+{% set stepDefinition = node.step %}
+{% set step = execution.stepMap[stepDefinition.code] %}
+{% set tooltipLines = [step.name] %}
+{% set tooltipLines = tooltipLines|merge([step.typeLabel|trans]) %}
+{% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_status'|trans({'%status%': ('workflow_status.' ~ step.status)|trans})]) %}
+{% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_counts'|trans({'%processed%': step.processedCount, '%success%': step.successCount, '%errors%': step.errorCount})]) %}
+{% if step.durationMs is not null %}
+{% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_duration'|trans({'%duration%': step.durationMs|fluxx_duration})]) %}
+{% endif %}
+{% if step.memoryPeakBytes is not null %}
+{% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_memory'|trans({'%memory%': ((step.memoryPeakBytes / 1048576)|round(1, 'common'))})]) %}
+{% endif %}
+{% if step.idempotenceKey is not null %}
+{% set tooltipLines = tooltipLines|merge(['workflow_show.step_tooltip_idempotence'|trans({'%key%': step.idempotenceKey})]) %}
+{% elseif step.deduplicationStatus == 'applied' %}
+{% set tooltipLines = tooltipLines|merge(['workflow_show.step_idempotent'|trans]) %}
+{% endif %}
+{% if step.deduplicationStatus == 'deduplicated' and step.deduplicatedFromRunId is not null %}
+{% set tooltipLines = tooltipLines|merge(['workflow_show.step_deduplicated'|trans({'%runId%': step.deduplicatedFromRunId})]) %}
+{% endif %}
+{# A step the run never reached has no step run, hence no detail page: a plain card, not a link. #}
+{% set cardTag = step.hasRun ? 'a' : 'div' %}
+<{{ cardTag }}{% if step.hasRun %} href="{{ path('fluxx_workflow_step_run_show', {'workflowCode': workflow.code, 'runId': execution.runId, 'stepCode': step.code}) }}"{% endif %} class="fx-node fx-tone-{{ step.typeTone }}{{ step.hasRun ? '' : ' is-not-run' }}" style="grid-column: {{ node.columnStart }} / span {{ node.columnSpan }}; grid-row: {{ node.rowStart }} / span {{ node.rowSpan }};{% if step.typeToneStyle %} {{ step.typeToneStyle }}{% endif %}" title="{{ tooltipLines|join('
 ') }}">
-                                <div class="step-status-cell execution-step-card step-tone-{{ step.typeTone }} step-tone-surface"{% if step.typeToneStyle %} style="{{ step.typeToneStyle }}"{% endif %}>
-                                    <span class="sy-dot {{ status.tone(step.status) }}" title="{{ ('workflow_status.' ~ step.status)|trans }}" aria-label="{{ ('workflow_status.' ~ step.status)|trans }}"></span>
-                                    <div class="step-definition-type">
-                                        <span class="step-tone-pill" title="{{ step.typeLabel|trans }}">{{ step.typeLabel|trans }}</span>
-                                    </div>
-                                    <div class="execution-step-name" title="{{ step.name }}">{{ step.name }}</div>
-                                    <div class="execution-step-meta">
-                                        <span class="execution-step-meta-item">
-                                            {% if step.durationMs is not null and step.memoryPeakBytes is not null %}
-                                                {{ 'workflow_show.step_runtime_compact'|trans({
-                                                    '%duration%': step.durationMs|fluxx_duration,
-                                                    '%memory%': ((step.memoryPeakBytes / 1048576)|round(1, 'common'))
-                                                }) }}
-                                            {% elseif step.durationMs is not null %}
-                                                {{ step.durationMs|fluxx_duration }}
-                                            {% elseif step.memoryPeakBytes is not null %}
-                                                {{ ((step.memoryPeakBytes / 1048576)|round(1, 'common')) }} MB
-                                            {% endif %}
-                                        </span>
-                                    </div>
-                                </div>
-                            </{{ cardTag }}>
-                        {% endfor %}
-                    </div>
-                {% endfor %}
-            </div>
-        </div>
+<span class="fx-node-type"><span class="sy-dot {{ status.tone(step.status) }}" aria-label="{{ ('workflow_status.' ~ step.status)|trans }}"></span>{{ step.typeLabel|trans }}</span>
+<b>{{ step.name }}</b>
+<small>{% if step.durationMs is not null and step.memoryPeakBytes is not null %}{{ 'workflow_show.step_runtime_compact'|trans({'%duration%': step.durationMs|fluxx_duration, '%memory%': ((step.memoryPeakBytes / 1048576)|round(1, 'common'))}) }}{% elseif step.durationMs is not null %}{{ step.durationMs|fluxx_duration }}{% elseif step.memoryPeakBytes is not null %}{{ step.memoryPeakBytes|fluxx_bytes }}{% endif %}</small>
+</{{ cardTag }}>
+{% endfor %}
+{% endfor %}
+</div>
+</div>
 </span>
 <span role="cell" class="cell-stack fx-dates"><span class="sy-cell-label">{{ 'workflow_show.dates'|trans }}</span>
 <span><small>{{ 'workflow_show.created_at'|trans }}</small> {{ execution.createdAt|date('d/m H:i') }}</span>

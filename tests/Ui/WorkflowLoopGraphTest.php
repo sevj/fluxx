@@ -20,6 +20,7 @@ use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
+use Twig\TwigFunction;
 
 final class WorkflowLoopGraphTest extends TestCase
 {
@@ -50,7 +51,7 @@ final class WorkflowLoopGraphTest extends TestCase
     {
         $html = self::render(self::definition(), 'fr');
 
-        self::assertStringContainsString('class="workflow-loop-frame"', $html);
+        self::assertStringContainsString('class="fx-loop-frame"', $html);
         self::assertStringContainsString('Étapes internes de Lots de contacts', $html);
         self::assertStringContainsString('max 500 itérations', $html);
         self::assertStringContainsString('4 lots en vol', $html);
@@ -59,7 +60,7 @@ final class WorkflowLoopGraphTest extends TestCase
         self::assertStringContainsString('title="Interrogé toutes les 30.0 s, pendant 2 h 00 min au plus"', $html);
         self::assertStringContainsString('ordonné, 1 à la fois', $html);
         self::assertStringContainsString('workflow-loop-arrow-batches', $html);
-        self::assertSame(1, substr_count($html, 'workflow-loop-frame-head'));
+        self::assertSame(1, substr_count($html, 'fx-loop-head'));
     }
 
     /**
@@ -87,6 +88,9 @@ final class WorkflowLoopGraphTest extends TestCase
         $twig = new Environment($loader, ['strict_variables' => true, 'autoescape' => 'html']);
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
+        // switchyard-kit's chips of a step's links.
+        $twig->addFunction(new TwigFunction('sy_link_to', static fn (string $end): string => '<a class="sy-chip">'.$end.'</a>', ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('sy_class_links', static fn (string $class): array => []));
 
         return $twig->render('@Fluxx/workflow/_tab_steps.html.twig', ['workflow' => self::stepsTab($definition)]);
     }

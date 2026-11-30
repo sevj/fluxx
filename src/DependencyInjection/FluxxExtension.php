@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Fluxx\DependencyInjection;
 
 use Fluxx\Command\MigrateUsersCommand;
+use Fluxx\Mapper\MapperInterface;
+use Fluxx\Persistence\FluxxSchema;
+use Fluxx\StepType\StepTypeProviderInterface;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxAlertTypes;
 use Fluxx\Switchyard\FluxxCausedRuns;
+use Fluxx\Switchyard\FluxxHealthDetails;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
@@ -15,17 +19,29 @@ use Fluxx\Switchyard\FluxxRecurringTasks;
 use Fluxx\Switchyard\FluxxReferenceResolver;
 use Fluxx\Switchyard\FluxxSchedulableTargets;
 use Fluxx\Switchyard\FluxxSearchProvider;
+use Fluxx\Switchyard\FluxxStates;
 use Fluxx\Switchyard\FluxxSummaryProvider;
+use Fluxx\Switchyard\Inbound\InboundReceptions;
+use Fluxx\Switchyard\Inbound\InboundRunEnd;
+use Fluxx\Switchyard\Link\FluxxLinks;
+use Fluxx\Switchyard\RunEnds;
 use Fluxx\Switchyard\RunSignals;
 use Fluxx\Switchyard\StepCause;
 use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
+use Fluxx\Workflow\WorkflowInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
+use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
+use Switchyard\Contracts\Schedule\TargetFinished;
 use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
+use Switchyard\Kit\Link\LinkCauseResolverInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
@@ -34,6 +50,7 @@ use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
@@ -46,6 +63,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
      */
     private const array SUITE_PROVIDERS = [
         HealthCheckProviderInterface::class => [FluxxHealthProvider::class, 'switchyard.health'],
+        ProductHealthDetailsProviderInterface::class => [FluxxHealthDetails::class, 'switchyard.health_details'],
         ProductSummaryProviderInterface::class => [FluxxSummaryProvider::class, 'switchyard.summary'],
         ActivityProviderInterface::class => [FluxxActivityProvider::class, 'switchyard.activity'],
         SearchProviderInterface::class => [FluxxSearchProvider::class, 'switchyard.search'],
@@ -54,19 +72,24 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
     public function prepend(ContainerBuilder $container): void
     {
         if ($container->hasExtension('doctrine')) {
-            $container->prependExtensionConfig('doctrine', [
-                'orm' => [
-                    'mappings' => [
-                        'Fluxx' => [
-                            'type' => 'attribute',
-                            'is_bundle' => false,
-                            'dir' => __DIR__.'/../../src/Entity',
-                            'prefix' => 'Fluxx\\Entity',
-                            'alias' => 'Fluxx',
-                        ],
-                    ],
+            $mappings = [
+                'Fluxx' => [
+                    'type' => 'attribute',
+                    'is_bundle' => false,
+                    'dir' => __DIR__.'/../../src/Entity',
+                    'prefix' => 'Fluxx\\Entity',
+                    'alias' => 'Fluxx',
                 ],
+            ];
+            $entityManager = $this->resolveFluxxConfig($container)['entity_manager'] ?? null;
+            $entityManager = \is_string($entityManager) && '' !== $entityManager ? $entityManager : null;
+            $container->prependExtensionConfig('doctrine', [
+                'orm' => null === $entityManager
+                    ? ['mappings' => $mappings]
+                    : ['entity_managers' => [$entityManager => ['mappings' => $mappings]]],
             ]);
+            // The suite's UTC date column, which Fluxx's entities use (switchyard-kit registers it too).
+            $container->prependExtensionConfig('doctrine', ['dbal' => ['types' => [UtcDateTimeImmutableType::NAME => UtcDateTimeImmutableType::class]]]);
         }
 
         if ($container->hasExtension('twig')) {
@@ -137,6 +160,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         $configuration = new Configuration();
         $config = $this->processConfiguration($configuration, $configs);
 
+        $container->setParameter('fluxx.table_prefix', \is_string($config['table_prefix']) ? $config['table_prefix'] : 'fluxx_');
         $container->setParameter('fluxx.security.enabled', $config['security']['enabled']);
         $container->setParameter('fluxx.runtime.transport_name', $config['runtime']['transport_name']);
 
@@ -159,6 +183,10 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
 
         $container->registerForAutoconfiguration(RunReportSectionInterface::class)
             ->addTag('fluxx.run_report_section');
+        // The application's own workflows, step types and mappers, as for Fluxx's (config/services.yaml).
+        $container->registerForAutoconfiguration(WorkflowInterface::class)->addTag('fluxx.workflow');
+        $container->registerForAutoconfiguration(StepTypeProviderInterface::class)->addTag('fluxx.step_type_provider');
+        $container->registerForAutoconfiguration(MapperInterface::class)->addTag('fluxx.mapper');
 
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../../config'));
         $loader->load('services.yaml');
@@ -189,6 +217,11 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             }
         }
 
+        // Fluxx's tables for switchyard:setup and fluxx:setup.
+        $container->register(FluxxSchema::class, FluxxSchema::class)
+            ->setAutowired(true)
+            ->addTag('switchyard.schema');
+
         if (interface_exists(SchedulableTargetProviderInterface::class)) {
             $container->register(FluxxRecurringTasks::class, FluxxRecurringTasks::class)
                 ->setArgument('$observerConfigured', '' !== $container->getParameter('fluxx.observer.url') && '' !== $container->getParameter('fluxx.observer.token'))
@@ -196,9 +229,24 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxSchedulableTargets::class, FluxxSchedulableTargets::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.schedulable_target_provider');
+            if (class_exists(TargetFinished::class)) {
+                $container->register(RunEnds::class, RunEnds::class)
+                    ->setArgument('$events', new Reference('event_dispatcher'))
+                    ->addTag('doctrine.event_listener', ['event' => 'postUpdate'])
+                    ->addTag('doctrine.event_listener', ['event' => 'postFlush']);
+            }
             $container->register(FluxxReferenceResolver::class, FluxxReferenceResolver::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.reference_resolver');
+        }
+
+        if (interface_exists(LinkProviderInterface::class) && interface_exists(LinkCauseResolverInterface::class)) {
+            $container->register(FluxxLinks::class, FluxxLinks::class)
+                ->setAutowired(true)
+                ->setArgument('$logger', new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE))
+                ->addTag('switchyard.link_provider')
+                ->addTag('switchyard.link_origin_provider')
+                ->addTag('switchyard.link_cause_resolver');
         }
 
         if (interface_exists(CausedObjectsProviderInterface::class)) {
@@ -213,10 +261,24 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                 ->addTag('switchyard.cause_provider');
         }
 
+        // Receptions read in batches from an inbound product (Tollbooth's sources marked "pull: true").
+        if (interface_exists(ReceptionFeedInterface::class)) {
+            $container->register(InboundReceptions::class, InboundReceptions::class)
+                ->setArgument('$feeds', new TaggedIteratorArgument('switchyard.reception_feed'))
+                ->setPublic(true);
+            $container->register(InboundRunEnd::class, InboundRunEnd::class)
+                ->setAutowired(true)
+                ->addTag('doctrine.event_listener', ['event' => 'postUpdate'])
+                ->addTag('doctrine.event_listener', ['event' => 'postFlush']);
+        }
+
         if (interface_exists(AlertTypeProviderInterface::class)) {
             $container->register(FluxxAlertTypes::class, FluxxAlertTypes::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.alert_type_provider');
+            $container->register(FluxxStates::class, FluxxStates::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.signal_state_provider');
             $container->register(RunSignals::class, RunSignals::class)
                 ->setArgument('$events', new Reference('event_dispatcher'))
                 ->addTag('doctrine.event_listener', ['event' => 'postUpdate'])

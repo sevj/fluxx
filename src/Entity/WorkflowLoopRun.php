@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Entity\Enum\WorkflowLoopRunStatus;
 use Fluxx\Repository\WorkflowLoopRunRepository;
 use Fluxx\Workflow\Loop\LoopRunState;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 /**
  * One loop of one run: how many iterations it opened, the cursor of the next one, and how it ended.
@@ -58,10 +59,10 @@ class WorkflowLoopRun
     #[ORM\Column(nullable: true)]
     private ?int $failedIteration = null;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME)]
     private \DateTimeImmutable $startedAt;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $finishedAt = null;
 
     public function __construct(WorkflowRun $workflowRun, string $loopCode, int $maxIterations, int $maxInFlight)

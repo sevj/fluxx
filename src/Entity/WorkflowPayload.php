@@ -6,6 +6,7 @@ namespace Fluxx\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\WorkflowPayloadRepository;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 #[ORM\Entity(repositoryClass: WorkflowPayloadRepository::class)]
 #[ORM\Table(name: 'fluxx_workflow_payload')]
@@ -41,7 +42,7 @@ class WorkflowPayload
     #[ORM\Column(type: 'json')]
     private array $metadata;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME)]
     private \DateTimeImmutable $createdAt;
 
     /**

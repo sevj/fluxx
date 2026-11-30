@@ -7,6 +7,7 @@ namespace Fluxx\Entity;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Entity\Enum\WorkflowExecutionLockScope;
 use Fluxx\Repository\WorkflowExecutionLockRepository;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 #[ORM\Entity(repositoryClass: WorkflowExecutionLockRepository::class)]
 #[ORM\Table(name: 'fluxx_workflow_execution_lock')]
@@ -42,10 +43,10 @@ class WorkflowExecutionLock
     #[ORM\Column(length: 180, nullable: true)]
     private ?string $businessPartitionKey = null;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME)]
     private \DateTimeImmutable $acquiredAt;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $releasedAt = null;
 
     #[ORM\Column(length: 50, nullable: true)]

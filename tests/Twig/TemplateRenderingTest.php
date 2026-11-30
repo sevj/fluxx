@@ -11,16 +11,17 @@ use Fluxx\Tests\Fixture\RunReportContent;
 use Fluxx\Twig\AssetExtension;
 use Fluxx\Twig\DurationExtension;
 use Fluxx\Twig\ReferenceExtension;
+use Fluxx\Ui\ActiveRunRowView;
+use Fluxx\Ui\ActiveRunStepView;
 use Fluxx\Ui\AssetVersion;
+use Fluxx\Ui\HomeProblemView;
+use Fluxx\Ui\HomeStatusView;
 use Fluxx\Ui\RunReportView;
 use Fluxx\Ui\RunTimelineStepView;
 use Fluxx\Ui\RunTimelineView;
-use Fluxx\Ui\SystemHealthCheckView;
-use Fluxx\Ui\SystemHealthFactView;
-use Fluxx\Ui\SystemHealthFindingView;
-use Fluxx\Ui\SystemHealthView;
 use Fluxx\Ui\WorkflowChoiceView;
 use Fluxx\Ui\WorkflowExecutionStepOverview;
+use Fluxx\Ui\WorkflowOverview;
 use Fluxx\Ui\WorkflowStatisticsPointView;
 use Fluxx\Ui\WorkflowStatisticsRangeView;
 use Fluxx\Ui\WorkflowStatisticsView;
@@ -151,6 +152,48 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
+    public function theRelaunchFormOfAStepIsOpenOnlyWhenTheStepWentWrong(): void
+    {
+        $twig = $this->twig(admin: true);
+
+        $failed = $twig->render('@Fluxx/workflow/step_run_show.html.twig', ['stepRun' => ['stepStatus' => 'failed'] + $this->stepRun('failed', true)]);
+        $completed = $twig->render('@Fluxx/workflow/step_run_show.html.twig', ['stepRun' => $this->stepRun('failed', true)]);
+
+        self::assertStringContainsString('<details class="sy-collapse fx-flush fx-relaunch" open>', $failed);
+        self::assertStringContainsString('<details class="sy-collapse fx-flush fx-relaunch">', $completed);
+        self::assertStringContainsString(self::RELAUNCH_FORM, $completed, 'Still there, behind its summary.');
+        self::assertStringContainsString('Run run-1</a>', $completed, 'The run button says what it opens.');
+    }
+
+    #[Test]
+    public function aStepPageHidesWhatItDoesNotKnow(): void
+    {
+        $html = $this->twig(admin: false)->render('@Fluxx/workflow/step_run_show.html.twig', ['stepRun' => $this->stepRun('completed', true)]);
+
+        self::assertStringNotContainsString('Not available', $html);
+        self::assertStringNotContainsString('Lock key', $html);
+        self::assertStringNotContainsString('Idempotence key', $html);
+        self::assertStringContainsString('Not started', $html);
+    }
+
+    #[Test]
+    public function theStepsOfARunAreRowsThatOpenTheirStep(): void
+    {
+        $step = [
+            'code' => 'write', 'name' => 'Write', 'status' => 'failed', 'typeTone' => 'write', 'typeLabel' => 'step_type.write',
+            'isBatchSummary' => false, 'startedAt' => new \DateTimeImmutable('2026-11-29 13:55:01'), 'processedCount' => 3, 'errorCount' => 1,
+            'durationMs' => 1200, 'memoryPeakBytes' => 8 * 1048576,
+        ];
+        $html = $this->twig(admin: false)->render('@Fluxx/workflow/run_show.html.twig', ['run' => ['steps' => [$step, ['memoryPeakBytes' => null] + $step]] + $this->runView('failed')]);
+
+        self::assertStringContainsString('<div class="sy-tr link bad" role="row" data-href="fluxx_workflow_step_run_show?workflowCode=contacts&amp;runId=run-1&amp;stepCode=write">', $html);
+        self::assertStringContainsString('<span class="sy-step write"><i></i>Write</span>', $html);
+        self::assertStringContainsString('8.0 MB', $html);
+        self::assertStringNotContainsString('N/A', $html);
+        self::assertStringNotContainsString('<table', $html);
+    }
+
+    #[Test]
     public function theDailyRecapListsCheckDeviationsOfFailedAndWarningRuns(): void
     {
         $step = static fn (string $status, array $deviations, bool $unreadable = false): array => [
@@ -204,9 +247,9 @@ final class TemplateRenderingTest extends TestCase
         $active = $twig->render('@Fluxx/workflow/run_show.html.twig', ['run' => $this->runView('running') + ['isActive' => true]]);
         $finished = $twig->render('@Fluxx/workflow/run_show.html.twig', ['run' => $this->runView('completed') + ['isActive' => false]]);
 
-        self::assertStringContainsString('data-run-detail-poll-toggle', $active);
+        self::assertStringContainsString('data-refresh="follow"', $active);
         self::assertStringContainsString('run-detail', $active);
-        self::assertStringNotContainsString('data-run-detail-poll-toggle', $finished);
+        self::assertStringNotContainsString('data-refresh=', $finished);
         self::assertStringNotContainsString('run-detail.js', $finished);
     }
 
@@ -241,7 +284,7 @@ final class TemplateRenderingTest extends TestCase
         ]);
 
         self::assertStringNotContainsString('fx-run-tabs', $html);
-        self::assertStringNotContainsString('run-report', $html);
+        self::assertStringNotContainsString('data-report-tabs', $html);
         self::assertStringContainsString('data-run-detail-content', $html);
     }
 
@@ -256,7 +299,7 @@ final class TemplateRenderingTest extends TestCase
 
         self::assertStringContainsString('fx-run-tabs', $report);
         self::assertStringContainsString('Run report', $report);
-        self::assertSame(5 + 3, substr_count($report, 'statistics-summary-label'), 'five indicators and three performance cards');
+        self::assertSame(5 + 3, substr_count($report, '<div class="sy-stat">'), 'five indicators and three performance cards');
         self::assertStringContainsString('Unresolved owners', $report);
         self::assertStringContainsString('Contacts ↔ Companies', $report);
         self::assertStringContainsString('6 900', $report);
@@ -287,11 +330,11 @@ final class TemplateRenderingTest extends TestCase
 
         $admin = $this->twig(admin: true, locale: 'fr')->render('@Fluxx/workflow/run_show.html.twig', $context);
         $user = $this->twig(admin: false, locale: 'fr')->render('@Fluxx/workflow/run_show.html.twig', $context);
-        $unavailable = static fn (string $html): string => substr($html, (int) strpos($html, 'run-report-unavailable'));
+        $unavailable = static fn (string $html): string => substr($html, (int) strpos($html, 'fx-report-unavailable'));
 
         self::assertStringContainsString('Reconstruisez-le', $admin);
         self::assertStringContainsString('fluxx_workflow_run_report_rebuild', $unavailable($admin));
-        self::assertStringContainsString('run-report-unavailable', $user);
+        self::assertStringContainsString('fx-report-unavailable', $user);
         self::assertStringNotContainsString('Reconstruisez-le', $user);
         self::assertStringContainsString('fluxx:run:report run-1', $user);
         self::assertStringNotContainsString('fluxx_workflow_run_report_rebuild', $user);
@@ -403,8 +446,8 @@ final class TemplateRenderingTest extends TestCase
         $html = $this->twig(admin: false)->render('@Fluxx/workflow/_tab_executions.html.twig', $context);
 
         self::assertSame(1, substr_count($html, 'fluxx_workflow_step_run_show'));
-        self::assertMatchesRegularExpression('/<a href="[^"]*fluxx_workflow_step_run_show[^"]*read[^"]*" class="step-status-link"/', $html);
-        self::assertMatchesRegularExpression('/<div class="step-status-link is-not-run"/', $html);
+        self::assertMatchesRegularExpression('/<a href="[^"]*fluxx_workflow_step_run_show[^"]*read[^"]*" class="fx-node fx-tone-write"/', $html);
+        self::assertMatchesRegularExpression('/<div class="fx-node fx-tone-write is-not-run"/', $html);
         self::assertStringContainsString('Write', $html);
     }
 
@@ -469,60 +512,56 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function theHealthPageTonesEachCheckAndFactByItsState(): void
+    public function theHomePageNamesTheFailuresInOneSentenceAndOnlyLinks(): void
     {
-        $html = $this->twig(admin: true)->render('@Fluxx/runtime/health.html.twig', [
-            'health' => new SystemHealthView(
-                ok: false,
-                overallState: 'critical',
-                refreshedAt: new \DateTimeImmutable('2026-11-28 14:05:12'),
-                summary: [],
-                facts: [new SystemHealthFactView('system_health.fact_php', '8.4.28'), new SystemHealthFactView('system_health.fact_opcache', 'disabled', 'warning')],
-                metrics: [],
-                checks: [
-                    new SystemHealthCheckView('system_health.check_workers', 'critical', 'No active worker.'),
-                    new SystemHealthCheckView('system_health.check_locks', 'warning', 'One old lock.'),
-                    new SystemHealthCheckView('system_health.check_alerts', 'healthy', 'No alert.'),
-                ],
-                findings: [new SystemHealthFindingView('critical', 'No active worker detected', 'Messages are waiting and no worker reads them.')],
-                workers: [],
-                activeLocks: [],
-            ),
+        $html = $this->twig(admin: false)->render('@Fluxx/home/index.html.twig', [
+            'status' => HomeStatusView::of([
+                new HomeProblemView('Stock feed', 'read_feed: the file is empty', new \DateTimeImmutable('today 14:17'), '/fluxx/workflows/stock_feed/runs/r2'),
+                new HomeProblemView('Catalog sync', null, new \DateTimeImmutable('today 14:02'), '/fluxx/workflows/catalog_sync/runs/r1'),
+            ], [], []),
         ]);
 
-        self::assertStringContainsString('<div class="sy-check-row bad"><span class="sy-dot bad"></span><span class="n">Worker health</span><span>No active worker.</span>', $html);
-        self::assertStringContainsString('<div class="sy-check-row warning"><span class="sy-dot warning"></span>', $html);
-        self::assertStringContainsString('<div class="sy-check-row"><span class="sy-dot ok"></span><span class="n">Active alerts</span><span class="sy-mu">No alert.</span>', $html);
-        self::assertStringContainsString('<dd class="warning fx-tone">disabled</dd>', $html);
-        self::assertStringContainsString('<dd>8.4.28</dd>', $html);
-        self::assertStringContainsString('Last refresh 14:05:12', $html);
-        self::assertStringContainsString('fluxx_runtime_index', $html);
-        self::assertStringContainsString('<div class="sy-check-row bad"><span class="sy-dot bad"></span><span class="n">No active worker detected</span><span>Messages are waiting and no worker reads them.</span>', $html);
+        self::assertStringContainsString('<h1>Two failures.</h1>', $html);
+        self::assertStringContainsString('Since 14:02.', $html, 'The oldest failure tells since when.');
+        self::assertStringContainsString('<a href="/fluxx/workflows/catalog_sync/runs/r1"><strong>Catalog sync</strong><span class="at">14:02</span></a>', $html);
+        self::assertStringContainsString('<span class="what">read_feed: the file is empty</span>', $html);
+        self::assertStringContainsString('data-refresh-region="home"', $html);
+        self::assertStringNotContainsString('sy-stat', $html, 'No figures on the home page.');
+        self::assertStringNotContainsString('<form', $html, 'Nothing is done from the home page.');
+        self::assertSame(1, substr_count($html, '<button'), 'The only button pauses the live indicator.');
     }
 
     #[Test]
-    public function aWordedHealthFactIsShownInThePagesLanguage(): void
+    public function theHomePageNamesTheRunGoingOnAndItsStep(): void
     {
-        $html = $this->twig(admin: true, locale: 'fr')->render('@Fluxx/runtime/health.html.twig', [
-            'health' => new SystemHealthView(
-                ok: true,
-                overallState: 'healthy',
-                refreshedAt: new \DateTimeImmutable('2026-11-28 14:05:12'),
-                summary: [],
-                facts: [
-                    new SystemHealthFactView('system_health.fact_opcache', 'disabled', 'warning', new TranslatableMessage('system_health.opcache_disabled', [], 'fluxx')),
-                    new SystemHealthFactView('system_health.fact_disk', '12.0 GB free (40% used)', wording: new TranslatableMessage('system_health.disk_usage', ['%free%' => '12.0 GB', '%used%' => 40], 'fluxx')),
-                ],
-                metrics: [],
-                checks: [],
-                findings: [],
-                workers: [],
-                activeLocks: [],
-            ),
+        $step = new ActiveRunStepView('parse_lists', 'Parse the lists', 'running', 'neutral', null, null, '2m');
+        $run = new ActiveRunRowView('r9', 'price_lists_import', 'Price lists import', 'tollbooth', 'erp', 'schedule', 'running', new \DateTimeImmutable(), new \DateTimeImmutable(), '2m 05s', 5, 2, 0, 40.0, [$step], [], false);
+        $other = new ActiveRunRowView('r8', 'stock_feed', null, 'a', 'b', 'manual', 'running', new \DateTimeImmutable(), null, '10s', 3, 0, 0, 0.0, [], [], false);
+
+        $html = $this->twig(admin: false)->render('@Fluxx/home/index.html.twig', [
+            'status' => HomeStatusView::of([], [$run, $other], []),
         ]);
 
-        self::assertStringContainsString('<dd class="warning fx-tone">désactivé</dd>', $html);
-        self::assertStringContainsString('<dd>12.0 GB libres (40 % utilisés)</dd>', $html);
+        self::assertStringContainsString('<h1>Running.</h1>', $html);
+        self::assertStringContainsString('>Price lists import</a>', $html);
+        self::assertStringContainsString('is on “Parse the lists”, step 3 of 5, for 2m 05s.', $html);
+        self::assertStringContainsString('One more run going on.', $html);
+        self::assertStringContainsString('<span class="done"></span><span class="done"></span><span class="current"></span><span class="todo"></span><span class="todo"></span>', $html);
+    }
+
+    #[Test]
+    public function theHomePageIsCalmWhenNothingFailsOrRuns(): void
+    {
+        $html = $this->twig(admin: false)->render('@Fluxx/home/index.html.twig', [
+            'status' => HomeStatusView::of([], [], [
+                new WorkflowOverview('catalog_sync', 'Catalog sync', 'erp', 'shop', new \DateTimeImmutable('2026-11-29 14:05'), 40, 4, new \DateTimeImmutable('2026-11-29 10:00')),
+                new WorkflowOverview('daily_recap', 'Daily recap', 'fluxx', 'mail', null, 0, 0, null),
+            ]),
+        ]);
+
+        self::assertStringContainsString('<h1>All good.</h1>', $html);
+        self::assertStringContainsString('<span class="sy-product-mark" data-mark="fluxx" style="--mark: 56px"></span>', $html, 'the mark in the theme\'s colors, not the favicon file');
+        self::assertStringContainsString('No workflow is failing. Last run: <a href="fluxx_workflow_show?code=catalog_sync">Catalog sync</a> at 14:05.', $html);
     }
 
     #[Test]
@@ -558,7 +597,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertSame(5, substr_count($html, '<form method="post" action="fluxx_runtime_self_heal" data-confirm="'));
         self::assertStringContainsString('data-confirm="Release the workflow locks whose heartbeat is older than 2 minutes? Runs waiting on them will start."', $html);
 
-        foreach (['data-runtime-summary', 'data-runtime-queue', 'data-runtime-ratelimit-section', 'data-runtime-ratelimit', 'data-runtime-locks', 'data-runtime-workers', 'data-runtime-messages', 'data-runtime-state', 'data-runtime-refresh', 'data-runtime-error', 'data-runtime-loader', 'data-runtime-poll-toggle', 'data-runtime-live', 'data-runtime-dot'] as $target) {
+        foreach (['data-runtime-summary', 'data-runtime-queue', 'data-runtime-ratelimit-section', 'data-runtime-ratelimit', 'data-runtime-locks', 'data-runtime-workers', 'data-runtime-messages', 'data-runtime-error', 'data-refresh="standard"', ' data-refresh-now', 'data-refresh-toggle'] as $target) {
             self::assertStringContainsString($target, $html);
         }
         self::assertStringContainsString('data-runtime-lock-release-url="fluxx_runtime_lock_release?runId=__RUN_ID__"', $html);
@@ -624,14 +663,14 @@ final class TemplateRenderingTest extends TestCase
      */
     public static function livePages(): iterable
     {
-        yield 'active runs' => ['@Fluxx/runs/active.html.twig', 'data-run-active-poll-toggle', []];
-        yield 'run catalog' => ['@Fluxx/runs/index.html.twig', 'data-run-catalog-poll-toggle', [
+        yield 'active runs' => ['@Fluxx/runs/active.html.twig', 'data-refresh-toggle', []];
+        yield 'run catalog' => ['@Fluxx/runs/index.html.twig', 'data-refresh-toggle', [
             'runPage' => ['items' => [], 'totalPages' => 1],
             'executionFilters' => ['hasActiveFilters' => false],
             'workflowChoices' => [],
         ]];
-        yield 'runtime' => ['@Fluxx/runtime/index.html.twig', 'data-runtime-poll-toggle', []];
-        yield 'workflow' => ['@Fluxx/workflow/show.html.twig', 'data-executions-poll-toggle', [
+        yield 'runtime' => ['@Fluxx/runtime/index.html.twig', 'data-refresh-toggle', []];
+        yield 'workflow' => ['@Fluxx/workflow/show.html.twig', 'data-refresh-toggle', [
             'workflow' => ['code' => 'contacts', 'name' => 'Contacts', 'executionCount' => 0, 'errorCount' => 0],
         ]];
     }
@@ -668,6 +707,7 @@ final class TemplateRenderingTest extends TestCase
     {
         $fluxx = new FilesystemLoader();
         $fluxx->addPath(self::TEMPLATES, 'Fluxx');
+        $fluxx->addPath(__DIR__.'/../../vendor/sevj/switchyard-ui/templates', 'SwitchyardUi');
         $loader = new ChainLoader([$fluxx, new ArrayLoader([
             '@SwitchyardKit/shell.html.twig' => '<!doctype html><title>{% block title %}{% endblock %}</title>{% block head %}{% endblock %}{% block stylesheets %}{% endblock %}<main class="sy-main">{% block body %}{% endblock %}</main>',
         ])]);
@@ -690,6 +730,14 @@ final class TemplateRenderingTest extends TestCase
         }));
         $twig->addFunction(new TwigFunction('csrf_token', static fn (string $id): string => 'token'));
         $twig->addFunction(new TwigFunction('is_granted', static fn (string $role): bool => $admin));
+        // switchyard-kit's: the alerting product's address of a new rule, here only for an admin.
+        // switchyard-kit's links: the tracks of an object and the chips of a step.
+        $twig->addFunction(new TwigFunction('sy_links', static fn (string $reference, array $others = []): string => '<section data-links="'.$reference.'"></section>', ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('sy_link_to', static fn (string $end): string => '<a class="sy-chip" data-end="'.$end.'"></a>', ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('sy_class_links', static fn (string $class): array => []));
+        $twig->addFunction(new TwigFunction('sy_alert_rule_url', static fn (string $type, array $attributes = []): ?string => $admin ? '/flagman/rules/new?'.http_build_query(['type' => $type, 'filters' => $attributes]) : null));
+        // switchyard-kit's: a product's mark alone, in the theme's colors.
+        $twig->addFunction(new TwigFunction('sy_mark', static fn (string $id, int $size = 16): string => \sprintf('<span class="sy-product-mark" data-mark="%s" style="--mark: %dpx"></span>', $id, $size), ['is_safe' => ['html']]));
         $twig->addGlobal('app', [
             'request' => [
                 'locale' => $locale,

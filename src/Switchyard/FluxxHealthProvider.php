@@ -13,7 +13,9 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Fluxx's system health checks on the suite's health page (switchyard-kit).
+ * Fluxx's checks in its block of the suite's general page (switchyard-kit), then its findings as checks of
+ * their own: worth a look (warning) or for information. Each leads to the runtime screen, where workers and
+ * locks are handled.
  */
 final readonly class FluxxHealthProvider implements HealthCheckProviderInterface
 {
@@ -31,11 +33,10 @@ final readonly class FluxxHealthProvider implements HealthCheckProviderInterface
 
     public function checks(): iterable
     {
-        $url = $this->urls->generate('fluxx_system_health');
+        $url = $this->urls->generate('fluxx_runtime_index');
+        $health = $this->health->current();
 
-        foreach ($this->health->current()->checks() as $check) {
-            $detail = $check->detail();
-
+        foreach ($health->checks() as $check) {
             yield new HealthCheck(
                 substr($check->labelKey(), \strlen('system_health.check_')),
                 $this->translator->trans($check->labelKey(), [], 'fluxx'),
@@ -44,9 +45,25 @@ final readonly class FluxxHealthProvider implements HealthCheckProviderInterface
                     'warning' => HealthStatus::Warning,
                     default => HealthStatus::Ok,
                 },
-                $detail instanceof TranslatableInterface ? $detail->trans($this->translator) : $detail,
+                $this->text($check->detail()),
                 $url,
             );
         }
+
+        // A finding explains a check (the checks already carry the status): worth a look, or for information.
+        foreach ($health->findings() as $index => $finding) {
+            yield new HealthCheck(
+                'finding.'.($index + 1),
+                $this->text($finding->title()),
+                'healthy' === $finding->state() ? HealthStatus::Info : HealthStatus::Warning,
+                $this->text($finding->message()),
+                $url,
+            );
+        }
+    }
+
+    private function text(string|TranslatableInterface $text): string
+    {
+        return $text instanceof TranslatableInterface ? $text->trans($this->translator) : $text;
     }
 }
