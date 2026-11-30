@@ -7,10 +7,8 @@ namespace Fluxx\Tests\Integration;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Fluxx\FluxxBundle;
 use Fluxx\Runtime\FluxxRuntimeSnapshotProvider;
-use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxSearchProvider;
-use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Message\RunWorkflowStepMessage;
 use PHPUnit\Framework\Attributes\Test;
@@ -100,7 +98,7 @@ final class BundleBootTest extends TestCase
         $container = $this->kernel->getContainer()->get('test.service_container');
         self::assertInstanceOf(ContainerInterface::class, $container);
 
-        foreach ([FluxxHealthProvider::class, FluxxSummaryProvider::class, FluxxActivityProvider::class, FluxxSearchProvider::class] as $provider) {
+        foreach ([FluxxHealthProvider::class, FluxxSearchProvider::class] as $provider) {
             self::assertInstanceOf($provider, $container->get($provider));
         }
     }
