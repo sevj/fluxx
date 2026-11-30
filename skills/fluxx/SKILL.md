@@ -201,6 +201,7 @@ The marker interfaces (`ReadStepInterface`, `WriteStepInterface`, `TransformStep
 - **A record-level problem is not a step failure.** When some records are refused, report them (`errorCount`, `StepReport::...->rejected()`) and let the step complete: the rest goes through, and the refused records show on the run page and in its report. Throwing fails the whole step and, if nothing retries it, the run (`failed`, or `partially_failed` when other steps had completed). To flag a run that completed but is not right, add a check step: its deviations end the run `completed_with_warnings`.
 - **Concurrent runs are allowed unless you add a lock.** Pass `lock: new WorkflowExecutionLockConfiguration()` to the definition when two runs of the workflow must not overlap; a second launch then fails with `WorkflowExecutionLockConflict`.
 - **Dates are UTC.** Fluxx stores and returns its dates in UTC whatever PHP's time zone. Format them in the user's zone when you display them.
+- **The tables a workflow writes belong to the application, with their migration.** Map them with a Doctrine entity, or create them in a migration and keep them out of `doctrine:migrations:diff` (a `schema_filter`, or `--filter-expression`), otherwise the next diff proposes to drop them. Fluxx's own tables come from `switchyard:setup`, never from the application's migrations.
 
 ## Run it and check it
 
