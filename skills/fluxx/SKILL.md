@@ -59,6 +59,17 @@ Look at the application first: `composer.json` (is `sevj/fluxx` there?), the bun
    ```
 
    The screens are under `/switchyard/fluxx` and must sit behind the application's firewall (see the `switchyard` skill).
+
+   Check `config/routes.yaml` too. A Symfony 7.3+ skeleton imports `resource: routing.controllers`, which loads the `#[Route]` controllers of every service, Fluxx's included, without the prefix Fluxx's routes file gives them: they then answer at `/`, `/workflows`… and `/switchyard/fluxx` is a 404. Import the application's own controllers by directory instead:
+
+   ```yaml
+   # config/routes.yaml
+   controllers:
+       resource: ../src/Controller/
+       type: attribute
+   ```
+
+   `bin/console debug:router fluxx_home` must show `/switchyard/fluxx`.
 5. **Tables.** `bin/console switchyard:setup` (every installed Switchyard product) or `bin/console fluxx:setup`; `--dump-sql` gives the SQL for a migration. Fluxx needs the Doctrine ORM; it maps its own entities.
 6. **A worker.** `bin/console messenger:consume fluxx`. Nothing moves without one, apart from `--sync` runs.
 
