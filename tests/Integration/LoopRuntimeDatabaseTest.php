@@ -57,6 +57,7 @@ use Fluxx\Workflow\Report\RunReportBuilder;
 use Fluxx\Workflow\Report\StepReport;
 use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Runtime\FluxxRuntime;
+use Fluxx\Workflow\Runtime\StepRateLimiter;
 use Fluxx\Workflow\Runtime\WorkflowCancellationSynchronizer;
 use Fluxx\Workflow\Runtime\WorkflowIdempotenceResolver;
 use Fluxx\Workflow\Runtime\WorkflowRetryScheduler;
@@ -72,8 +73,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Switchyard\Contracts\Failure\RetryLaterFailure;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
  * Runs loops and polling steps end to end through FluxxRuntime, with workers simulated by a queue
@@ -730,6 +735,95 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertSame(WorkflowRunStatus::Failed, $this->workflowRun()->status());
     }
 
+    #[Test]
+    public function aStepOverItsRateLimitWaitsWithoutRunningNorCountingAnAttempt(): void
+    {
+        $crm = new RateLimiterFactory(['id' => 'crm', 'policy' => 'fixed_window', 'limit' => 1, 'interval' => '60 seconds'], new InMemoryStorage());
+        $crm->create()->consume(1);
+        $ran = 0;
+        $definition = new WorkflowDefinition('contacts', 'Contacts', 'ERP', 'CRM', [
+            new WorkflowStepDefinition('push', 'Push contacts', WorkflowStepType::Write, new LoopCallbackStep(static function () use (&$ran): WorkflowStepResult {
+                ++$ran;
+
+                return new WorkflowStepResult();
+            }), rateLimiters: ['crm']),
+        ]);
+
+        $runtime = $this->runtime($definition, new StepRateLimiter(self::limiters(['crm' => $crm]), ['crm' => null]));
+        $this->startRun($definition);
+        $next = $runtime->runStep('run-1', 'push');
+
+        self::assertSame(0, $ran, 'the step did not run');
+        self::assertSame('push', $next[0]['code']);
+        self::assertGreaterThan(50_000, $next[0]['delay_ms'] ?? 0, 'it runs again once the window is over');
+        $step = $this->stepRun('push');
+        self::assertSame(WorkflowStepRunStatus::Waiting, $step->status());
+        self::assertSame('Rate limit crm reached', $step->pollMessage());
+        self::assertSame([0, 0], [$step->retryCount(), $step->pollAttempts()]);
+        $held = $step->metadata()['held'] ?? null;
+        self::assertIsArray($held);
+        self::assertSame(1, $held['count'] ?? null);
+        self::assertSame(WorkflowRunStatus::Waiting, $this->workflowRun()->status());
+    }
+
+    #[Test]
+    public function aLimiterOwnedByAnotherProductIsCheckedNotConsumed(): void
+    {
+        $owned = new RateLimiterFactory(['id' => 'signalbox.loopline.minute', 'policy' => 'fixed_window', 'limit' => 2, 'interval' => '60 seconds'], new InMemoryStorage());
+        $own = new RateLimiterFactory(['id' => 'loopline_pushes', 'policy' => 'fixed_window', 'limit' => 5, 'interval' => '60 seconds'], new InMemoryStorage());
+        $definition = new WorkflowDefinition('stock', 'Stock', 'ERP', 'Loopline', [
+            new WorkflowStepDefinition('push', 'Push stock', WorkflowStepType::Write, new LoopCallbackStep(static fn (): WorkflowStepResult => new WorkflowStepResult()), rateLimiters: ['signalbox.loopline.*', 'loopline_pushes']),
+        ]);
+
+        $runtime = $this->runtime($definition, new StepRateLimiter(
+            self::limiters(['signalbox.loopline.minute' => $owned, 'loopline_pushes' => $own]),
+            ['signalbox.loopline.minute' => 'signalbox', 'loopline_pushes' => null],
+        ));
+        $this->startRun($definition);
+        $runtime->runStep('run-1', 'push');
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        self::assertSame(2, $owned->create()->consume(0)->getRemainingTokens(), 'Signalbox counts its own calls');
+        self::assertSame(4, $own->create()->consume(0)->getRemainingTokens(), 'the application\'s limiter counts the run');
+    }
+
+    #[Test]
+    public function aStepToldToRetryLaterWaitsThenRunsAgain(): void
+    {
+        $attempts = 0;
+        $definition = new WorkflowDefinition('stock', 'Stock', 'ERP', 'Loopline', [
+            new WorkflowStepDefinition('push', 'Push stock', WorkflowStepType::Write, new LoopCallbackStep(static function () use (&$attempts): WorkflowStepResult {
+                if (1 === ++$attempts) {
+                    // A step that wraps Signalbox's error still waits.
+                    throw new \RuntimeException('Push failed.', 0, new HeldPartnerCall(new \DateTimeImmutable('+90 seconds'), 'loopline quota (60/minute)'));
+                }
+
+                return new WorkflowStepResult();
+            })),
+        ]);
+
+        $runtime = $this->runtime($definition);
+        $this->startRun($definition);
+        $next = $runtime->runStep('run-1', 'push');
+
+        self::assertEqualsWithDelta(90_000, $next[0]['delay_ms'] ?? 0, 2000);
+        $step = $this->stepRun('push');
+        self::assertSame(WorkflowStepRunStatus::Waiting, $step->status());
+        self::assertSame('loopline quota (60/minute)', $step->pollMessage());
+        self::assertSame(0, $step->retryCount(), 'waiting for a quota is not a retry');
+
+        $runtime->runStep('run-1', 'push');
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+    }
+
+    /**
+     * @param array<string, RateLimiterFactory> $limiters
+     */
+    private static function limiters(array $limiters): ContainerInterface
+    {
+        return new ServiceLocator(array_map(static fn (RateLimiterFactory $factory): \Closure => static fn (): RateLimiterFactory => $factory, $limiters));
+    }
+
     /**
      * Pages of two contacts each; the driver reads page N from the cursor, the writer records them in order.
      */
@@ -855,7 +949,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
         return $registry;
     }
 
-    private function runtime(WorkflowDefinition $definition): FluxxRuntime
+    private function runtime(WorkflowDefinition $definition, ?StepRateLimiter $rateLimiter = null): FluxxRuntime
     {
         $registry = $this->registry();
         $workflowRunRepository = new WorkflowRunRepository($registry);
@@ -884,6 +978,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
                 new RuntimeSettingsManager($settings, 1800, 120, 60, 300, 10),
             ),
             idempotenceResolver: new WorkflowIdempotenceResolver($workflowStepRunRepository, $payloadRepository, $payloadStore),
+            rateLimiter: $rateLimiter,
         );
     }
 
@@ -1000,5 +1095,31 @@ final readonly class LoopCallbackStep implements ExecutableWorkflowStepInterface
     public function execute(WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult
     {
         return ($this->work)($input);
+    }
+}
+
+/**
+ * What Signalbox throws for a call it held: switchyard-contracts' RetryLaterFailure.
+ */
+final class HeldPartnerCall extends \RuntimeException implements RetryLaterFailure
+{
+    public function __construct(private readonly \DateTimeImmutable $retryAt, private readonly string $reason)
+    {
+        parent::__construct($reason);
+    }
+
+    public function isBusinessFailure(): bool
+    {
+        return false;
+    }
+
+    public function retryAt(): \DateTimeImmutable
+    {
+        return $this->retryAt;
+    }
+
+    public function reason(): string
+    {
+        return $this->reason;
     }
 }

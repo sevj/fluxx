@@ -19,6 +19,7 @@ use Fluxx\Runtime\FluxxTransports;
 use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Context\WorkflowContextFactory;
 use Fluxx\Workflow\Error\BusinessWorkflowException;
+use Fluxx\Workflow\Error\StepHeldException;
 use Fluxx\Workflow\Error\WorkflowDeferralInterface;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
@@ -39,6 +40,7 @@ use Fluxx\Workflow\WorkflowDefinition;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Switchyard\Contracts\Failure\RetryLaterFailure;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -68,6 +70,7 @@ final class FluxxRuntime
         private LoggerInterface $logger = new NullLogger(),
         private FluxxTransports $transports = new FluxxTransports(),
         ?LoopScheduler $loopScheduler = null,
+        private ?StepRateLimiter $rateLimiter = null,
     ) {
         $this->loopScheduler = $loopScheduler ?? new LoopScheduler($entityManager, $workflowErrorPayloadFactory);
     }
@@ -147,6 +150,9 @@ final class FluxxRuntime
             if ($this->completeFromIdempotenceHit($workflowRun, $definition, $stepDefinition, $stepRun, $context, $input, $stepStartedAt)) {
                 return $this->collectRunnableDownstreamSteps($workflowRun, $definition, $stepCode);
             }
+
+            // A rate limit reached: the step waits, nothing is called.
+            $this->rateLimiter?->acquire($stepDefinition);
 
             if ($stepDefinition->transactional()) {
                 $this->entityManager->beginTransaction();
@@ -313,7 +319,24 @@ final class FluxxRuntime
     }
 
     /**
-     * @return list<array{code: string, type: string}>
+     * When the step must wait rather than fail: one of its rate limits is reached, or what it called (Signalbox)
+     * said when to try again (switchyard-contracts' RetryLaterFailure), even wrapped by the step.
+     *
+     * @return array{\DateTimeImmutable, string}|null
+     */
+    private static function heldBy(\Throwable $throwable): ?array
+    {
+        for ($cause = $throwable; null !== $cause; $cause = $cause->getPrevious()) {
+            if ($cause instanceof StepHeldException || $cause instanceof RetryLaterFailure) {
+                return [$cause->retryAt(), $cause->reason()];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<array{code: string, type: string, iteration?: int|null, delay_ms?: int}>
      */
     private function handleStepError(
         WorkflowRun $workflowRun,
@@ -335,6 +358,36 @@ final class FluxxRuntime
             $this->entityManager->beginTransaction();
 
             $stepRun->replaceReport($report);
+
+            $held = self::heldBy($throwable);
+            if (null !== $held) {
+                [$until, $reason] = $held;
+                $now = new \DateTimeImmutable();
+                $until = max($until, $now->modify('+1 second'));
+                $metadata = $stepRun->metadata();
+                $previous = \is_array($metadata['held'] ?? null) ? $metadata['held'] : [];
+                $metadata['held'] = [
+                    'count' => (\is_int($previous['count'] ?? null) ? $previous['count'] : 0) + 1,
+                    'until' => $until->format(\DATE_ATOM),
+                    'reason' => $reason,
+                ];
+                $stepRun->replaceMetadata($metadata);
+                $stepRun->markHeld($until, $reason, $durationMs, $memoryPeakBytes);
+
+                if (!$this->cancellationSynchronizer->synchronizeIfNeeded($workflowRun)) {
+                    $this->finalizeWorkflowRunState($workflowRun, $definition);
+                    $nextSteps = [[
+                        'code' => $stepDefinition->code(),
+                        'type' => $stepDefinition->type(),
+                        'iteration' => $stepRun->iteration(),
+                        'delay_ms' => max(1000, ($until->getTimestamp() - $now->getTimestamp()) * 1000),
+                    ]];
+                }
+                $this->entityManager->flush();
+                $this->entityManager->commit();
+
+                return $nextSteps;
+            }
 
             if ($throwable instanceof WorkflowDeferralInterface) {
                 $this->retryScheduler->scheduleDeferral($workflowRun, $stepRun, $throwable, $throwable->getMessage(), $errorPayload, $durationMs, $memoryPeakBytes);

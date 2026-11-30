@@ -81,7 +81,7 @@ deptrac:
   # Baseline of the dependencies that exist in 1.23.3: a new dependency between layers fails the check.
   # Tighten it when a layer is cleaned up (e.g. Repository -> Ui, the Workflow <-> Runtime cycle).
   ruleset:
-    Bundle: ~
+    Bundle: [DependencyInjection]
     Command: [Entity, Observer, Operations, Reporting, Repository, Runtime, Settings, User, Workflow]
     Controller: [Http, Operations, Repository, Runtime, Settings, Ui, User, Workflow]
     DependencyInjection: [Command, Repository, Switchyard, User, Workflow]

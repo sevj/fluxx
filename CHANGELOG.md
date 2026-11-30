@@ -9,6 +9,12 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- Quotas: `WorkflowStepDefinition`'s `rateLimiters` (and `poll()`'s) names the rate limiters checked before each
+  run of the step, or each batch in a loop (`'hubspot'`, `'signalbox.loopline.*'`). One reached, the step waits
+  as `waiting` until it frees a call, with no retry nor polling attempt counted (`WorkflowStepRun::markHeld()`,
+  `held` in its metadata). The application's limiters are consumed; those tagged with an `owner` (Signalbox's) are
+  only checked. `PartnerCallStep` checks its client's Signalbox limits by default (`RateLimitedStepInterface`). A
+  step that throws switchyard-contracts' `RetryLaterFailure` (^1.5), even wrapped, waits until its `retryAt()`.
 - The suite's links (switchyard-contracts' experimental `Link`, drawn by switchyard-kit's yard plan), read from the
   steps of each workflow without running it: the step that reads a Tollbooth source (`InboundReceptions::read()`)
   declares `reads`, and two new step types declare `calls`. `Fluxx\Switchyard\Link\PartnerCallStep` gives its

@@ -8,6 +8,7 @@ use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
 use Fluxx\Workflow\Step\LinkedStepInterface;
+use Fluxx\Workflow\Step\RateLimitedStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepInput;
 use Switchyard\Contracts\Link\LinkEnd;
 use Switchyard\Contracts\Link\LinkKind;
@@ -16,13 +17,14 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * The step "call a partner": its work gets the partner's Signalbox client, already authenticated, and every
  * call is recorded by Signalbox with this step as its cause. The workflow that uses it declares that it calls
- * "signalbox:client:<client>".
+ * "signalbox:client:<client>". Before it runs, the client's limits in Signalbox (`signalbox.<client>.*`) are
+ * checked: one reached, the step waits instead of calling.
  *
  *     new PartnerCallStep('push_stock', 'loopline', $looplineClient, static function (HttpClientInterface $crm, WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult { … })
  *
  * @experimental like switchyard-contracts' Link
  */
-final readonly class PartnerCallStep implements ExecutableWorkflowStepInterface, LinkedStepInterface
+final readonly class PartnerCallStep implements ExecutableWorkflowStepInterface, LinkedStepInterface, RateLimitedStepInterface
 {
     /**
      * @param \Closure(HttpClientInterface, WorkflowContext, WorkflowStepInput): WorkflowStepResult $work
@@ -57,6 +59,11 @@ final readonly class PartnerCallStep implements ExecutableWorkflowStepInterface,
     public function client(): string
     {
         return $this->client;
+    }
+
+    public function rateLimiters(): array
+    {
+        return ['signalbox.'.$this->client.'.*'];
     }
 
     public function execute(WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult

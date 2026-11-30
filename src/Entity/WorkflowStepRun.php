@@ -368,6 +368,24 @@ class WorkflowStepRun
     }
 
     /**
+     * The step could not run yet, held by a rate limit, its own or the partner's: it runs again at $until. It
+     * waits as `waiting`, and counts no retry nor polling attempt.
+     */
+    public function markHeld(
+        \DateTimeImmutable $until,
+        string $reason,
+        ?int $durationMs = null,
+        ?int $memoryPeakBytes = null,
+    ): void {
+        $this->pollMessage = $reason;
+        $this->nextRetryAt = $until;
+        $this->status = WorkflowStepRunStatus::Waiting;
+        $this->finishedAt = null;
+        $this->durationMs = $durationMs;
+        $this->memoryPeakBytes = $memoryPeakBytes;
+    }
+
+    /**
      * A polling step got "not yet": it is asked again at $nextAttemptAt.
      */
     public function markWaiting(

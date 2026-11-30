@@ -473,6 +473,22 @@ return $status === 'done'
   A technical error during an attempt follows the retry policy, then the polling goes on.
 - `WorkflowDeferralInterface` keeps working; prefer `poll()` for waits that are expected.
 
+### Quotas
+
+```php
+new WorkflowStepDefinition('push', 'Push contacts', WorkflowStepType::Write, $handler, rateLimiters: ['hubspot']);
+```
+
+- `rateLimiters` names services tagged `rate_limiter` (`framework.rate_limiter` ones, by name); a name ending in
+  `*` stands for all those it starts. They are checked before each run of the step: once a run, or once a batch
+  for a step in a loop. One reached, the step does not run: it waits as `waiting` until the limiter frees a
+  call, with the limit as its message, and counts no retry nor polling attempt.
+- A limiter of the application is consumed when the step runs. A limiter another product owns, tagged with an
+  `owner` (Signalbox's `signalbox.<client>.<window>`), is only checked: that product counts the calls it makes.
+- A `PartnerCallStep` checks its Signalbox client's limits, `signalbox.<client>.*`, without declaring them.
+- A step whose work throws switchyard-contracts' `RetryLaterFailure` (^1.5), even wrapped, waits the same way
+  until `retryAt()`: a call Signalbox held, or a partner that answered 429.
+
 ### Reading what Tollbooth received (experimental)
 
 With sevj/switchyard-contracts 1.4 and an inbound product (Tollbooth) installed, a workflow reads in
