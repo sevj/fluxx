@@ -8,22 +8,15 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
-### Fixed
-- The routes import the README shows, `resource: '@FluxxBundle/config/routes.yaml'`, works: the bundle's path is
-  the package's root, where `config/` is, no longer `src/`.
-- In a Symfony 7.3+ application whose `config/routes.yaml` imports `routing.controllers` (the skeleton's
-  default), Fluxx's screens stay under `/switchyard/fluxx`: that import no longer loads Fluxx's controllers a
-  second time, without their prefix, at `/`.
-- The application's workflows, step type providers and mappers are tagged by autoconfiguration
-  (`fluxx.workflow`, `fluxx.step_type_provider`, `fluxx.mapper`), as the README said: the `_instanceof` rule
-  an application added for them is no longer needed, and keeping it does no harm.
+## [2.0.0] - 2026-11-30
 
-### Changed
-- Dates are written and read in UTC whatever PHP's time zone: the entities' date columns use switchyard-kit's
-  `utc_datetime_immutable` type (the same SQL column as `datetime_immutable`, so no schema change), and every
-  query that compares dates binds them in UTC. Dates read back are `DateTimeImmutable` in UTC; Twig's `date`
-  filter shows them in the application's zone. Rows written before by an application whose PHP time zone was not
-  UTC stay in that zone: they read a few hours off (the offset of that zone). Applications in UTC see no change.
+Fluxx joins the Switchyard suite: its back office is redrawn with the suite's shared components inside
+switchyard-kit's shell, under `/switchyard/fluxx`, and it plugs into the suite pages and into a Switchyard
+scheduler (Headway). Every feature of the 1.x back office is kept. Fluxx no longer keeps its own users: the
+suite's are the only ones, and a host coming from Fluxx 1.x reads the upgrade notes below.
+
+This release gathers what was published as 2.0.0 to 2.7.0, which no host installed: those tags are
+replaced by this one.
 
 ### Added
 - One install for every Switchyard product: `bin/console switchyard:setup` (switchyard-kit) now creates and updates
@@ -58,15 +51,56 @@ of `README.md` for the definition of the public API.
   (health checks not fine, runs that failed over the last 24 hours), the day's figures, the runs going on
   and the workflows. It refreshes itself (live indicator) and only links to the screens: nothing is done
   from it.
-
-### Added
 - Experimental: a workflow reads in batches what an inbound product (Tollbooth) received on a source
   marked `pull: true`, through switchyard-contracts 1.4's `ReceptionFeedInterface`.
   `Fluxx\Switchyard\Inbound\InboundReceptions::read()` builds the reading step (one record per reception,
   oldest first, held for the run), `open()` streams a reception's content and `reject()` fails one at once.
   The run's end settles the others: handled, failed with the run's error, or given back when cancelled.
+- A step error that implements switchyard-contracts' `CategorizedFailure` (1.1), or wraps one, is classified
+  by it: business when `isBusinessFailure()` says so, technical otherwise, before the
+  `business_exception_classes` list. A partner call that Signalbox reports as refused (an invalid email
+  address) is no longer retried; a timeout still is.
+- While a step runs, Fluxx tells the Switchyard products that it is the cause of what they record: a
+  `CurrentCauseProviderInterface` (switchyard-contracts) answers `fluxx:step:{runId}/{stepCode}`, and the
+  reference resolver links those references to the step run page. Signalbox links each outbound call to the
+  step that made it. A run started from inside a step now records that step as its cause.
+- With sevj/switchyard-contracts 1.0 installed, Fluxx tells an alerting product (Flagman) when a run ends
+  failed or partially failed: a `SignalEvent` of type `fluxx.run.failed` or `fluxx.run.partially_failed`,
+  dispatched on the host's event dispatcher once the run is saved, about the workflow (one alert per
+  workflow that keeps failing) with the run in its message and attributes. Its alert types, with the
+  workflows to filter on, are listed for the rule editor (tag `switchyard.alert_type_provider`). Nobody
+  listens when no alerting product is installed.
+- A run started while another Switchyard product serves outside work records it as its cause: an API call
+  served by Tollbooth that starts a workflow is shown as "Started by" on the run, with a link to the call
+  (switchyard-contracts 0.2's CurrentCauseProviderInterface; a cause the caller gives, as Headway does,
+  is kept).
+- Fluxx tells the other products which runs one of their objects started (CausedObjectsProviderInterface),
+  so Tollbooth's call detail links to the runs the call started.
+- `fluxx:user:migrate` copies every Fluxx user into the suite's users at once (users the suite already
+  knows are left as they are).
+- Fluxx on the Switchyard suite pages (`/switchyard`), with switchyard-kit's suite-pages providers:
+  - its card on the home page shows the runs of the day, the failed ones (in red when there are some)
+    and the active runs, then the latest three failures of the past week, each linked to its run;
+  - the suite's recent activity lists the runs of the past week that failed, partially failed, completed
+    with warnings or were cancelled, and the relaunches, with who did it when Fluxx knows (the operator,
+    else the trigger: `cron`, `api`, `ui`, `cli`);
+  - the suite search (Ctrl K) finds workflows by name or code and runs by id prefix or batch reference;
+  - the suite's health page shows Fluxx's system health checks.
+
+  Each needs `FLUXX_VIEW`, and each is registered only when the installed switchyard-kit has its
+  interface.
+- With [switchyard-contracts](https://github.com/sevj/switchyard-contracts) installed, a Switchyard
+  scheduler such as Headway can run Fluxx's maintenance tasks (self-heal every 5 minutes, run and payload
+  pruning, daily recap, Observer push when configured) and start any workflow on a schedule: such runs
+  have the `headway` trigger, keep what started them in their metadata, and their page shows it with a
+  link back. Fluxx also resolves `fluxx:run` and `fluxx:workflow` references for the other products.
 
 ### Changed
+- Dates are written and read in UTC whatever PHP's time zone: the entities' date columns use switchyard-kit's
+  `utc_datetime_immutable` type (the same SQL column as `datetime_immutable`, so no schema change), and every
+  query that compares dates binds them in UTC. Dates read back are `DateTimeImmutable` in UTC; Twig's `date`
+  filter shows them in the application's zone. Rows written before by an application whose PHP time zone was not
+  UTC stay in that zone: they read a few hours off (the offset of that zone). Applications in UTC see no change.
 - Fluxx's block of the suite's general page keeps only its own facts (its migrations): PHP, Symfony, the
   environment, OPcache, the database size, the cache, the logs and the disk are shown once for every product in
   the suite's block (switchyard-kit `feature/overview`).
@@ -86,98 +120,18 @@ of `README.md` for the definition of the public API.
   every 5 s (they refreshed every 1 to 2 s). Each says when it last refreshed, and a failed refresh or a
   lost connection is said and retried after 5, 10, 20 then 30 s. The five scripts no longer keep their own
   timers, pause button and labels.
-
-## [2.7.0] - 2026-11-29
-
-### Changed
 - A run another Switchyard product starts through the schedulable targets has that product as its trigger:
   `tollbooth` for a webhook, file or mail Tollbooth received, `headway` for a schedule as before. A cause
   whose product is not a short lower-case name keeps `headway`.
-
-## [2.6.0] - 2026-11-29
-
-### Added
-- A step error that implements switchyard-contracts' `CategorizedFailure` (1.1), or wraps one, is classified
-  by it: business when `isBusinessFailure()` says so, technical otherwise, before the
-  `business_exception_classes` list. A partner call that Signalbox reports as refused (an invalid email
-  address) is no longer retried; a timeout still is.
-
-## [2.5.0] - 2026-11-29
-
-### Added
-- While a step runs, Fluxx tells the Switchyard products that it is the cause of what they record: a
-  `CurrentCauseProviderInterface` (switchyard-contracts) answers `fluxx:step:{runId}/{stepCode}`, and the
-  reference resolver links those references to the step run page. Signalbox links each outbound call to the
-  step that made it. A run started from inside a step now records that step as its cause.
-
-### Fixed
-- The executions tab of a workflow no longer links the steps a run never reached (a cancelled or failed run,
-  a run still going): those cards had no step run and their link answered 404. They are plain cards now.
-
-## [2.4.0] - 2026-11-28
-
-Fluxx no longer keeps its own users: the Switchyard suite's are the only ones. No host runs Fluxx 2.x
-yet, so this is a minor version; a host still on Fluxx 1.x reads the upgrade notes below.
-
-### Changed
 - The `fluxx_users` provider is the suite's provider (`switchyard_kit.user_provider`) under Fluxx's name, so
   a firewall written for Fluxx 1.x keeps working. It no longer copies a Fluxx 1.x user on their first
   sign-in: `fluxx:user:migrate` does it once for everyone.
 - `fluxx:user:migrate` reads the `fluxx_user` table with SQL, says so when there is none, and with `--drop`
   drops it once its users are in the suite.
-
-### Removed
-- The `Fluxx\Entity\User` entity, its repository and its mapping: Fluxx persists nine tables, no longer
-  `fluxx_user`, which the reference schema drops too.
-- `fluxx:user:create`: create users with switchyard-kit's `switchyard:user:create`.
-- Without switchyard-kit's bundle (a worker-only kernel), Fluxx registers no user provider.
-
-### Upgrade notes
-- From Fluxx 1.x: register switchyard-ui and switchyard-kit (see 2.0.0), update, then run
-  `bin/console switchyard:user:setup` and `bin/console fluxx:user:migrate --drop`. Until the migration
-  runs, Fluxx 1.x users can't sign in. Fluxx admins become suite admins, the other users viewers of Fluxx.
-
-## [2.3.1] - 2026-11-28
-
-### Fixed
-- Running and started badges, running steps, critical swatches and anomaly marks use the suite's status
-  amber (`--sy-amber`, switchyard-ui 1.2), so they stay amber whatever colours the user picks.
-
-## [2.3.0] - 2026-11-28
-
-### Added
-- With sevj/switchyard-contracts 1.0 installed, Fluxx tells an alerting product (Flagman) when a run ends
-  failed or partially failed: a `SignalEvent` of type `fluxx.run.failed` or `fluxx.run.partially_failed`,
-  dispatched on the host's event dispatcher once the run is saved, about the workflow (one alert per
-  workflow that keeps failing) with the run in its message and attributes. Its alert types, with the
-  workflows to filter on, are listed for the rule editor (tag `switchyard.alert_type_provider`). Nobody
-  listens when no alerting product is installed.
-
-### Changed
 - Requires switchyard-kit 1.0 and switchyard-ui 1.0. Moving Fluxx 1.x users into the suite goes through
   the kit's `UserManager`; the asset route is imported from switchyard-ui (`type: switchyard_ui`).
-
-## [2.2.0] - 2026-11-28
-
-### Added
-- A run started while another Switchyard product serves outside work records it as its cause: an API call
-  served by Tollbooth that starts a workflow is shown as "Started by" on the run, with a link to the call
-  (switchyard-contracts 0.2's CurrentCauseProviderInterface; a cause the caller gives, as Headway does,
-  is kept).
-- Fluxx tells the other products which runs one of their objects started (CausedObjectsProviderInterface),
-  so Tollbooth's call detail links to the runs the call started.
-
-### Changed
 - The login page is the Switchyard suite's, with Fluxx's mark; it still posts to `fluxx_login`, so hosts
   keep their firewall configuration.
-
-### Removed
-- The old standalone layout (`standalone.html.twig`), the old login template, `theme.js` and the styles of
-  the screens that no longer use Fluxx's markup (login, users, old headers, flashes and pagination).
-
-## [2.1.0] - 2026-11-28
-
-### Changed
 - Fluxx's users are the Switchyard suite's (switchyard-kit's user management): one login, one user screen
   (`/switchyard/users`) and a My account page for every installed product. With `fluxx.security.enabled`
   (the default) Fluxx turns them on and keeps its `fluxx_users` provider, so the host's firewall
@@ -191,29 +145,6 @@ yet, so this is a minor version; a host still on Fluxx 1.x reads the upgrade not
   the suite bar.
 - `fluxx:user:create` creates a user of the suite (a suite admin with `--admin`, else a viewer of Fluxx).
 - The health page shows OPcache's state and the disk's free space in the page's language.
-
-### Added
-- `fluxx:user:migrate` copies every Fluxx user into the suite's users at once (users the suite already
-  knows are left as they are).
-
-### Upgrade notes
-- Requires `sevj/switchyard-kit` ^0.3.3.
-- Import switchyard-kit's routes (`config/routes/switchyard.yaml`: `resource: .`, `type: switchyard`) to get
-  the user screens and My account, and allow `^/switchyard/users` to `ROLE_SWITCHYARD_ADMIN` in
-  `access_control` (see README, Security). Without the import, signing in keeps working but nobody can
-  manage the users from the back office.
-- Run `bin/console fluxx:user:migrate` once (or let users be copied as they sign in). It creates the suite's
-  `switchyard_user` table when missing; `switchyard:user:setup --dump-sql` gives its SQL for a migration.
-- The `fluxx_user` table and the `Fluxx\Entity\User` entity stay until 3.0, so a schema diff does not drop
-  them before the users are copied. Drop the table yourself once every user signs in through the suite.
-
-## [2.0.0] - 2026-11-28
-
-Fluxx joins the Switchyard suite: its back office is redrawn with the suite's shared components inside
-switchyard-kit's shell, under `/switchyard/fluxx`, and it plugs into the suite pages and into a Switchyard
-scheduler (Headway). Every feature of the 1.x back office is kept.
-
-### Changed
 - Fluxx's mark keeps its shape, two inputs joining into one output, but is drawn with the Switchyard
   suite's colours: an accent Y. It replaces the cyan picture in the side menu, the suite's launcher and
   overview, the login page and the favicon (now `favicon.svg`, which follows the light or dark system
@@ -250,30 +181,44 @@ scheduler (Headway). Every feature of the 1.x back office is kept.
 - The back office follows the language a Switchyard user chose (switchyard-ui's locale preference).
 - Relaunching a whole run asks for confirmation, like cancelling it.
 
+### Removed
+- The `Fluxx\Entity\User` entity, its repository and its mapping: Fluxx persists nine tables, no longer
+  `fluxx_user`, which the reference schema drops too.
+- `fluxx:user:create`: create users with switchyard-kit's `switchyard:user:create`.
+- Without switchyard-kit's bundle (a worker-only kernel), Fluxx registers no user provider.
+- The old standalone layout (`standalone.html.twig`), the old login template, `theme.js` and the styles of
+  the screens that no longer use Fluxx's markup (login, users, old headers, flashes and pagination).
+
 ### Fixed
+- The routes import the README shows, `resource: '@FluxxBundle/config/routes.yaml'`, works: the bundle's path is
+  the package's root, where `config/` is, no longer `src/`.
+- In a Symfony 7.3+ application whose `config/routes.yaml` imports `routing.controllers` (the skeleton's
+  default), Fluxx's screens stay under `/switchyard/fluxx`: that import no longer loads Fluxx's controllers a
+  second time, without their prefix, at `/`.
+- The application's workflows, step type providers and mappers are tagged by autoconfiguration
+  (`fluxx.workflow`, `fluxx.step_type_provider`, `fluxx.mapper`), as the README said: the `_instanceof` rule
+  an application added for them is no longer needed, and keeping it does no harm.
+- The executions tab of a workflow no longer links the steps a run never reached (a cancelled or failed run,
+  a run still going): those cards had no step run and their link answered 404. They are plain cards now.
+- Running and started badges, running steps, critical swatches and anomaly marks use the suite's status
+  amber (`--sy-amber`, switchyard-ui 1.2), so they stay amber whatever colours the user picks.
 - The runtime page opened with its refresh paused now shows one snapshot instead of staying empty, and
   resuming the refresh while a request is running no longer stops it for good.
 - The release-lock confirmation of the runtime page showed escaped characters instead of its text.
 
-### Added
-- Fluxx on the Switchyard suite pages (`/switchyard`), with switchyard-kit's suite-pages providers:
-  - its card on the home page shows the runs of the day, the failed ones (in red when there are some)
-    and the active runs, then the latest three failures of the past week, each linked to its run;
-  - the suite's recent activity lists the runs of the past week that failed, partially failed, completed
-    with warnings or were cancelled, and the relaunches, with who did it when Fluxx knows (the operator,
-    else the trigger: `cron`, `api`, `ui`, `cli`);
-  - the suite search (Ctrl K) finds workflows by name or code and runs by id prefix or batch reference;
-  - the suite's health page shows Fluxx's system health checks.
-
-  Each needs `FLUXX_VIEW`, and each is registered only when the installed switchyard-kit has its
-  interface.
-- With [switchyard-contracts](https://github.com/sevj/switchyard-contracts) installed, a Switchyard
-  scheduler such as Headway can run Fluxx's maintenance tasks (self-heal every 5 minutes, run and payload
-  pruning, daily recap, Observer push when configured) and start any workflow on a schedule: such runs
-  have the `headway` trigger, keep what started them in their metadata, and their page shows it with a
-  link back. Fluxx also resolves `fluxx:run` and `fluxx:workflow` references for the other products.
-
 ### Upgrade notes
+- From Fluxx 1.x: register switchyard-ui and switchyard-kit (see 2.0.0), update, then run
+  `bin/console switchyard:user:setup` and `bin/console fluxx:user:migrate --drop`. Until the migration
+  runs, Fluxx 1.x users can't sign in. Fluxx admins become suite admins, the other users viewers of Fluxx.
+- Requires `sevj/switchyard-kit` ^0.3.3.
+- Import switchyard-kit's routes (`config/routes/switchyard.yaml`: `resource: .`, `type: switchyard`) to get
+  the user screens and My account, and allow `^/switchyard/users` to `ROLE_SWITCHYARD_ADMIN` in
+  `access_control` (see README, Security). Without the import, signing in keeps working but nobody can
+  manage the users from the back office.
+- Run `bin/console fluxx:user:migrate` once (or let users be copied as they sign in). It creates the suite's
+  `switchyard_user` table when missing; `switchyard:user:setup --dump-sql` gives its SQL for a migration.
+- The `fluxx_user` table and the `Fluxx\Entity\User` entity stay until 3.0, so a schema diff does not drop
+  them before the users are copied. Drop the table yourself once every user signs in through the suite.
 - Register `Switchyard\Ui\SwitchyardUiBundle` and `Switchyard\Kit\SwitchyardKitBundle` before
   `Fluxx\FluxxBundle` in `config/bundles.php` if Symfony Flex did not.
 - Move the firewall and the access rules to the new prefix: firewall `pattern: ^/(switchyard|fluxx)` (the
