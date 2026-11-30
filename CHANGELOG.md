@@ -8,6 +8,18 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
+### Added
+- A run's page shows what it started in the other Switchyard products, and so does each step's page: the calls a
+  step made through Signalbox, the alerts Flagman raised about the run, and anything else a product reports as
+  caused by the run or one of its steps. It is switchyard-kit's "Started" block (`sy_caused()`); a product shows up
+  there once it implements switchyard-contracts' `CausedObjectsProviderInterface`. Nothing shows when nothing was
+  started.
+
+### Upgrade notes
+- Needs switchyard-kit 1.5.
+
 ## [2.0.1] - 2026-11-30
 
 ### Fixed

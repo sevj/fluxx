@@ -8,7 +8,7 @@
         "doctrine/orm": "^3.7",
         "doctrine/persistence": "^4.0",
         "php": "^8.4",
-        "sevj/switchyard-kit": "^1.4",
+        "sevj/switchyard-kit": "^1.5",
         "sevj/switchyard-ui": "^1.4",
         "ext-redis": "*",
         "symfony/console": "^7.4 || ^8.0",

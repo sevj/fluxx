@@ -126,6 +126,8 @@
 </section>
 </div>
 
+{{ sy_caused('fluxx:step:' ~ stepRun.runId ~ '/' ~ stepRun.stepCode) }}
+
 {% if stepRun.checkReportUnreadable|default(false) %}
 <section class="sy-panel" id="checks">
 <div class="sy-ph"><h2>{{ 'step_run_show.checks_title'|trans }}</h2></div>

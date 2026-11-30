@@ -179,6 +179,8 @@
 </section>
 {% endif %}
 
+{{ sy_caused(run.startedFrom|default([])) }}
+
 {% include '@Fluxx/workflow/_run_timeline.html.twig' %}
 
 <section class="sy-panel">

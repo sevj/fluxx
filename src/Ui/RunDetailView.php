@@ -10,6 +10,7 @@ final readonly class RunDetailView
      * @param list<WorkflowExecutionStepOverview> $steps
      * @param array<string, mixed>                $parameters
      * @param list<RunRelaunchView>               $relaunches
+     * @param list<string>                        $startedFrom
      */
     public function __construct(
         private string $workflowCode,
@@ -57,6 +58,7 @@ final readonly class RunDetailView
         private bool $reportRebuildable = false,
         private string $activeTab = RunDetails::TAB_EXECUTION,
         private ?string $cause = null,
+        private array $startedFrom = [],
     ) {
     }
 
@@ -66,6 +68,17 @@ final readonly class RunDetailView
     public function cause(): ?string
     {
         return $this->cause;
+    }
+
+    /**
+     * The run and each of its steps as references, for what they started in the other products (sy_caused): a
+     * Signalbox call is caused by the step that made it, an alert by the run.
+     *
+     * @return list<string>
+     */
+    public function startedFrom(): array
+    {
+        return $this->startedFrom;
     }
 
     public function workflowCode(): string

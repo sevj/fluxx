@@ -113,6 +113,23 @@ final class RunDetailsDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function itAsksWhatTheRunAndEachOfItsStepsStarted(): void
+    {
+        $run = $this->workflowRun('run-1', 'contacts');
+        $this->entityManager->persist($run);
+        $this->entityManager->persist(new WorkflowStepRun($run, 'read', 'read', 1));
+        $this->entityManager->persist(new WorkflowStepRun($run, 'write', 'push', 2, iteration: 1));
+        $this->entityManager->persist(new WorkflowStepRun($run, 'write', 'push', 2, iteration: 2));
+        $this->entityManager->flush();
+
+        self::assertSame(
+            ['fluxx:run:run-1', 'fluxx:step:run-1/read', 'fluxx:step:run-1/push'],
+            $this->details('run-1')->startedFrom(),
+            'A step that ran in several batches is asked once: StepCause names it without its iteration.',
+        );
+    }
+
+    #[Test]
     public function itLoadsTheStoredReportOfTheRun(): void
     {
         $run = $this->workflowRun('run-1');
