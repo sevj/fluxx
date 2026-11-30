@@ -704,7 +704,6 @@ system_health:
     headline:
         workers: '{0}aucun worker|{1}1 worker|]1,Inf[%count% workers'
         backlog: '{0}file vide|{1}1 message en file|]1,Inf[%count% messages en file'
-    fact_read_in: Relevé en
     finding:
         snapshot_failed:
             title: L'instantané du runtime a échoué

@@ -704,7 +704,6 @@ system_health:
     headline:
         workers: '{0}no worker|{1}1 worker|]1,Inf[%count% workers'
         backlog: '{0}empty queue|{1}1 message queued|]1,Inf[%count% messages queued'
-    fact_read_in: Read in
     finding:
         snapshot_failed:
             title: Runtime snapshot failed

@@ -42,6 +42,9 @@ of `README.md` for the definition of the public API.
   The run's end settles the others: handled, failed with the run's error, or given back when cancelled.
 
 ### Changed
+- Fluxx's block of the suite's general page keeps only its own facts (its migrations): PHP, Symfony, the
+  environment, OPcache, the database size, the cache, the logs and the disk are shown once for every product in
+  the suite's block (switchyard-kit `feature/overview`).
 - The System health page is gone, and so is its menu item: Fluxx's health is its block of the Switchyard
   suite's general page (`/switchyard#fluxx`, switchyard-kit's `ProductHealthDetailsProviderInterface`), where
   `/health` leads with a 301. The block shows the checks, the findings as checks of their own (worth a look),
