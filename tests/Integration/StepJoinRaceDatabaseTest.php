@@ -47,7 +47,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * Two parallel branches joining on one step: open → (left, right) → join.
  *
  * A second worker is run inside the first one, at the moment the first one checks the join's
- * dependencies, which is where two real workers can interleave. Both workers share one database.
+ * dependencies: after it read whether the join has a step run, before it records or claims one,
+ * which is where two real workers can interleave. Both workers share one database.
  */
 final class StepJoinRaceDatabaseTest extends TestCase
 {
@@ -74,31 +75,7 @@ final class StepJoinRaceDatabaseTest extends TestCase
                 : ['driver' => 'pdo_sqlite', 'memory' => true],
         );
 
-        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER));
-        $configuration->enableNativeLazyObjects(true);
-        $configuration->setRepositoryFactory(new class($this->registry(...)) implements RepositoryFactory {
-            /** @var array<string, EntityRepository<object>> */
-            private array $repositories = [];
-
-            /**
-             * @param \Closure(): ManagerRegistry $registry
-             */
-            public function __construct(private readonly \Closure $registry)
-            {
-            }
-
-            public function getRepository(EntityManagerInterface $entityManager, string $entityName): EntityRepository
-            {
-                $class = $entityManager->getClassMetadata($entityName)->customRepositoryClassName ?? EntityRepository::class;
-
-                return $this->repositories[$entityName] ??= EntityRepository::class === $class
-                    ? new EntityRepository($entityManager, $entityManager->getClassMetadata($entityName))
-                    // Fluxx's repositories are ServiceEntityRepository subclasses, built from the registry.
-                    : (new \ReflectionClass($class))->newInstance(($this->registry)());
-            }
-        });
-        $this->entityManager = new EntityManager($this->connection, $configuration);
+        $this->entityManager = $this->newEntityManager();
 
         $this->metadata = $this->entityManager->getMetadataFactory()->getAllMetadata();
         $this->schemaTool = new SchemaTool($this->entityManager);
@@ -135,7 +112,7 @@ final class StepJoinRaceDatabaseTest extends TestCase
     }
 
     #[Test]
-    public function branchesEndingTogetherBothDispatchTheJoin(): void
+    public function branchesEndingTogetherBothDispatchTheJoinWhichRunsOnce(): void
     {
         $definition = $this->joinWorkflow();
         $this->startRun($definition);
@@ -144,16 +121,25 @@ final class StepJoinRaceDatabaseTest extends TestCase
         // While the worker that ran "left" checks the join's dependencies, another worker finishes "right".
         $afterRight = null;
         $firstWorker = $this->runtime($definition, onJoinCheck: function () use ($definition, &$afterRight): void {
-            $afterRight = $this->runtime($definition)->runStep('run-1', 'right');
+            $afterRight = $this->otherWorker($definition)->runStep('run-1', 'right');
         });
         $afterLeft = $firstWorker->runStep('run-1', 'left');
 
-        self::assertSame(['join'], array_column($afterRight ?? [], 'code'), 'The worker that ran "right" dispatches the join.');
-        self::assertSame(['join'], array_column($afterLeft, 'code'), 'The worker that ran "left" dispatches the join too.');
+        // Both see the other branch done, so both send the join: the second message finds it done.
+        self::assertSame(['join'], array_column($afterRight ?? [], 'code'));
+        self::assertSame(['join'], array_column($afterLeft, 'code'));
+
+        $this->entityManager->clear();
+        $this->runtime($definition)->runStep('run-1', 'join');
+        $this->entityManager->clear();
+        $this->runtime($definition)->runStep('run-1', 'join');
+
+        self::assertSame(1, $this->joinExecutions);
+        self::assertSame(1, $this->joinStepRuns());
     }
 
     #[Test]
-    public function twoWorkersHandlingTheSameStepMessageBothExecuteIt(): void
+    public function twoWorkersHandlingTheSameStepMessageRunItOnce(): void
     {
         $definition = $this->joinWorkflow();
         $this->startRun($definition);
@@ -162,18 +148,51 @@ final class StepJoinRaceDatabaseTest extends TestCase
         $runtime->runStep('run-1', 'left');
         $runtime->runStep('run-1', 'right');
 
-        // The join's message is handled twice (dispatched by both branches, or delivered again): the second
-        // worker runs the join from start to end while the first one is between "is there a join step run
-        // already?" and recording its own.
+        // The join's message is handled twice (sent by both branches, or delivered again): the second worker
+        // runs the join from start to end while the first one is between "is there a join step run already?"
+        // and recording its own, which the database refuses.
         $firstWorker = $this->runtime($definition, onJoinCheck: function () use ($definition): void {
-            $this->runtime($definition)->runStep('run-1', 'join');
+            $this->otherWorker($definition)->runStep('run-1', 'join');
         });
-        $firstWorker->runStep('run-1', 'join');
 
-        $joinRuns = array_filter($this->stepRuns(), static fn (WorkflowStepRun $stepRun): bool => 'join' === $stepRun->stepName());
+        self::assertSame([], $firstWorker->runStep('run-1', 'join'));
+        self::assertSame(1, $this->joinExecutions);
+        self::assertSame(1, $this->joinStepRuns());
+        self::assertSame(WorkflowRunStatus::Completed->value, $this->connection->fetchOne("SELECT status FROM fluxx_workflow_run WHERE run_id = 'run-1'"));
+    }
 
-        self::assertSame(2, $this->joinExecutions, 'The join step was executed twice.');
-        self::assertCount(2, $joinRuns, 'Two step runs were recorded for the join.');
+    #[Test]
+    public function twoWorkersResumingTheSameWaitingStepRunItOnce(): void
+    {
+        $definition = $this->joinWorkflow();
+        $this->startRun($definition);
+        $runtime = $this->runtime($definition);
+        $runtime->runStep('run-1', 'open');
+        $runtime->runStep('run-1', 'left');
+        $runtime->runStep('run-1', 'right');
+
+        // The join failed on a technical error and waits for its retry, whose message is handled twice.
+        $join = new WorkflowStepRun($this->workflowRun(), WorkflowStepType::Write->value, 'join', 3);
+        $join->scheduleRetry(new \DateTimeImmutable(), new \DateTimeImmutable());
+        $this->entityManager->persist($join);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $firstWorker = $this->runtime($definition, onJoinCheck: function () use ($definition): void {
+            $this->otherWorker($definition)->runStep('run-1', 'join');
+        });
+
+        self::assertSame([], $firstWorker->runStep('run-1', 'join'));
+        self::assertSame(1, $this->joinExecutions);
+        self::assertSame(1, $this->joinStepRuns());
+    }
+
+    private function joinStepRuns(): int
+    {
+        $count = $this->connection->fetchOne("SELECT COUNT(*) FROM fluxx_workflow_step_run WHERE step_name = 'join'");
+        self::assertIsNumeric($count);
+
+        return (int) $count;
     }
 
     private function joinWorkflow(): WorkflowDefinition
@@ -192,23 +211,63 @@ final class StepJoinRaceDatabaseTest extends TestCase
         ]);
     }
 
-    private function registry(): ManagerRegistry
+    /**
+     * A worker's own unit of work, on the database every worker shares.
+     */
+    private function newEntityManager(): EntityManager
+    {
+        $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER));
+        $configuration->enableNativeLazyObjects(true);
+        $repositories = new class implements RepositoryFactory {
+            public ?ManagerRegistry $registry = null;
+
+            /** @var array<string, EntityRepository<object>> */
+            private array $repositories = [];
+
+            public function getRepository(EntityManagerInterface $entityManager, string $entityName): EntityRepository
+            {
+                $class = $entityManager->getClassMetadata($entityName)->customRepositoryClassName ?? EntityRepository::class;
+
+                return $this->repositories[$entityName] ??= EntityRepository::class === $class
+                    ? new EntityRepository($entityManager, $entityManager->getClassMetadata($entityName))
+                    // Fluxx's repositories are ServiceEntityRepository subclasses, built from the registry.
+                    : (new \ReflectionClass($class))->newInstance($this->registry);
+            }
+        };
+        $configuration->setRepositoryFactory($repositories);
+        $entityManager = new EntityManager($this->connection, $configuration);
+        $repositories->registry = $this->registry($entityManager);
+
+        return $entityManager;
+    }
+
+    /**
+     * A runtime on another worker's unit of work.
+     */
+    private function otherWorker(WorkflowDefinition $definition): FluxxRuntime
+    {
+        return $this->runtime($definition, entityManager: $this->newEntityManager());
+    }
+
+    private function registry(EntityManager $entityManager): ManagerRegistry
     {
         $registry = $this->createStub(ManagerRegistry::class);
-        $registry->method('getManagerForClass')->willReturn($this->entityManager);
-        $registry->method('getManager')->willReturn($this->entityManager);
+        $registry->method('getManagerForClass')->willReturn($entityManager);
+        $registry->method('getManager')->willReturn($entityManager);
 
         return $registry;
     }
 
-    private function runtime(WorkflowDefinition $definition, ?\Closure $onJoinCheck = null): FluxxRuntime
+    private function runtime(WorkflowDefinition $definition, ?\Closure $onJoinCheck = null, ?EntityManager $entityManager = null): FluxxRuntime
     {
-        $registry = $this->registry();
+        $entityManager ??= $this->entityManager;
+        $registry = $this->registry($entityManager);
         $workflowRunRepository = new WorkflowRunRepository($registry);
         $stepRuns = new WorkflowStepRunRepository($registry);
         $workflowStepRunRepository = null === $onJoinCheck ? $stepRuns : new InterleavingStepRunLookup($stepRuns, ['left', 'right'], $onJoinCheck);
         $payloadRepository = new WorkflowPayloadRepository($registry);
-        $payloadStore = new WorkflowPayloadStore($this->entityManager);
+        $payloadStore = new WorkflowPayloadStore($entityManager);
         $settings = $this->createStub(FluxxSettingLookupInterface::class);
         $settings->method('findValue')->willReturn(null);
         $workflow = $this->createStub(WorkflowInterface::class);
@@ -216,7 +275,7 @@ final class StepJoinRaceDatabaseTest extends TestCase
 
         return new FluxxRuntime(
             registry: new SynchronizationRegistry([$workflow]),
-            entityManager: $this->entityManager,
+            entityManager: $entityManager,
             workflowRunRepository: $workflowRunRepository,
             workflowStepRunRepository: $workflowStepRunRepository,
             workflowPayloadRepository: $payloadRepository,
@@ -247,14 +306,6 @@ final class StepJoinRaceDatabaseTest extends TestCase
         $this->entityManager->clear();
 
         return $this->entityManager->getRepository(WorkflowRun::class)->findOneBy(['runId' => 'run-1']) ?? throw new \RuntimeException('No run.');
-    }
-
-    /**
-     * @return list<WorkflowStepRun>
-     */
-    private function stepRuns(): array
-    {
-        return $this->entityManager->getRepository(WorkflowStepRun::class)->findBy(['workflowRun' => $this->workflowRun()], ['id' => 'ASC']);
     }
 }
 

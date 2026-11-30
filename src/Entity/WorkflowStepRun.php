@@ -16,8 +16,18 @@ use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 #[ORM\Index(name: 'idx_fluxx_workflow_step_run_idempotence_key', columns: ['step_name', 'idempotence_key'])]
 #[ORM\Index(name: 'idx_fluxx_workflow_step_run_dedup_from', columns: ['deduplicated_from_step_run_id'])]
 #[ORM\Index(name: 'idx_fluxx_workflow_step_run_iteration', columns: ['workflow_run_id', 'step_name', 'iteration'])]
+#[ORM\UniqueConstraint(name: self::SLOT_CONSTRAINT, columns: ['workflow_run_id', 'step_name', 'iteration_key'])]
 class WorkflowStepRun
 {
+    /**
+     * One step run per step, and per iteration inside a loop, in a run: two workers handling the same step
+     * message cannot both record it, so only one executes the step.
+     */
+    public const string SLOT_CONSTRAINT = 'uniq_fluxx_workflow_step_run_slot';
+
+    /** The iteration key of a step outside a loop: NULL would never collide in a unique index. */
+    public const int NO_ITERATION = -1;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -96,6 +106,9 @@ class WorkflowStepRun
     #[ORM\Column(nullable: true)]
     private ?int $iteration = null;
 
+    #[ORM\Column(name: 'iteration_key', options: ['default' => self::NO_ITERATION])]
+    private int $iterationKey = self::NO_ITERATION; // @phpstan-ignore property.onlyWritten (read by the unique constraint, never by PHP)
+
     /** @var array<string, mixed>|null */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $loopCursor = null;
@@ -129,6 +142,7 @@ class WorkflowStepRun
         $this->position = $position;
         $this->metadata = $metadata;
         $this->iteration = $iteration;
+        $this->iterationKey = $iteration ?? self::NO_ITERATION;
         $this->loopCursor = $loopCursor;
         $this->status = WorkflowStepRunStatus::Pending;
         $this->deduplicationStatus = WorkflowStepDeduplicationStatus::None;
