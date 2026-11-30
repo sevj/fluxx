@@ -4,25 +4,25 @@ declare(strict_types=1);
 
 namespace Fluxx\Controller;
 
-use Fluxx\Ui\SystemHealth;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Response;
+use Fluxx\Ui\SuiteHealth;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+/**
+ * Fluxx's health page moved to its block of the suite's general page: its checks, findings and facts are there.
+ * The old address leads to it. The runtime screen, where workers and locks are handled, stays.
+ */
 #[Route('/health', name: 'fluxx_system_health', methods: ['GET'])]
-#[IsGranted('FLUXX_ADMIN')]
-final class SystemHealthController extends AbstractController
+final readonly class SystemHealthController
 {
     public function __construct(
-        private readonly SystemHealth $systemHealth,
+        private UrlGeneratorInterface $urls,
     ) {
     }
 
-    public function __invoke(): Response
+    public function __invoke(): RedirectResponse
     {
-        return $this->render('@Fluxx/runtime/health.html.twig', [
-            'health' => $this->systemHealth->current(),
-        ]);
+        return new RedirectResponse(SuiteHealth::url($this->urls), 301);
     }
 }

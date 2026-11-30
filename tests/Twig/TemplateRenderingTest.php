@@ -19,10 +19,6 @@ use Fluxx\Ui\HomeStatusView;
 use Fluxx\Ui\RunReportView;
 use Fluxx\Ui\RunTimelineStepView;
 use Fluxx\Ui\RunTimelineView;
-use Fluxx\Ui\SystemHealthCheckView;
-use Fluxx\Ui\SystemHealthFactView;
-use Fluxx\Ui\SystemHealthFindingView;
-use Fluxx\Ui\SystemHealthView;
 use Fluxx\Ui\WorkflowChoiceView;
 use Fluxx\Ui\WorkflowExecutionStepOverview;
 use Fluxx\Ui\WorkflowOverview;
@@ -565,63 +561,6 @@ final class TemplateRenderingTest extends TestCase
 
         self::assertStringContainsString('<h1>All good.</h1>', $html);
         self::assertStringContainsString('No workflow is failing. Last run: <a href="fluxx_workflow_show?code=catalog_sync">Catalog sync</a> at 14:05.', $html);
-    }
-
-    #[Test]
-    public function theHealthPageTonesEachCheckAndFactByItsState(): void
-    {
-        $html = $this->twig(admin: true)->render('@Fluxx/runtime/health.html.twig', [
-            'health' => new SystemHealthView(
-                ok: false,
-                overallState: 'critical',
-                refreshedAt: new \DateTimeImmutable('2026-11-28 14:05:12'),
-                summary: [],
-                facts: [new SystemHealthFactView('system_health.fact_php', '8.4.28'), new SystemHealthFactView('system_health.fact_opcache', 'disabled', 'warning')],
-                metrics: [],
-                checks: [
-                    new SystemHealthCheckView('system_health.check_workers', 'critical', 'No active worker.'),
-                    new SystemHealthCheckView('system_health.check_locks', 'warning', 'One old lock.'),
-                    new SystemHealthCheckView('system_health.check_alerts', 'healthy', 'No alert.'),
-                ],
-                findings: [new SystemHealthFindingView('critical', 'No active worker detected', 'Messages are waiting and no worker reads them.')],
-                workers: [],
-                activeLocks: [],
-            ),
-        ]);
-
-        self::assertStringContainsString('<div class="sy-check-row bad"><span class="sy-dot bad"></span><span class="n">Worker health</span><span>No active worker.</span>', $html);
-        self::assertStringContainsString('<div class="sy-check-row warning"><span class="sy-dot warning"></span>', $html);
-        self::assertStringContainsString('<div class="sy-check-row"><span class="sy-dot ok"></span><span class="n">Active alerts</span><span class="sy-mu">No alert.</span>', $html);
-        self::assertStringContainsString('<dd class="warning fx-tone">disabled</dd>', $html);
-        self::assertStringContainsString('<dd>8.4.28</dd>', $html);
-        self::assertStringContainsString('Last refresh 14:05:12', $html);
-        self::assertStringContainsString('fluxx_runtime_index', $html);
-        self::assertStringContainsString('<div class="sy-check-row bad"><span class="sy-dot bad"></span><span class="n">No active worker detected</span><span>Messages are waiting and no worker reads them.</span>', $html);
-    }
-
-    #[Test]
-    public function aWordedHealthFactIsShownInThePagesLanguage(): void
-    {
-        $html = $this->twig(admin: true, locale: 'fr')->render('@Fluxx/runtime/health.html.twig', [
-            'health' => new SystemHealthView(
-                ok: true,
-                overallState: 'healthy',
-                refreshedAt: new \DateTimeImmutable('2026-11-28 14:05:12'),
-                summary: [],
-                facts: [
-                    new SystemHealthFactView('system_health.fact_opcache', 'disabled', 'warning', new TranslatableMessage('system_health.opcache_disabled', [], 'fluxx')),
-                    new SystemHealthFactView('system_health.fact_disk', '12.0 GB free (40% used)', wording: new TranslatableMessage('system_health.disk_usage', ['%free%' => '12.0 GB', '%used%' => 40], 'fluxx')),
-                ],
-                metrics: [],
-                checks: [],
-                findings: [],
-                workers: [],
-                activeLocks: [],
-            ),
-        ]);
-
-        self::assertStringContainsString('<dd class="warning fx-tone">désactivé</dd>', $html);
-        self::assertStringContainsString('<dd>12.0 GB libres (40 % utilisés)</dd>', $html);
     }
 
     #[Test]

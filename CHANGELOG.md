@@ -34,6 +34,12 @@ of `README.md` for the definition of the public API.
   The run's end settles the others: handled, failed with the run's error, or given back when cancelled.
 
 ### Changed
+- The System health page is gone, and so is its menu item: Fluxx's health is its block of the Switchyard
+  suite's general page (`/switchyard#fluxx`, switchyard-kit's `ProductHealthDetailsProviderInterface`), where
+  `/health` leads with a 301. The block shows the checks, the findings as checks of their own (worth a look),
+  the workers and the queue in its head, and the facts with how long reading them took; each check leads to
+  the Runtime screen, which stays, with its actions. Its **System health** button and the home page's critical
+  checks lead to the block.
 - The Workflows, Runtime, Statistics and Configuration pages no longer carry a descriptive subtitle under
   their title, and System health keeps only its last refresh time. Detail pages keep the identifiers
   under their title.

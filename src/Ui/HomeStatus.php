@@ -88,7 +88,7 @@ final readonly class HomeStatus
                 $this->translator->trans($check->labelKey(), [], 'fluxx'),
                 $detail instanceof TranslatableInterface ? $detail->trans($this->translator) : $detail,
                 $health->refreshedAt(),
-                $this->urls->generate('fluxx_system_health'),
+                SuiteHealth::url($this->urls),
             );
         }
 

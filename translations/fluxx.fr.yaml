@@ -8,7 +8,6 @@ navigation:
     runs: Exécutions
     active_runs: Runs en cours
     runtime: Runtime
-    health: Santé
     logout: Déconnexion
     theme_toggle: Basculer entre le thème clair et le thème sombre
 
@@ -702,6 +701,10 @@ runtime_index:
     rate_limiters_error: Le suivi des limiteurs de débit est indisponible.
 
 system_health:
+    headline:
+        workers: '{0}aucun worker|{1}1 worker|]1,Inf[%count% workers'
+        backlog: '{0}file vide|{1}1 message en file|]1,Inf[%count% messages en file'
+    fact_read_in: Relevé en
     finding:
         snapshot_failed:
             title: L'instantané du runtime a échoué
@@ -746,17 +749,9 @@ system_health:
         latency: 'Âge du plus ancien message en attente : %age%.'
         locks: '%count% verrou(s) actif(s), %old% de plus de 10 minutes.'
         alerts: '%warnings% avertissement(s), %critical% alerte(s) critique(s).'
-    title: Santé du système
-    heading: Santé du système
-    back_to_runtime: Retour au runtime
-    checks_title: Contrôles de santé
-    facts_title: Système
-    findings_title: Constats
-    findings_empty: Aucun constat d'alerte ou critique n'est actuellement détecté.
     state_healthy: Sain
     state_warning: Alerte
     state_critical: Critique
-    last_refresh: Dernier rafraîchissement
     metric_snapshot: Instantané
     metric_consumers: Consommateurs
     metric_backlog: En attente

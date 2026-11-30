@@ -8,6 +8,7 @@ use Fluxx\Command\MigrateUsersCommand;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxAlertTypes;
 use Fluxx\Switchyard\FluxxCausedRuns;
+use Fluxx\Switchyard\FluxxHealthDetails;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
 use Fluxx\Switchyard\FluxxProduct;
@@ -32,6 +33,7 @@ use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
 use Switchyard\Kit\Link\LinkCauseResolverInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
@@ -54,6 +56,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
      */
     private const array SUITE_PROVIDERS = [
         HealthCheckProviderInterface::class => [FluxxHealthProvider::class, 'switchyard.health'],
+        ProductHealthDetailsProviderInterface::class => [FluxxHealthDetails::class, 'switchyard.health_details'],
         ProductSummaryProviderInterface::class => [FluxxSummaryProvider::class, 'switchyard.summary'],
         ActivityProviderInterface::class => [FluxxActivityProvider::class, 'switchyard.activity'],
         SearchProviderInterface::class => [FluxxSearchProvider::class, 'switchyard.search'],

@@ -8,7 +8,6 @@ navigation:
     runs: Runs
     active_runs: Active runs
     runtime: Runtime
-    health: Health
     logout: Logout
     theme_toggle: Toggle light and dark theme
 
@@ -702,6 +701,10 @@ runtime_index:
     rate_limiters_error: Rate limiter monitoring is unavailable.
 
 system_health:
+    headline:
+        workers: '{0}no worker|{1}1 worker|]1,Inf[%count% workers'
+        backlog: '{0}empty queue|{1}1 message queued|]1,Inf[%count% messages queued'
+    fact_read_in: Read in
     finding:
         snapshot_failed:
             title: Runtime snapshot failed
@@ -746,17 +749,9 @@ system_health:
         latency: 'Oldest pending message age: %age%.'
         locks: '%count% active lock(s), %old% older than 10 minutes.'
         alerts: '%warnings% warning(s), %critical% critical alert(s).'
-    title: System health
-    heading: System health
-    back_to_runtime: Back to runtime
-    checks_title: Health checks
-    facts_title: System
-    findings_title: Findings
-    findings_empty: No warning or critical finding is currently detected.
     state_healthy: Healthy
     state_warning: Warning
     state_critical: Critical
-    last_refresh: Last refresh
     metric_snapshot: Snapshot
     metric_consumers: Consumers
     metric_backlog: Backlog

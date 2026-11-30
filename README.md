@@ -281,7 +281,7 @@ instance every 5 minutes:
 
 Each push sends:
 
-- the system health page: overall state, facts, metrics, checks and findings. Workers and locks
+- the system health: overall state, facts, metrics, checks and findings. Workers and locks
   stay on the host;
 - a report of every run created, started or finished since the previous push, and of every run still
   active: workflow, systems, trigger, status, batch id, dates, duration, the processed, success and
