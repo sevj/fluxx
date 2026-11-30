@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Workflow\Runtime;
 
 use Doctrine\DBAL\Exception as DbalException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Fluxx\Entity\Enum\WorkflowLoopRunStatus;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
@@ -142,6 +143,13 @@ final class FluxxRuntime
             position: $definition->positionOf($stepCode),
             existingStepRun: $existingStepRun,
         );
+
+        // Another worker handling the same step message got there first: it runs the step and sends what follows.
+        if (null === $stepRun) {
+            $this->logger->info('Fluxx step {step} of run {run} is already handled by another worker.', ['step' => $stepCode, 'run' => $runId]);
+
+            return [];
+        }
 
         $stepStartedAt = hrtime(true);
         if (\function_exists('memory_reset_peak_usage')) {
@@ -830,16 +838,13 @@ final class FluxxRuntime
         WorkflowStepDefinition $stepDefinition,
         int $position,
         ?WorkflowStepRun $existingStepRun,
-    ): WorkflowStepRun {
-        if (WorkflowStepRunStatus::Relaunched === $existingStepRun?->status()) {
-            $existingStepRun->markRunning();
-            $this->entityManager->flush();
+    ): ?WorkflowStepRun {
+        // Relaunched, claimed by its loop, or asked again after "not yet".
+        if (\in_array($existingStepRun?->status(), [WorkflowStepRunStatus::Relaunched, WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Pending, WorkflowStepRunStatus::Waiting], true)) {
+            if (!$this->claim($existingStepRun)) {
+                return null;
+            }
 
-            return $existingStepRun;
-        }
-
-        // Claimed by its loop, or asked again after "not yet".
-        if (\in_array($existingStepRun?->status(), [WorkflowStepRunStatus::Retrying, WorkflowStepRunStatus::Pending, WorkflowStepRunStatus::Waiting], true)) {
             $existingStepRun->markRunning();
             $this->entityManager->flush();
 
@@ -855,9 +860,31 @@ final class FluxxRuntime
         $stepRun->markRunning();
 
         $this->entityManager->persist($stepRun);
-        $this->entityManager->flush();
+
+        try {
+            $this->entityManager->flush();
+        } catch (UniqueConstraintViolationException $exception) {
+            // SQLite names the columns, PostgreSQL and MySQL the constraint, whose name follows the table prefix.
+            if (!str_contains($exception->getMessage(), 'workflow_step_run_slot') && !str_contains($exception->getMessage(), 'iteration_key')) {
+                throw $exception;
+            }
+
+            return null;
+        }
 
         return $stepRun;
+    }
+
+    /**
+     * Moves a step run that waits to running only if it still waits as this worker read it: of two workers
+     * reading the same waiting step run, one updates it, the other finds it taken.
+     */
+    private function claim(WorkflowStepRun $stepRun): bool
+    {
+        return 1 === $this->entityManager->getConnection()->executeStatement(
+            \sprintf('UPDATE %s SET status = ? WHERE id = ? AND status = ?', $this->tables->name('workflow_step_run')),
+            [WorkflowStepRunStatus::Running->value, $stepRun->id(), $stepRun->status()->value],
+        );
     }
 
     private function dependenciesAreSatisfied(WorkflowRun $workflowRun, WorkflowStepDefinition $stepDefinition, ?int $iteration = null): bool

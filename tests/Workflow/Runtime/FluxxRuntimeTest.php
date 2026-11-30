@@ -758,6 +758,8 @@ final class FluxxRuntimeTest extends TestCase
         });
         $this->registryWithHandler($handler, retryPolicy: new WorkflowRetryPolicy(maxRetries: 3, delaySeconds: 60));
         $this->messageBus->method('dispatch')->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
+        // No other worker took the retrying step run: this one claims it.
+        $this->claimedRows(1);
 
         $this->runtime->runStep('run-1', 'fetch');
         $stepRun = $workflowRun->stepRuns()->first();
@@ -859,10 +861,32 @@ final class FluxxRuntimeTest extends TestCase
         $handler = $this->createMock(ExecutableWorkflowStepInterface::class);
         $handler->expects(self::once())->method('execute')->willReturn(new WorkflowStepResult());
         $this->registryWithHandler($handler);
+        // No other worker took the relaunched step run: this one claims it.
+        $this->claimedRows(1);
 
         $this->runtime->runStep('run-1', 'fetch');
 
         self::assertSame(WorkflowStepRunStatus::Completed, $stepRun->status());
+    }
+
+    #[Test]
+    public function aStepRunAnotherWorkerClaimedIsNotExecutedAgain(): void
+    {
+        $workflowRun = $this->createWorkflowRun(WorkflowRunStatus::Running);
+        $this->workflowRunRepository->method('findOneByRunId')->willReturn($workflowRun);
+
+        $stepRun = new WorkflowStepRun(workflowRun: $workflowRun, stepType: 'read', stepName: 'fetch', position: 1);
+        $stepRun->scheduleRetry(new \DateTimeImmutable(), new \DateTimeImmutable());
+        $this->stepRunLookup->add($stepRun);
+
+        $handler = $this->createMock(ExecutableWorkflowStepInterface::class);
+        $handler->expects(self::never())->method('execute');
+        $this->registryWithHandler($handler);
+        // The retrying step run is no longer retrying in the database: another worker moved it to running.
+        $this->claimedRows(0);
+
+        self::assertSame([], $this->runtime->runStep('run-1', 'fetch'));
+        self::assertSame(WorkflowStepRunStatus::Retrying, $stepRun->status());
     }
 
     #[Test]
@@ -1199,6 +1223,17 @@ final class FluxxRuntimeTest extends TestCase
         $workflow->method('definition')->willReturn($this->fixtureDefinition($handler));
 
         return new SynchronizationRegistry([$workflow]);
+    }
+
+    /**
+     * How many rows the database updates when this worker claims a waiting step run: 1 when it gets it, 0 when
+     * another worker got it first.
+     */
+    private function claimedRows(int $rows): void
+    {
+        $connection = $this->entityManager->getConnection();
+        \assert($connection instanceof MockObject);
+        $connection->method('executeStatement')->willReturn($rows);
     }
 
     private function registryWithHandler(ExecutableWorkflowStepInterface $handler, ?WorkflowRetryPolicy $retryPolicy = null, bool $withIdempotence = false, bool $transactional = true, ?WorkflowReportConfiguration $report = null): void

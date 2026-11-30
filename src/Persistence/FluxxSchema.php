@@ -10,7 +10,9 @@ use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\WorkflowRun;
+use Fluxx\Entity\WorkflowStepRun;
 use Switchyard\Kit\Schema\DbalSchemaProvider;
+use Switchyard\Kit\Schema\UpgradeStep;
 
 /**
  * Fluxx's tables for `switchyard:setup` and `fluxx:setup`: Doctrine ORM's SchemaTool reads them from
@@ -45,5 +47,26 @@ final class FluxxSchema extends DbalSchemaProvider
         ));
 
         return new SchemaTool($this->entityManager)->getSchemaFromMetadata($metadata);
+    }
+
+    protected function upgradeSteps(): array
+    {
+        $stepRuns = $this->entityManager->getClassMetadata(WorkflowStepRun::class)->getTableName();
+
+        return [
+            // The unique slot of a step run. The key is filled before the index: step runs a race already
+            // recorded twice keep their history under a key of their own (-1 - id, below every iteration and
+            // the -1 of steps outside a loop), only the latest, the one Fluxx reads, taking the slot.
+            new UpgradeStep('2.0.1-step-run-slot', [$stepRuns], static fn (): array => [
+                \sprintf('ALTER TABLE %s ADD iteration_key INT DEFAULT %d NOT NULL', $stepRuns, WorkflowStepRun::NO_ITERATION),
+                \sprintf('UPDATE %s SET iteration_key = iteration WHERE iteration IS NOT NULL', $stepRuns),
+                \sprintf(
+                    'UPDATE %1$s SET iteration_key = -1 - id WHERE id NOT IN (SELECT kept FROM (SELECT MAX(id) AS kept FROM %1$s GROUP BY workflow_run_id, step_name, iteration_key) latest)',
+                    $stepRuns,
+                ),
+                // Named as TablePrefixListener names WorkflowStepRun::SLOT_CONSTRAINT under another prefix.
+                \sprintf('CREATE UNIQUE INDEX uniq_%1$s_slot ON %1$s (workflow_run_id, step_name, iteration_key)', $stepRuns),
+            ]),
+        ];
     }
 }

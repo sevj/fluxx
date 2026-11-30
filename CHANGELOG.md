@@ -8,6 +8,25 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-11-30
+
+### Fixed
+
+- A step no longer runs twice when two workers handle its message at the same time. That happens when two
+  parallel branches end together (each sees the other done and both send the step that joins them), or when
+  Messenger delivers a message again (a pending message reclaimed, a lost step sent again). Both workers used
+  to read that the step had not started and both executed it, which for a write step means the same records
+  sent twice to the target system. Now only one of them records the step run and executes it, the other
+  stops without doing anything. The same goes for a step waiting for its retry, a relaunched step and a loop
+  batch: of two workers resuming it, only one does.
+
+### Upgrade notes
+
+- Run `bin/console switchyard:setup` (or `fluxx:setup`). It adds an `iteration_key` column and a unique
+  index to `fluxx_workflow_step_run`. If an earlier race already recorded a step twice in a run, the latest
+  step run keeps its place and the older one stays in the history under a key of its own: nothing is deleted.
+  A host applying SQL by hand runs the statements `switchyard:setup --dump-sql` prints.
+
 ## [2.0.0] - 2026-11-30
 
 Fluxx joins the Switchyard suite: its back office is redrawn with the suite's shared components inside

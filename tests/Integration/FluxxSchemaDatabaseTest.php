@@ -7,6 +7,8 @@ namespace Fluxx\Tests\Integration;
 use Doctrine\Common\EventManager;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Tools\DsnParser;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Events;
@@ -14,6 +16,7 @@ use Doctrine\ORM\Mapping\UnderscoreNamingStrategy;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\WorkflowRun;
+use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Persistence\FluxxSchema;
 use Fluxx\Persistence\FluxxTables;
 use Fluxx\Persistence\TablePrefixListener;
@@ -126,6 +129,54 @@ final class FluxxSchemaDatabaseTest extends TestCase
         $schema->apply();
         self::assertSame([], $this->schema('ops_')->pendingSql());
         self::assertSame('ops_workflow_payload', new FluxxTables('ops_')->name('workflow_payload'));
+    }
+
+    #[Test]
+    public function upgradingFrom200GivesEveryStepRunASlotAndKeepsTheLatestOfADuplicate(): void
+    {
+        $this->schema('ops_')->apply();
+        $this->connection->executeStatement('DROP INDEX uniq_ops_workflow_step_run_slot'.($this->isMysql() ? ' ON ops_workflow_step_run' : ''));
+
+        // Step runs as 2.0.0 could record them, a race having recorded "join" and the second "map" twice.
+        $entityManager = $this->entityManager('ops_');
+        $run = new WorkflowRun('run-1', 'orders', 'ERP', 'CRM', 'manual');
+        $entityManager->persist($run);
+        $rows = [['join', null], ['join', null], ['map', 1], ['map', 2], ['map', 2], ['open', null]];
+        $stepRuns = [];
+        foreach ($rows as [$step, $iteration]) {
+            $entityManager->persist($stepRuns[] = new WorkflowStepRun($run, 'transform', $step, 1, iteration: $iteration));
+        }
+        $entityManager->flush();
+        $ids = array_map(static fn (WorkflowStepRun $stepRun): int => (int) $stepRun->id(), $stepRuns);
+        $this->connection->executeStatement('ALTER TABLE ops_workflow_step_run DROP COLUMN iteration_key');
+        $this->connection->executeStatement("DELETE FROM switchyard_schema_version WHERE step = '2.0.1-step-run-slot'");
+
+        $this->schema('ops_')->apply();
+
+        $keys = array_map(
+            fn (int $id): int => self::integer($this->connection->fetchOne('SELECT iteration_key FROM ops_workflow_step_run WHERE id = ?', [$id])),
+            $ids,
+        );
+        self::assertSame([-1 - $ids[0], -1, 1, -1 - $ids[3], 2, -1], $keys, 'The latest step run of each slot takes it, the older keep their history.');
+        self::assertSame([], $this->schema('ops_')->pendingSql(), 'The upgraded table matches the entities.');
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        $this->connection->executeStatement(
+            'UPDATE ops_workflow_step_run SET iteration_key = -1 WHERE id = ?',
+            [$ids[0]],
+        );
+    }
+
+    private static function integer(mixed $value): int
+    {
+        self::assertIsNumeric($value);
+
+        return (int) $value;
+    }
+
+    private function isMysql(): bool
+    {
+        return $this->connection->getDatabasePlatform() instanceof AbstractMySQLPlatform;
     }
 
     private function schema(string $prefix = 'fluxx_'): FluxxSchema
