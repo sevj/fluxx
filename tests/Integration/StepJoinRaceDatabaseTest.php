@@ -75,12 +75,15 @@ final class StepJoinRaceDatabaseTest extends TestCase
         );
 
         $configuration = ORMSetup::createAttributeMetadataConfig([__DIR__.'/../../src/Entity'], true);
-        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER, true));
+        $configuration->setNamingStrategy(new UnderscoreNamingStrategy(\CASE_LOWER));
         $configuration->enableNativeLazyObjects(true);
         $configuration->setRepositoryFactory(new class($this->registry(...)) implements RepositoryFactory {
             /** @var array<string, EntityRepository<object>> */
             private array $repositories = [];
 
+            /**
+             * @param \Closure(): ManagerRegistry $registry
+             */
             public function __construct(private readonly \Closure $registry)
             {
             }
@@ -91,7 +94,8 @@ final class StepJoinRaceDatabaseTest extends TestCase
 
                 return $this->repositories[$entityName] ??= EntityRepository::class === $class
                     ? new EntityRepository($entityManager, $entityManager->getClassMetadata($entityName))
-                    : new $class(($this->registry)());
+                    // Fluxx's repositories are ServiceEntityRepository subclasses, built from the registry.
+                    : (new \ReflectionClass($class))->newInstance(($this->registry)());
             }
         });
         $this->entityManager = new EntityManager($this->connection, $configuration);
@@ -259,6 +263,9 @@ final class StepJoinRaceDatabaseTest extends TestCase
  */
 final readonly class CallbackStep implements \Fluxx\Workflow\Step\ExecutableWorkflowStepInterface
 {
+    /**
+     * @param \Closure(\Fluxx\Workflow\Step\WorkflowStepInput): WorkflowStepResult $work
+     */
     public function __construct(
         private \Closure $work,
     ) {
