@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Fluxx\Switchyard\Link;
+namespace Fluxx\Workflow\Step;
 
 use Switchyard\Contracts\Link\LinkEnd;
 use Switchyard\Contracts\Link\LinkKind;

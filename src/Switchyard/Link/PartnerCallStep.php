@@ -7,6 +7,7 @@ namespace Fluxx\Switchyard\Link;
 use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
+use Fluxx\Workflow\Step\LinkedStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepInput;
 use Switchyard\Contracts\Link\LinkEnd;
 use Switchyard\Contracts\Link\LinkKind;

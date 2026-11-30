@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Fluxx\Switchyard\Inbound;
 
-use Fluxx\Switchyard\Link\LinkedStepInterface;
 use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
+use Fluxx\Workflow\Step\LinkedStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepInput;
 use Switchyard\Contracts\Inbound\FeedItem;
 use Switchyard\Contracts\Link\LinkEnd;

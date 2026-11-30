@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Switchyard\Link;
 
 use Fluxx\Repository\WorkflowRunLookupInterface;
+use Fluxx\Workflow\Step\LinkedStepInterface;
 use Fluxx\Workflow\SynchronizationRegistry;
 use Fluxx\Workflow\WorkflowStepDefinition;
 use Psr\Log\LoggerInterface;

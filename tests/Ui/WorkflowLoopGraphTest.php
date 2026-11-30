@@ -20,6 +20,7 @@ use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
+use Twig\TwigFunction;
 
 final class WorkflowLoopGraphTest extends TestCase
 {
@@ -87,6 +88,9 @@ final class WorkflowLoopGraphTest extends TestCase
         $twig = new Environment($loader, ['strict_variables' => true, 'autoescape' => 'html']);
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
+        // switchyard-kit's chips of a step's links.
+        $twig->addFunction(new TwigFunction('sy_link_to', static fn (string $end): string => '<a class="sy-chip">'.$end.'</a>', ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('sy_class_links', static fn (string $class): array => []));
 
         return $twig->render('@Fluxx/workflow/_tab_steps.html.twig', ['workflow' => self::stepsTab($definition)]);
     }

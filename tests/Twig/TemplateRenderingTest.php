@@ -791,6 +791,10 @@ final class TemplateRenderingTest extends TestCase
         $twig->addFunction(new TwigFunction('csrf_token', static fn (string $id): string => 'token'));
         $twig->addFunction(new TwigFunction('is_granted', static fn (string $role): bool => $admin));
         // switchyard-kit's: the alerting product's address of a new rule, here only for an admin.
+        // switchyard-kit's links: the tracks of an object and the chips of a step.
+        $twig->addFunction(new TwigFunction('sy_links', static fn (string $reference, array $others = []): string => '<section data-links="'.$reference.'"></section>', ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('sy_link_to', static fn (string $end): string => '<a class="sy-chip" data-end="'.$end.'"></a>', ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('sy_class_links', static fn (string $class): array => []));
         $twig->addFunction(new TwigFunction('sy_alert_rule_url', static fn (string $type, array $attributes = []): ?string => $admin ? '/flagman/rules/new?'.http_build_query(['type' => $type, 'filters' => $attributes]) : null));
         $twig->addGlobal('app', [
             'request' => [
