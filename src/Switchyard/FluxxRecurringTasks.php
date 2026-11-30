@@ -24,7 +24,6 @@ final readonly class FluxxRecurringTasks implements RecurringTaskProviderInterfa
             new RecurringTask('fluxx.self_heal', 'Self-heal the runtime', 'fluxx:runtime:self-heal', '*/5 * * * *', description: 'Prunes dead workers, releases stale locks, reclaims pending messages and finishes orphaned runs.'),
             new RecurringTask('fluxx.prune_runs', 'Prune old runs', 'fluxx:prune:runs', '0 3 * * *', description: 'Deletes terminal runs older than 30 days.'),
             new RecurringTask('fluxx.prune_payloads', 'Prune old payloads', 'fluxx:prune:payloads', '15 3 * * *', description: 'Deletes payload snapshots of terminal runs older than 30 days.'),
-            new RecurringTask('fluxx.daily_recap', 'Send the daily recap', 'fluxx:workflow:daily-recap', '0 7 * * *', description: 'Sends the recap of yesterday\'s runs when it is enabled in the configuration.'),
             new RecurringTask('fluxx.observer_push', 'Push to the Observer', 'fluxx:observer:push', '*/5 * * * *', $this->observerConfigured, 'Pushes the health and the recent run reports to the Fluxx Observer.'),
         ];
     }
