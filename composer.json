@@ -50,9 +50,9 @@
         }
     },
     "repositories": [
-        { "type": "vcs", "url": "https://github.com/sevj/switchyard-ui" },
-        { "type": "vcs", "url": "https://github.com/sevj/switchyard-kit" },
-        { "type": "vcs", "url": "https://github.com/sevj/switchyard-contracts" }
+        { "type": "vcs", "url": "https://github.com/sevj/switchyard-ui", "no-api": true },
+        { "type": "vcs", "url": "https://github.com/sevj/switchyard-kit", "no-api": true },
+        { "type": "vcs", "url": "https://github.com/sevj/switchyard-contracts", "no-api": true }
     ],
     "require-dev": {
         "deptrac/deptrac": "^4.7",
