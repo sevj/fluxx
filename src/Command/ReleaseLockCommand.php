@@ -25,7 +25,7 @@ final class ReleaseLockCommand extends Command
     {
         $this->addOption('run-id', null, InputOption::VALUE_REQUIRED, 'Release the active lock owned by this run id.');
         $this->addOption('stale', null, InputOption::VALUE_NONE, 'Release all stale locks (terminal/gone owner run or no live worker heartbeat).');
-        $this->addOption('stale-heartbeat', null, InputOption::VALUE_REQUIRED, 'Heartbeat staleness threshold in seconds for --stale.', 120);
+        $this->addOption('stale-heartbeat', null, InputOption::VALUE_REQUIRED, 'Inactivity threshold in seconds for --stale. 0 uses the stale lock timeout setting.', 0);
         $this->addOption('reason', null, InputOption::VALUE_REQUIRED, 'Reason recorded on the released lock (single run mode).', 'manual_release');
     }
 
@@ -43,7 +43,8 @@ final class ReleaseLockCommand extends Command
 
         try {
             if ($stale) {
-                $released = $this->releaser->releaseStale(staleHeartbeatSeconds: (int) $input->getOption('stale-heartbeat'));
+                $threshold = (int) $input->getOption('stale-heartbeat');
+                $released = $this->releaser->releaseStale($threshold > 0 ? $threshold : null);
 
                 if ([] === $released) {
                     $io->text('No stale lock was found.');

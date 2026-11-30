@@ -101,7 +101,7 @@ final class RuntimeSelfHealController extends AbstractController
 
     private function releaseStaleLocks(): TranslatableMessage
     {
-        $released = $this->lockReleaser->releaseStale(staleHeartbeatSeconds: 120);
+        $released = $this->lockReleaser->releaseStale();
 
         if ([] === $released) {
             return new TranslatableMessage('flash.self_heal.no_stale_lock', domain: 'fluxx');

@@ -48,18 +48,13 @@ final class RuntimeWorkerStateRepository extends ServiceEntityRepository impleme
         return $indexed;
     }
 
+    /**
+     * Whether a worker is processing a message of this run: a fresh heartbeat, or a step it started since the
+     * threshold. A worker sends no heartbeat while a step runs, so a long step alone does not make it dead.
+     */
     public function hasActiveWorkerForRun(string $runId, \DateTimeImmutable $heartbeatThreshold): bool
     {
-        return (int) $this->createQueryBuilder('runtime_worker_state')
-            ->select('COUNT(runtime_worker_state.id)')
-            ->andWhere('runtime_worker_state.runId = :runId')
-            ->andWhere('runtime_worker_state.status = :status')
-            ->andWhere('runtime_worker_state.lastHeartbeatAt >= :heartbeatThreshold')
-            ->setParameter('runId', $runId)
-            ->setParameter('status', 'processing')
-            ->setParameter('heartbeatThreshold', $heartbeatThreshold)
-            ->getQuery()
-            ->getSingleScalarResult() > 0;
+        return [] !== $this->findProcessingRunIds([$runId], $heartbeatThreshold, $heartbeatThreshold);
     }
 
     /**
