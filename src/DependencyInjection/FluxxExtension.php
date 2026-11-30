@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Fluxx\DependencyInjection;
 
 use Fluxx\Command\MigrateUsersCommand;
+use Fluxx\Mapper\MapperInterface;
 use Fluxx\Persistence\FluxxSchema;
+use Fluxx\StepType\StepTypeProviderInterface;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxAlertTypes;
 use Fluxx\Switchyard\FluxxCausedRuns;
@@ -27,6 +29,7 @@ use Fluxx\Switchyard\RunSignals;
 use Fluxx\Switchyard\StepCause;
 use Fluxx\User\SuiteUserMigrator;
 use Fluxx\Workflow\Report\RunReportSectionInterface;
+use Fluxx\Workflow\WorkflowInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
 use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
@@ -180,6 +183,10 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
 
         $container->registerForAutoconfiguration(RunReportSectionInterface::class)
             ->addTag('fluxx.run_report_section');
+        // The application's own workflows, step types and mappers, as for Fluxx's (config/services.yaml).
+        $container->registerForAutoconfiguration(WorkflowInterface::class)->addTag('fluxx.workflow');
+        $container->registerForAutoconfiguration(StepTypeProviderInterface::class)->addTag('fluxx.step_type_provider');
+        $container->registerForAutoconfiguration(MapperInterface::class)->addTag('fluxx.mapper');
 
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../../config'));
         $loader->load('services.yaml');

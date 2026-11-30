@@ -34,14 +34,7 @@ Inject `Fluxx\Workflow\Progress\StepProgressReporterInterface` in a step handler
 
 ## Custom step types
 
-To show a domain-specific step type in the UI, implement `Fluxx\StepType\StepTypeProviderInterface::stepTypes()` and return `new StepTypeDefinition('enrich', 'Enrich', tone: 'custom')`. Use that string as the `type` of a `WorkflowStepDefinition`. Tag the provider `fluxx.step_type_provider`: Fluxx's autoconfiguration rules cover only its own services.
-
-```yaml
-services:
-    _instanceof:
-        Fluxx\StepType\StepTypeProviderInterface:
-            tags: ['fluxx.step_type_provider']
-```
+To show a domain-specific step type in the UI, implement `Fluxx\StepType\StepTypeProviderInterface::stepTypes()` and return `new StepTypeDefinition('enrich', 'Enrich', tone: 'custom')`. Use that string as the `type` of a `WorkflowStepDefinition`. The provider is tagged `fluxx.step_type_provider` by autoconfiguration (Fluxx 2.7 and older: tag it yourself).
 
 ## Declaring what a step reaches (Switchyard yard plan)
 

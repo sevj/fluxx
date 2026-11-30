@@ -84,7 +84,7 @@ deptrac:
     Bundle: [DependencyInjection]
     Command: [Entity, Observer, Operations, Reporting, Repository, Runtime, Settings, User, Workflow]
     Controller: [Http, Operations, Repository, Runtime, Settings, Ui, User, Workflow]
-    DependencyInjection: [Command, Repository, Switchyard, User, Workflow]
+    DependencyInjection: [Command, Mapper, Repository, StepType, Switchyard, User, Workflow]
     Entity: [Repository, Workflow]
     Http: ~
     Mapper: ~

@@ -42,34 +42,18 @@ Look at the application first: `composer.json` (is `sevj/fluxx` there?), the bun
    ```
 
    Without the routing, Messenger handles the messages synchronously: the whole run executes inside the request or command that started it.
-3. **Workflows are tagged `fluxx.workflow`.** The bundle does not autoconfigure the application's classes. Add this to `config/services.yaml`, or tag each workflow service:
-
-   ```yaml
-   services:
-       _instanceof:
-           Fluxx\Workflow\WorkflowInterface:
-               tags: ['fluxx.workflow']
-   ```
-4. **Routes.** Import them by path: the bundle class lives in `src/`, so `@FluxxBundle/config/routes.yaml` does not resolve.
+3. **Workflows are found by autoconfiguration.** A service implementing `Fluxx\Workflow\WorkflowInterface` is tagged `fluxx.workflow` by itself (so are step type providers and mappers), with the default `autoconfigure: true` of `config/services.yaml`. Without autoconfiguration, tag it yourself.
+4. **Routes.**
 
    ```yaml
    # config/routes/fluxx.yaml
    fluxx:
-       resource: '../../vendor/sevj/fluxx/config/routes.yaml'
+       resource: '@FluxxBundle/config/routes.yaml'
    ```
 
-   The screens are under `/switchyard/fluxx` and must sit behind the application's firewall (see the `switchyard` skill).
+   The screens are under `/switchyard/fluxx` and must sit behind the application's firewall (see the `switchyard` skill). `bin/console debug:router fluxx_home` must show `/switchyard/fluxx`.
 
-   Check `config/routes.yaml` too. A Symfony 7.3+ skeleton imports `resource: routing.controllers`, which loads the `#[Route]` controllers of every service, Fluxx's included, without the prefix Fluxx's routes file gives them: they then answer at `/`, `/workflows`… and `/switchyard/fluxx` is a 404. Import the application's own controllers by directory instead:
-
-   ```yaml
-   # config/routes.yaml
-   controllers:
-       resource: ../src/Controller/
-       type: attribute
-   ```
-
-   `bin/console debug:router fluxx_home` must show `/switchyard/fluxx`.
+   Fluxx 2.7 and older need two workarounds: import the routes by path (`resource: '../../vendor/sevj/fluxx/config/routes.yaml'`, since `@FluxxBundle` pointed at `src/`), and replace the Symfony 7.3+ skeleton's `resource: routing.controllers` in `config/routes.yaml` with `resource: ../src/Controller/` and `type: attribute` (it loaded Fluxx's controllers again at `/`). They also need the `fluxx.workflow` tag through `_instanceof`.
 5. **Tables.** `bin/console switchyard:setup` (every installed Switchyard product) or `bin/console fluxx:setup`; `--dump-sql` gives the SQL for a migration. Fluxx needs the Doctrine ORM; it maps its own entities.
 6. **A worker.** `bin/console messenger:consume fluxx`. Nothing moves without one, apart from `--sync` runs.
 

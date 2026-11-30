@@ -70,20 +70,7 @@ Fluxx needs DoctrineBundle with the ORM. It registers its own entity mapping and
 
 ## Services
 
-The application's workflows must be tagged `fluxx.workflow`:
-
-```yaml
-# config/services.yaml
-services:
-    _defaults:
-        autowire: true
-        autoconfigure: true
-    _instanceof:
-        Fluxx\Workflow\WorkflowInterface:
-            tags: ['fluxx.workflow']
-```
-
-Fluxx's own `_instanceof` rules apply to its services only.
+The application's workflows (`WorkflowInterface`), step type providers (`StepTypeProviderInterface`) and mappers (`MapperInterface`) are tagged by autoconfiguration (`fluxx.workflow`, `fluxx.step_type_provider`, `fluxx.mapper`): the default `config/services.yaml` of a Flex application is enough. Fluxx 2.7 and older needed an `_instanceof` rule in the application's `services.yaml`.
 
 Autowirable services an application uses:
 
@@ -97,10 +84,10 @@ Autowirable services an application uses:
 ```yaml
 # config/routes/fluxx.yaml
 fluxx:
-    resource: '../../vendor/sevj/fluxx/config/routes.yaml'
+    resource: '@FluxxBundle/config/routes.yaml'
 ```
 
-The path is relative to the file that imports it. `@FluxxBundle/config/routes.yaml` does not resolve: the bundle's path is its `src/` directory. The screens live under `/switchyard/fluxx`. The suite's own pages (login, users, my account) come from switchyard-kit's routes: see the `switchyard` skill.
+Fluxx 2.7 and older: import `'../../vendor/sevj/fluxx/config/routes.yaml'` instead (the bundle's path was its `src/` directory), and replace a `routing.controllers` import in `config/routes.yaml` by the application's controller directory (it loaded Fluxx's controllers again without their prefix). The screens live under `/switchyard/fluxx`. The suite's own pages (login, users, my account) come from switchyard-kit's routes: see the `switchyard` skill.
 
 ## Security
 

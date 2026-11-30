@@ -8,6 +8,16 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Fixed
+- The routes import the README shows, `resource: '@FluxxBundle/config/routes.yaml'`, works: the bundle's path is
+  the package's root, where `config/` is, no longer `src/`.
+- In a Symfony 7.3+ application whose `config/routes.yaml` imports `routing.controllers` (the skeleton's
+  default), Fluxx's screens stay under `/switchyard/fluxx`: that import no longer loads Fluxx's controllers a
+  second time, without their prefix, at `/`.
+- The application's workflows, step type providers and mappers are tagged by autoconfiguration
+  (`fluxx.workflow`, `fluxx.step_type_provider`, `fluxx.mapper`), as the README said: the `_instanceof` rule
+  an application added for them is no longer needed, and keeping it does no harm.
+
 ### Changed
 - Dates are written and read in UTC whatever PHP's time zone: the entities' date columns use switchyard-kit's
   `utc_datetime_immutable` type (the same SQL column as `datetime_immutable`, so no schema change), and every
