@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-11-30
+
 ### Fixed
 
 - A step no longer runs twice when two workers handle its message at the same time. That happens when two
