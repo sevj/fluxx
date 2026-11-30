@@ -69,8 +69,17 @@ final readonly class FluxxSchedulableTargets implements SchedulableTargetProvide
             return null;
         }
 
-        return match ($this->runs->findOneByRunId($started->id)?->status()) {
-            null => null,
+        $status = $this->runs->findOneByRunId($started->id)?->status();
+
+        return null === $status ? null : self::targetStatus($status);
+    }
+
+    /**
+     * Where a run stands, in the words of a scheduler.
+     */
+    public static function targetStatus(WorkflowRunStatus $status): TargetStatus
+    {
+        return match ($status) {
             WorkflowRunStatus::Completed, WorkflowRunStatus::CompletedWithWarnings, WorkflowRunStatus::PayloadsPruned => TargetStatus::Succeeded,
             WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed => TargetStatus::Failed,
             WorkflowRunStatus::Cancelled => TargetStatus::Cancelled,

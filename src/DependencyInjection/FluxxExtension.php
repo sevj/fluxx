@@ -21,6 +21,7 @@ use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Switchyard\Inbound\InboundReceptions;
 use Fluxx\Switchyard\Inbound\InboundRunEnd;
 use Fluxx\Switchyard\Link\FluxxLinks;
+use Fluxx\Switchyard\RunEnds;
 use Fluxx\Switchyard\RunSignals;
 use Fluxx\Switchyard\StepCause;
 use Fluxx\User\SuiteUserMigrator;
@@ -30,6 +31,7 @@ use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
 use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
 use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
+use Switchyard\Contracts\Schedule\TargetFinished;
 use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
@@ -207,6 +209,12 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxSchedulableTargets::class, FluxxSchedulableTargets::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.schedulable_target_provider');
+            if (class_exists(TargetFinished::class)) {
+                $container->register(RunEnds::class, RunEnds::class)
+                    ->setArgument('$events', new Reference('event_dispatcher'))
+                    ->addTag('doctrine.event_listener', ['event' => 'postUpdate'])
+                    ->addTag('doctrine.event_listener', ['event' => 'postFlush']);
+            }
             $container->register(FluxxReferenceResolver::class, FluxxReferenceResolver::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.reference_resolver');

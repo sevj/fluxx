@@ -9,6 +9,8 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- Switchyard: a run that ends (completed, failed or cancelled) dispatches switchyard-contracts' `TargetFinished`
+  once saved, so a scheduler that started it (Headway) ends its own run at once instead of on its next poll.
 - Quotas: `WorkflowStepDefinition`'s `rateLimiters` (and `poll()`'s) names the rate limiters checked before each
   run of the step, or each batch in a loop (`'hubspot'`, `'signalbox.loopline.*'`). One reached, the step waits
   as `waiting` until it frees a call, with no retry nor polling attempt counted (`WorkflowStepRun::markHeld()`,
