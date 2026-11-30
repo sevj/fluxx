@@ -39,8 +39,28 @@ Fluxx persists nine tables under the `fluxx_` prefix: `fluxx_setting`,
 `fluxx_workflow_payload_content`, `fluxx_workflow_execution_lock`, and
 `fluxx_runtime_worker_state`.
 
+Create and update them with the suite's command, which does the same for every installed Switchyard
+product, or with Fluxx's own:
+
+```
+bin/console switchyard:setup               # every installed product (switchyard-kit)
+bin/console fluxx:setup                    # Fluxx alone
+bin/console fluxx:setup --dump-sql         # the SQL, to paste into a migration
+```
+
+Both read the tables from Fluxx's entities (Doctrine's SchemaTool), create what is missing and alter what
+differs; they never drop a table and never touch the other tables of the database. Dates are stored in UTC
+whatever PHP's time zone (switchyard-kit's `utc_datetime_immutable` type).
+
+```yaml
+# config/packages/fluxx.yaml
+fluxx:
+    entity_manager: ~        # the Doctrine entity manager that maps Fluxx's entities: the default one when null
+    table_prefix: fluxx_     # the prefix of the tables, their indexes and unique constraints
+```
+
 The bundle does not ship Doctrine migrations to avoid forcing `doctrine/migrations`
-as a dependency. Ship your own migrations, or bootstrap from the reference schema:
+as a dependency. Ship your own migrations (`fluxx:setup --dump-sql`), or bootstrap from the reference schema:
 
 - PostgreSQL (primary, validated): apply `migrations/schema-postgresql.sql`.
 - MySQL or SQLite: run `bin/console doctrine:schema:create --dump-sql` and apply

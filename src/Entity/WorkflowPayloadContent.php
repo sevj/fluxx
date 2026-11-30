@@ -6,6 +6,7 @@ namespace Fluxx\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\WorkflowPayloadContentRepository;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 #[ORM\Entity(repositoryClass: WorkflowPayloadContentRepository::class)]
 #[ORM\Table(name: 'fluxx_workflow_payload_content')]
@@ -49,7 +50,7 @@ class WorkflowPayloadContent
     #[ORM\Column]
     private int $storedSize;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME)]
     private \DateTimeImmutable $createdAt;
 
     public function __construct(

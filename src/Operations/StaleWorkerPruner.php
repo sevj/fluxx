@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Operations;
 
 use Doctrine\DBAL\Connection;
+use Fluxx\Persistence\FluxxTables;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -23,6 +24,7 @@ final readonly class StaleWorkerPruner
         private Connection $connection,
         #[Autowire('%fluxx.runtime.transport_name%')]
         private string $defaultTransport,
+        private FluxxTables $tables = new FluxxTables(),
     ) {
     }
 
@@ -53,14 +55,14 @@ final readonly class StaleWorkerPruner
         }
 
         return (int) $this->connection->executeStatement(
-            'DELETE FROM fluxx_runtime_worker_state
+            'DELETE FROM '.$this->tables->name('runtime_worker_state').'
              WHERE transport_name = :transport
                AND status = :status
                AND last_heartbeat_at < :threshold',
             [
                 'transport' => $transport,
                 'status' => 'stopped',
-                'threshold' => (new \DateTimeImmutable(\sprintf('-%d seconds', $retentionSeconds)))->format('Y-m-d H:i:s'),
+                'threshold' => (new \DateTimeImmutable(\sprintf('-%d seconds', $retentionSeconds), new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'),
             ],
         );
     }
@@ -68,7 +70,7 @@ final readonly class StaleWorkerPruner
     private function markStaleGhostsAsStopped(string $transport, int $staleHeartbeatSeconds): int
     {
         return (int) $this->connection->executeStatement(
-            'UPDATE fluxx_runtime_worker_state
+            'UPDATE '.$this->tables->name('runtime_worker_state').'
              SET status = :stopped,
                  run_id = NULL,
                  step_code = NULL,
@@ -84,7 +86,7 @@ final readonly class StaleWorkerPruner
                 'stopped' => 'stopped',
                 'processing' => 'processing',
                 'idle' => 'idle',
-                'threshold' => (new \DateTimeImmutable(\sprintf('-%d seconds', $staleHeartbeatSeconds)))->format('Y-m-d H:i:s'),
+                'threshold' => (new \DateTimeImmutable(\sprintf('-%d seconds', $staleHeartbeatSeconds), new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'),
             ],
         );
     }

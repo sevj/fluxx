@@ -12,6 +12,7 @@ use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
+use Fluxx\Persistence\FluxxTables;
 use Fluxx\Repository\WorkflowPayloadLookupInterface;
 use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Repository\WorkflowStepRunLookupInterface;
@@ -71,6 +72,7 @@ final class FluxxRuntime
         private FluxxTransports $transports = new FluxxTransports(),
         ?LoopScheduler $loopScheduler = null,
         private ?StepRateLimiter $rateLimiter = null,
+        private FluxxTables $tables = new FluxxTables(),
     ) {
         $this->loopScheduler = $loopScheduler ?? new LoopScheduler($entityManager, $workflowErrorPayloadFactory);
     }
@@ -735,7 +737,7 @@ final class FluxxRuntime
 
             if (null !== $stepRunId) {
                 $connection->executeStatement(
-                    'UPDATE fluxx_workflow_step_run SET status = :step_status, error_message = :error_message, error_count = error_count + 1, duration_ms = COALESCE(duration_ms, :duration_ms), memory_peak_bytes = COALESCE(memory_peak_bytes, :memory_peak_bytes), report = :report WHERE id = :step_run_id AND status IN (:running_status, :retrying_status)',
+                    'UPDATE '.$this->tables->name('workflow_step_run').' SET status = :step_status, error_message = :error_message, error_count = error_count + 1, duration_ms = COALESCE(duration_ms, :duration_ms), memory_peak_bytes = COALESCE(memory_peak_bytes, :memory_peak_bytes), report = :report WHERE id = :step_run_id AND status IN (:running_status, :retrying_status)',
                     [
                         'step_status' => WorkflowStepRunStatus::Failed->value,
                         'running_status' => WorkflowStepRunStatus::Running->value,
@@ -750,7 +752,7 @@ final class FluxxRuntime
             }
 
             $hasCompletedStepRun = (bool) $connection->fetchOne(
-                'SELECT 1 FROM fluxx_workflow_step_run WHERE workflow_run_id = :workflow_run_id AND status IN (:completed_status, :completed_with_warnings_status) LIMIT 1',
+                'SELECT 1 FROM '.$this->tables->name('workflow_step_run').' WHERE workflow_run_id = :workflow_run_id AND status IN (:completed_status, :completed_with_warnings_status) LIMIT 1',
                 [
                     'workflow_run_id' => $workflowRunId,
                     'completed_status' => WorkflowStepRunStatus::Completed->value,
@@ -759,20 +761,20 @@ final class FluxxRuntime
             );
 
             $connection->executeStatement(
-                'UPDATE fluxx_workflow_run SET status = :run_status, error_message = :error_message, finished_at = :finished_at WHERE id = :workflow_run_id',
+                'UPDATE '.$this->tables->name('workflow_run').' SET status = :run_status, error_message = :error_message, finished_at = :finished_at WHERE id = :workflow_run_id',
                 [
                     'run_status' => $hasCompletedStepRun ? WorkflowRunStatus::PartiallyFailed->value : WorkflowRunStatus::Failed->value,
                     'error_message' => $message,
-                    'finished_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+                    'finished_at' => (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'),
                     'workflow_run_id' => $workflowRunId,
                 ],
             );
 
             // The run ended: its loop, which the step belonged to, ends with it instead of staying open.
             if (null !== $loopCode) {
-                $finishedAt = (new \DateTimeImmutable())->format('Y-m-d H:i:s');
+                $finishedAt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
                 $connection->executeStatement(
-                    'UPDATE fluxx_workflow_loop_run SET status = :failed, failed_iteration = COALESCE(failed_iteration, :iteration), finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND loop_code = :loop_code AND status = :running',
+                    'UPDATE '.$this->tables->name('workflow_loop_run').' SET status = :failed, failed_iteration = COALESCE(failed_iteration, :iteration), finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND loop_code = :loop_code AND status = :running',
                     [
                         'failed' => WorkflowLoopRunStatus::Failed->value,
                         'iteration' => $iteration,
@@ -783,7 +785,7 @@ final class FluxxRuntime
                     ],
                 );
                 $connection->executeStatement(
-                    'UPDATE fluxx_workflow_step_run SET status = :failed, error_message = :error_message, finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND step_name = :loop_code AND iteration IS NULL AND status IN (:running, :pending)',
+                    'UPDATE '.$this->tables->name('workflow_step_run').' SET status = :failed, error_message = :error_message, finished_at = :finished_at WHERE workflow_run_id = :workflow_run_id AND step_name = :loop_code AND iteration IS NULL AND status IN (:running, :pending)',
                     [
                         'failed' => WorkflowStepRunStatus::Failed->value,
                         'error_message' => $message,
@@ -1167,7 +1169,7 @@ final class FluxxRuntime
         }
 
         $this->entityManager->getConnection()->executeStatement(
-            'UPDATE fluxx_workflow_run SET warning_count = warning_count + :count WHERE id = :id',
+            'UPDATE '.$this->tables->name('workflow_run').' SET warning_count = warning_count + :count WHERE id = :id',
             ['count' => $count, 'id' => $workflowRun->id()],
         );
     }

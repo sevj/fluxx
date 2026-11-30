@@ -6,6 +6,7 @@ namespace Fluxx\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\RuntimeWorkerStateRepository;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 #[ORM\Entity(repositoryClass: RuntimeWorkerStateRepository::class)]
 #[ORM\Table(name: 'fluxx_runtime_worker_state')]
@@ -52,10 +53,10 @@ class RuntimeWorkerState
     #[ORM\Column(length: 180, nullable: true)]
     private ?string $stepCode = null;
 
-    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME, nullable: true)]
     private ?\DateTimeImmutable $startedProcessingAt = null;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME)]
     private \DateTimeImmutable $lastHeartbeatAt;
 
     #[ORM\Column(nullable: true)]

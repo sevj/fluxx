@@ -12,13 +12,14 @@ use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
+use Fluxx\Persistence\FluxxTables;
 
 /**
  * @extends ServiceEntityRepository<WorkflowStepRun>
  */
 final class WorkflowStepRunRepository extends ServiceEntityRepository implements WorkflowStepRunLookupInterface
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry, private readonly FluxxTables $tables = new FluxxTables())
     {
         parent::__construct($registry, WorkflowStepRun::class);
     }
@@ -46,7 +47,7 @@ final class WorkflowStepRunRepository extends ServiceEntityRepository implements
         // MySQL and SQLite have no such mode and only get the fresh read.
         if (null !== $workflowRun->id() && $connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
             $connection->executeQuery(
-                'SELECT id FROM fluxx_workflow_run WHERE id = :id FOR NO KEY UPDATE',
+                'SELECT id FROM '.$this->tables->name('workflow_run').' WHERE id = :id FOR NO KEY UPDATE',
                 ['id' => $workflowRun->id()],
             )->fetchOne();
         }

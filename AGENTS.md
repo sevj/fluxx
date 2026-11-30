@@ -53,6 +53,8 @@ This document defines the engineering rules for the `fluxx` Symfony package.
 - Keep entity behavior coherent and focused on domain consistency.
 - Repositories should expose query intent, not generic data-access helpers.
 - Avoid leaking query-builder details outside repositories.
+- Date columns use switchyard-kit's `utc_datetime_immutable` type, and a date bound in a query takes that type (or is formatted from a UTC `DateTimeImmutable`): dates are stored in UTC whatever PHP's time zone.
+- SQL written by hand names Fluxx's tables through `Fluxx\Persistence\FluxxTables`, never `fluxx_…` literally: the prefix is configurable (`fluxx.table_prefix`).
 
 ## Services
 

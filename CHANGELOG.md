@@ -8,7 +8,22 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Changed
+- Dates are written and read in UTC whatever PHP's time zone: the entities' date columns use switchyard-kit's
+  `utc_datetime_immutable` type (the same SQL column as `datetime_immutable`, so no schema change), and every
+  query that compares dates binds them in UTC. Dates read back are `DateTimeImmutable` in UTC; Twig's `date`
+  filter shows them in the application's zone. Rows written before by an application whose PHP time zone was not
+  UTC stay in that zone: they read a few hours off (the offset of that zone). Applications in UTC see no change.
+
 ### Added
+- One install for every Switchyard product: `bin/console switchyard:setup` (switchyard-kit) now creates and updates
+  Fluxx's tables too, and `bin/console fluxx:setup [--dump-sql]` does it for Fluxx alone. Both read the tables from
+  Fluxx's entities with Doctrine's SchemaTool, never drop a table and never touch the other tables of the
+  database. `migrations/*.sql` stay for one more minor version for those who apply them by hand.
+- `fluxx.entity_manager`: the Doctrine entity manager that maps Fluxx's entities (the default one when null), and
+  so the connection of its tables.
+- `fluxx.table_prefix` (`fluxx_` by default): the prefix of Fluxx's tables, and of their indexes and unique
+  constraints. The SQL Fluxx writes by hand follows it (`Fluxx\Persistence\FluxxTables`).
 - Switchyard: a run that ends (completed, failed or cancelled) dispatches switchyard-contracts' `TargetFinished`
   once saved, so a scheduler that started it (Headway) ends its own run at once instead of on its next poll.
 - Quotas: `WorkflowStepDefinition`'s `rateLimiters` (and `poll()`'s) names the rate limiters checked before each

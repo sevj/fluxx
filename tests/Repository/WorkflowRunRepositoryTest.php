@@ -7,7 +7,6 @@ namespace Fluxx\Tests\Repository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
@@ -15,6 +14,7 @@ use Fluxx\Entity\WorkflowRun;
 use Fluxx\Repository\WorkflowRunRepository;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 final class WorkflowRunRepositoryTest extends TestCase
 {
@@ -33,7 +33,7 @@ final class WorkflowRunRepositoryTest extends TestCase
                     'errorStatuses' => ['failed', 'partially_failed'],
                 ],
                 [
-                    'startAt' => Types::DATETIME_IMMUTABLE,
+                    'startAt' => UtcDateTimeImmutableType::NAME,
                     'errorStatuses' => ArrayParameterType::STRING,
                 ],
             )
@@ -74,7 +74,7 @@ final class WorkflowRunRepositoryTest extends TestCase
                     'relaunchMarker' => '%"relaunch":%',
                 ],
                 [
-                    'startAt' => Types::DATETIME_IMMUTABLE,
+                    'startAt' => UtcDateTimeImmutableType::NAME,
                 ],
             )
             ->willReturn([
@@ -93,7 +93,7 @@ final class WorkflowRunRepositoryTest extends TestCase
                     'finishedStatuses' => ['completed', 'completed_with_warnings', 'partially_failed'],
                 ],
                 [
-                    'startAt' => Types::DATETIME_IMMUTABLE,
+                    'startAt' => UtcDateTimeImmutableType::NAME,
                     'finishedStatuses' => ArrayParameterType::STRING,
                 ],
             )

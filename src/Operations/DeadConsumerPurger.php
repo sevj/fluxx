@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Operations;
 
 use Doctrine\DBAL\Connection;
+use Fluxx\Persistence\FluxxTables;
 use Fluxx\Runtime\FluxxTransports;
 use Redis;
 
@@ -26,6 +27,7 @@ final readonly class DeadConsumerPurger
     public function __construct(
         private FluxxTransports $transports,
         private Connection $connection,
+        private FluxxTables $tables = new FluxxTables(),
     ) {
     }
 
@@ -95,10 +97,10 @@ final readonly class DeadConsumerPurger
      */
     private function liveWorkerNames(string $transport, int $heartbeatSeconds): array
     {
-        $threshold = (new \DateTimeImmutable(\sprintf('-%d seconds', $heartbeatSeconds)))->format('Y-m-d H:i:s');
+        $threshold = (new \DateTimeImmutable(\sprintf('-%d seconds', $heartbeatSeconds), new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
 
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT worker_name FROM fluxx_runtime_worker_state
+            'SELECT worker_name FROM '.$this->tables->name('runtime_worker_state').'
              WHERE transport_name = :transport
                AND status <> :stopped
                AND last_heartbeat_at >= :threshold',

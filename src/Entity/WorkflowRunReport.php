@@ -7,6 +7,7 @@ namespace Fluxx\Entity;
 use Doctrine\ORM\Mapping as ORM;
 use Fluxx\Repository\WorkflowRunReportRepository;
 use Fluxx\Workflow\Report\Utf8;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 
 /**
  * The report of a completed run. It outlives the pruning of payloads and is deleted with its run.
@@ -32,7 +33,7 @@ class WorkflowRunReport
     #[ORM\Column(type: 'json')]
     private array $content;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: UtcDateTimeImmutableType::NAME)]
     private \DateTimeImmutable $builtAt;
 
     /**

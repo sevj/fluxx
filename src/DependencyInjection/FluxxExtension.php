@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\DependencyInjection;
 
 use Fluxx\Command\MigrateUsersCommand;
+use Fluxx\Persistence\FluxxSchema;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxAlertTypes;
 use Fluxx\Switchyard\FluxxCausedRuns;
@@ -34,6 +35,7 @@ use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Contracts\Schedule\TargetFinished;
 use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
+use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
 use Switchyard\Kit\Link\LinkCauseResolverInterface;
@@ -67,19 +69,24 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
     public function prepend(ContainerBuilder $container): void
     {
         if ($container->hasExtension('doctrine')) {
-            $container->prependExtensionConfig('doctrine', [
-                'orm' => [
-                    'mappings' => [
-                        'Fluxx' => [
-                            'type' => 'attribute',
-                            'is_bundle' => false,
-                            'dir' => __DIR__.'/../../src/Entity',
-                            'prefix' => 'Fluxx\\Entity',
-                            'alias' => 'Fluxx',
-                        ],
-                    ],
+            $mappings = [
+                'Fluxx' => [
+                    'type' => 'attribute',
+                    'is_bundle' => false,
+                    'dir' => __DIR__.'/../../src/Entity',
+                    'prefix' => 'Fluxx\\Entity',
+                    'alias' => 'Fluxx',
                 ],
+            ];
+            $entityManager = $this->resolveFluxxConfig($container)['entity_manager'] ?? null;
+            $entityManager = \is_string($entityManager) && '' !== $entityManager ? $entityManager : null;
+            $container->prependExtensionConfig('doctrine', [
+                'orm' => null === $entityManager
+                    ? ['mappings' => $mappings]
+                    : ['entity_managers' => [$entityManager => ['mappings' => $mappings]]],
             ]);
+            // The suite's UTC date column, which Fluxx's entities use (switchyard-kit registers it too).
+            $container->prependExtensionConfig('doctrine', ['dbal' => ['types' => [UtcDateTimeImmutableType::NAME => UtcDateTimeImmutableType::class]]]);
         }
 
         if ($container->hasExtension('twig')) {
@@ -150,6 +157,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         $configuration = new Configuration();
         $config = $this->processConfiguration($configuration, $configs);
 
+        $container->setParameter('fluxx.table_prefix', \is_string($config['table_prefix']) ? $config['table_prefix'] : 'fluxx_');
         $container->setParameter('fluxx.security.enabled', $config['security']['enabled']);
         $container->setParameter('fluxx.runtime.transport_name', $config['runtime']['transport_name']);
 
@@ -201,6 +209,11 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                 }
             }
         }
+
+        // Fluxx's tables for switchyard:setup and fluxx:setup.
+        $container->register(FluxxSchema::class, FluxxSchema::class)
+            ->setAutowired(true)
+            ->addTag('switchyard.schema');
 
         if (interface_exists(SchedulableTargetProviderInterface::class)) {
             $container->register(FluxxRecurringTasks::class, FluxxRecurringTasks::class)
