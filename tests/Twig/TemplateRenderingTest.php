@@ -564,6 +564,7 @@ final class TemplateRenderingTest extends TestCase
         ]);
 
         self::assertStringContainsString('<h1>All good.</h1>', $html);
+        self::assertStringContainsString('<span class="sy-product-mark" data-mark="fluxx" style="--mark: 56px"></span>', $html, 'the mark in the theme\'s colors, not the favicon file');
         self::assertStringContainsString('No workflow is failing. Last run: <a href="fluxx_workflow_show?code=catalog_sync">Catalog sync</a> at 14:05.', $html);
     }
 
@@ -792,6 +793,8 @@ final class TemplateRenderingTest extends TestCase
         $twig->addFunction(new TwigFunction('is_granted', static fn (string $role): bool => $admin));
         // switchyard-kit's: the alerting product's address of a new rule, here only for an admin.
         $twig->addFunction(new TwigFunction('sy_alert_rule_url', static fn (string $type, array $attributes = []): ?string => $admin ? '/flagman/rules/new?'.http_build_query(['type' => $type, 'filters' => $attributes]) : null));
+        // switchyard-kit's: a product's mark alone, in the theme's colors.
+        $twig->addFunction(new TwigFunction('sy_mark', static fn (string $id, int $size = 16): string => \sprintf('<span class="sy-product-mark" data-mark="%s" style="--mark: %dpx"></span>', $id, $size), ['is_safe' => ['html']]));
         $twig->addGlobal('app', [
             'request' => [
                 'locale' => $locale,

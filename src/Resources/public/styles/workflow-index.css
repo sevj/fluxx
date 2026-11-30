@@ -386,7 +386,6 @@ a.fx-node:hover, article.fx-node:hover { border-color: var(--sy-edge); border-le
 @layer fluxx-ui {
 .fx-hello-live { display: flex; justify-content: flex-end; }
 .fx-hello { display: flex; flex-direction: column; gap: 28px; max-width: 760px; min-height: 60vh; justify-content: center; padding: 0 0 8vh clamp(0px, 3vw, 40px); }
-.fx-hello-mark { border-radius: 12px; }
 .fx-hello h1 { margin: 0; font-size: clamp(44px, 7vw, 72px); line-height: 1; font-weight: 600; letter-spacing: -0.035em; color: var(--sy-text-strong); }
 .fx-hello.failing h1 { color: var(--sy-bad); }
 .fx-hello p { margin: 0; }

@@ -10,7 +10,7 @@
 <div class="fx-hello-live">{{ sy_live('standard', {key: 'fluxx-home'}) }}</div>
 
 <div data-refresh-region="home" class="fx-hello {{ status.state }}">
-<img class="fx-hello-mark" src="{{ path('fluxx_favicon_asset', {v: fluxx_asset_version()}) }}" width="56" height="56" alt="">
+{{ sy_mark('fluxx', 56) }}
 
 {% if status.state == 'failing' %}
 {% set since = status.failingSince %}
