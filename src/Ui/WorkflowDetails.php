@@ -8,6 +8,7 @@ use Fluxx\Entity\WorkflowRun;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\StepType\StepTypeRegistry;
+use Fluxx\Workflow\Step\LinkedStepInterface;
 use Fluxx\Workflow\SynchronizationRegistry;
 use Fluxx\Workflow\WorkflowDefinition;
 
@@ -255,6 +256,10 @@ final readonly class WorkflowDetails
                     pollEverySeconds: $step->pollConfiguration()?->everySeconds(),
                     pollTimeoutSeconds: $step->pollConfiguration()?->timeoutSeconds(),
                     concurrency: $step->concurrency(),
+                    handlerClass: $step->handler()::class,
+                    linkTargets: $step->handler() instanceof LinkedStepInterface
+                        ? array_values(array_map(static fn (array $target): string => (string) $target[0], [...$step->handler()->linkTargets()]))
+                        : [],
                 );
             },
             $steps,

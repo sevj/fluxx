@@ -24,6 +24,9 @@ final readonly class WorkflowStepDefinitionView
         private ?int $pollEverySeconds = null,
         private ?int $pollTimeoutSeconds = null,
         private ?int $concurrency = null,
+        private string $handlerClass = '',
+        /** @var list<string> the ends its exchange reaches (a source, a client), as link ends */
+        private array $linkTargets = [],
     ) {
     }
 
@@ -56,6 +59,19 @@ final readonly class WorkflowStepDefinitionView
     public function concurrency(): ?int
     {
         return $this->concurrency;
+    }
+
+    public function handlerClass(): string
+    {
+        return $this->handlerClass;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function linkTargets(): array
+    {
+        return $this->linkTargets;
     }
 
     public function type(): string

@@ -25,6 +25,9 @@
 {% set concurrency_key = step.concurrency == 1 ? 'workflow_show.concurrency_ordered' : 'workflow_show.concurrency' %}
 <small class="fx-node-params" title="{{ (concurrency_key ~ '_full')|trans({'%count%': step.concurrency}) }}">{{ concurrency_key|trans({'%count%': step.concurrency}) }}</small>
 {% endif %}
+{# What the step reaches: a Tollbooth source it reads, a Signalbox client it calls, what its #[Link] declares. #}
+{% set reaches = (step.linkTargets|merge(step.handlerClass ? sy_class_links(step.handlerClass) : []))|reduce((ends, end) => end in ends ? ends : ends|merge([end]), []) %}
+{% if reaches is not empty %}<span class="fx-node-links">{% for end in reaches %}{{ sy_link_to(end) }}{% endfor %}</span>{% endif %}
 </article>
 {% endfor %}
 {% endfor %}

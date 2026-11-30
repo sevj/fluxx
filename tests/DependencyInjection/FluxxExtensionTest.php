@@ -6,6 +6,7 @@ namespace Fluxx\Tests\DependencyInjection;
 
 use Fluxx\DependencyInjection\FluxxExtension;
 use Fluxx\Switchyard\FluxxActivityProvider;
+use Fluxx\Switchyard\FluxxHealthDetails;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxRecurringTasks;
 use Fluxx\Switchyard\FluxxReferenceResolver;
@@ -59,6 +60,7 @@ final class FluxxExtensionTest extends TestCase
 
         foreach ([
             FluxxHealthProvider::class => 'switchyard.health',
+            FluxxHealthDetails::class => 'switchyard.health_details',
             FluxxSummaryProvider::class => 'switchyard.summary',
             FluxxActivityProvider::class => 'switchyard.activity',
             FluxxSearchProvider::class => 'switchyard.search',
