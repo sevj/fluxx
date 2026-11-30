@@ -885,30 +885,23 @@ switchyard:
         run_secondary: '%status% · %date%'
         run_secondary_batch: '%status% · %date% · lot %batch%'
 home:
-    failures: '{1}%status% à %time%|]1,Inf[%count% échecs, le dernier %status% à %time%'
     title: Accueil
     crumb: accueil
-    summary: '%workflows% workflows · %active% runs en cours'
-    todo: À traiter
-    worst_first: le plus grave d'abord
-    nothing: Rien ne demande personne pour l'instant.
-    open: ouvrir
-    kpi:
-        runs: Runs · 24 h
-        success: Réussite · 24 h
-        failed: En échec · 24 h
-        active: En cours
-    running: En cours maintenant
-    all_running: tous les runs en cours
-    none_running: Aucun run en cours.
-    since: depuis %time%
-    workflows: Workflows
-    all_workflows: tous les workflows
-    no_workflow: Aucun workflow déclaré pour l'instant.
-    never: jamais lancé
-    col:
-        workflow: Workflow
-        last: Dernier run
-        runs: Runs
-        errors: Erreurs
-        success: Réussite
+    failing:
+        title: '{1}Un échec.|{2}Deux échecs.|{3}Trois échecs.|{4}Quatre échecs.|{5}Cinq échecs.|]5,Inf[%count% échecs.'
+        since: Depuis %time%.
+        see: Voir les échecs
+    running:
+        title: Ça tourne.
+        step: 'en est à « %step% », étape %index% sur %total%, depuis %duration%.'
+        started: 'a démarré il y a %duration%.'
+        others: '{1}Une autre exécution en cours.|]1,Inf[%count% autres exécutions en cours.'
+        progress: Étape %index% sur %total%
+    calm:
+        title: Tout roule.
+        text: Aucun workflow en échec.
+        last: 'Dernière exécution :'
+        at: à %time%.
+    empty:
+        title: Rien à faire tourner.
+        text: Aucun workflow déclaré pour l'instant.

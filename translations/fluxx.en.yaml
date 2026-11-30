@@ -885,30 +885,23 @@ switchyard:
         run_secondary: '%status% · %date%'
         run_secondary_batch: '%status% · %date% · batch %batch%'
 home:
-    failures: '{1}%status% at %time%|]1,Inf[%count% failures, the last %status% at %time%'
     title: Home
     crumb: home
-    summary: '%workflows% workflows · %active% runs going on'
-    todo: To handle
-    worst_first: worst first
-    nothing: Nothing needs anyone right now.
-    open: open
-    kpi:
-        runs: Runs · 24h
-        success: Success · 24h
-        failed: Failed · 24h
-        active: Going on
-    running: Going on now
-    all_running: all runs going on
-    none_running: No run is going on.
-    since: since %time%
-    workflows: Workflows
-    all_workflows: all workflows
-    no_workflow: No workflow is declared yet.
-    never: never run
-    col:
-        workflow: Workflow
-        last: Last run
-        runs: Runs
-        errors: Errors
-        success: Success
+    failing:
+        title: '{1}One failure.|{2}Two failures.|{3}Three failures.|{4}Four failures.|{5}Five failures.|]5,Inf[%count% failures.'
+        since: Since %time%.
+        see: See the failures
+    running:
+        title: Running.
+        step: 'is on “%step%”, step %index% of %total%, for %duration%.'
+        started: 'started %duration% ago.'
+        others: '{1}One more run going on.|]1,Inf[%count% more runs going on.'
+        progress: Step %index% of %total%
+    calm:
+        title: All good.
+        text: No workflow is failing.
+        last: 'Last run:'
+        at: at %time%.
+    empty:
+        title: Nothing to run.
+        text: No workflow is declared yet.

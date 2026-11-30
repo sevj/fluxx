@@ -11,7 +11,11 @@ use Fluxx\Tests\Fixture\RunReportContent;
 use Fluxx\Twig\AssetExtension;
 use Fluxx\Twig\DurationExtension;
 use Fluxx\Twig\ReferenceExtension;
+use Fluxx\Ui\ActiveRunRowView;
+use Fluxx\Ui\ActiveRunStepView;
 use Fluxx\Ui\AssetVersion;
+use Fluxx\Ui\HomeProblemView;
+use Fluxx\Ui\HomeStatusView;
 use Fluxx\Ui\RunReportView;
 use Fluxx\Ui\RunTimelineStepView;
 use Fluxx\Ui\RunTimelineView;
@@ -512,30 +516,55 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function theHomePageShowsWhatNeedsSomeoneAndOnlyLinks(): void
+    public function theHomePageNamesTheFailuresInOneSentenceAndOnlyLinks(): void
     {
         $html = $this->twig(admin: false)->render('@Fluxx/home/index.html.twig', [
-            'attention' => [
-                ['tone' => 'bad', 'text' => 'catalog_sync failed at fetch_products', 'url' => '/fluxx/workflows/catalog_sync/runs/r1'],
-                ['tone' => 'warning', 'text' => 'stock_feed_import partially failed', 'url' => '/fluxx/workflows/stock_feed_import/runs/r2'],
-            ],
-            'runs' => 200,
-            'failed' => 10,
-            'active' => 0,
-            'running' => [],
-            'workflows' => [
-                new WorkflowOverview('catalog_sync', 'Catalog sync', 'erp', 'shop', new \DateTimeImmutable('2026-11-29 14:05'), 40, 4, new \DateTimeImmutable('2026-11-29 14:05')),
-                new WorkflowOverview('daily_recap', 'Daily recap', 'fluxx', 'mail', null, 0, 0, null),
-            ],
+            'status' => HomeStatusView::of([
+                new HomeProblemView('Stock feed', 'read_feed: the file is empty', new \DateTimeImmutable('today 14:17'), '/fluxx/workflows/stock_feed/runs/r2'),
+                new HomeProblemView('Catalog sync', null, new \DateTimeImmutable('today 14:02'), '/fluxx/workflows/catalog_sync/runs/r1'),
+            ], [], []),
         ]);
 
-        self::assertStringContainsString('<li class="bad"><span class="sy-dot bad"></span><span class="what">catalog_sync failed at fetch_products</span><a class="go" href="/fluxx/workflows/catalog_sync/runs/r1">', $html);
+        self::assertStringContainsString('<h1>Two failures.</h1>', $html);
+        self::assertStringContainsString('Since 14:02.', $html, 'The oldest failure tells since when.');
+        self::assertStringContainsString('<a href="/fluxx/workflows/catalog_sync/runs/r1"><strong>Catalog sync</strong><span class="at">14:02</span></a>', $html);
+        self::assertStringContainsString('<span class="what">read_feed: the file is empty</span>', $html);
         self::assertStringContainsString('data-refresh-region="home"', $html);
-        self::assertStringContainsString('Success · 24h</div><div class="v">95%', $html);
-        self::assertStringContainsString('<span class="sy-dot bad"></span> 2026-11-29 14:05', $html, 'A workflow whose last run failed shows it.');
-        self::assertStringContainsString('never run', $html);
+        self::assertStringNotContainsString('sy-stat', $html, 'No figures on the home page.');
         self::assertStringNotContainsString('<form', $html, 'Nothing is done from the home page.');
         self::assertSame(1, substr_count($html, '<button'), 'The only button pauses the live indicator.');
+    }
+
+    #[Test]
+    public function theHomePageNamesTheRunGoingOnAndItsStep(): void
+    {
+        $step = new ActiveRunStepView('parse_lists', 'Parse the lists', 'running', 'neutral', null, null, '2m');
+        $run = new ActiveRunRowView('r9', 'price_lists_import', 'Price lists import', 'tollbooth', 'erp', 'schedule', 'running', new \DateTimeImmutable(), new \DateTimeImmutable(), '2m 05s', 5, 2, 0, 40.0, [$step], [], false);
+        $other = new ActiveRunRowView('r8', 'stock_feed', null, 'a', 'b', 'manual', 'running', new \DateTimeImmutable(), null, '10s', 3, 0, 0, 0.0, [], [], false);
+
+        $html = $this->twig(admin: false)->render('@Fluxx/home/index.html.twig', [
+            'status' => HomeStatusView::of([], [$run, $other], []),
+        ]);
+
+        self::assertStringContainsString('<h1>Running.</h1>', $html);
+        self::assertStringContainsString('>Price lists import</a>', $html);
+        self::assertStringContainsString('is on “Parse the lists”, step 3 of 5, for 2m 05s.', $html);
+        self::assertStringContainsString('One more run going on.', $html);
+        self::assertStringContainsString('<span class="done"></span><span class="done"></span><span class="current"></span><span class="todo"></span><span class="todo"></span>', $html);
+    }
+
+    #[Test]
+    public function theHomePageIsCalmWhenNothingFailsOrRuns(): void
+    {
+        $html = $this->twig(admin: false)->render('@Fluxx/home/index.html.twig', [
+            'status' => HomeStatusView::of([], [], [
+                new WorkflowOverview('catalog_sync', 'Catalog sync', 'erp', 'shop', new \DateTimeImmutable('2026-11-29 14:05'), 40, 4, new \DateTimeImmutable('2026-11-29 10:00')),
+                new WorkflowOverview('daily_recap', 'Daily recap', 'fluxx', 'mail', null, 0, 0, null),
+            ]),
+        ]);
+
+        self::assertStringContainsString('<h1>All good.</h1>', $html);
+        self::assertStringContainsString('No workflow is failing. Last run: <a href="fluxx_workflow_show?code=catalog_sync">Catalog sync</a> at 14:05.', $html);
     }
 
     #[Test]
