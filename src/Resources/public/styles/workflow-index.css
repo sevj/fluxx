@@ -262,8 +262,8 @@ a.fx-node:hover, article.fx-node:hover { border-color: var(--sy-edge); border-le
 .fx-node > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; width: 100%; overflow: hidden; overflow-wrap: anywhere; font: 600 13px/1.25 var(--sy-sans); }
 .fx-node > small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 10px/1.3 var(--sy-mono); color: var(--sy-faint); }
 .fx-node > .fx-node-params { font-size: 11px; color: var(--sy-muted); }
-.fx-node > .fx-node-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.fx-node > .fx-node-links .sy-chip { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-node > .fx-node-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; min-width: 0; max-width: 100%; }
+.fx-node > .fx-node-links .sy-chip { font-size: 11px; max-width: 100%; min-width: 0; }
 .fx-node > .sy-step { max-width: 100%; overflow: hidden; padding: 1px 6px 1px 5px; font-size: 10px; }
 .fx-node-type { display: flex; align-items: center; gap: 6px; max-width: 100%; overflow: hidden; white-space: nowrap; font: 500 10px var(--sy-mono); color: var(--st, var(--sy-neutral)); }
 .fx-node.is-loop { border-style: dashed; border-color: var(--sy-teal); border-left-style: solid; }
