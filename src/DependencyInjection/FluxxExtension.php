@@ -19,6 +19,7 @@ use Fluxx\Switchyard\FluxxStates;
 use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Switchyard\Inbound\InboundReceptions;
 use Fluxx\Switchyard\Inbound\InboundRunEnd;
+use Fluxx\Switchyard\Link\FluxxLinks;
 use Fluxx\Switchyard\RunSignals;
 use Fluxx\Switchyard\StepCause;
 use Fluxx\User\SuiteUserMigrator;
@@ -26,10 +27,12 @@ use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
 use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
+use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Contracts\Signal\AlertTypeProviderInterface;
 use Switchyard\Kit\Activity\ActivityProviderInterface;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
+use Switchyard\Kit\Link\LinkCauseResolverInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
@@ -38,6 +41,7 @@ use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
@@ -203,6 +207,15 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxReferenceResolver::class, FluxxReferenceResolver::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.reference_resolver');
+        }
+
+        if (interface_exists(LinkProviderInterface::class) && interface_exists(LinkCauseResolverInterface::class)) {
+            $container->register(FluxxLinks::class, FluxxLinks::class)
+                ->setAutowired(true)
+                ->setArgument('$logger', new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE))
+                ->addTag('switchyard.link_provider')
+                ->addTag('switchyard.link_origin_provider')
+                ->addTag('switchyard.link_cause_resolver');
         }
 
         if (interface_exists(CausedObjectsProviderInterface::class)) {

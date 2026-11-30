@@ -9,6 +9,14 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Added
+- The suite's links (switchyard-contracts' experimental `Link`, drawn by switchyard-kit's yard plan), read from the
+  steps of each workflow without running it: the step that reads a Tollbooth source (`InboundReceptions::read()`)
+  declares `reads`, and two new step types declare `calls`. `Fluxx\Switchyard\Link\PartnerCallStep` gives its
+  work a partner's Signalbox client (`new PartnerCallStep('publish', 'wholesale_portal', $wholesalePortalClient,
+  fn (HttpClientInterface $client, WorkflowContext $context, WorkflowStepInput $input) => …)`), and
+  `FileDropStep` a Signalbox file channel. A step of your own declares its links with `LinkedStepInterface`, or
+  with a `#[Link]` attribute on its class, which starts from every workflow that uses it. A run recorded as a
+  cause by another product (a Signalbox call made by a step) counts for its workflow.
 - Two state alert types for an alerting product such as Flagman: `fluxx.worker.none` (no worker reads the
   queue) and `fluxx.run.stuck` (a run that has not moved for N minutes, 30 by default, by workflow).
 - A "Create an alert" link on a workflow's page, when an alerting product offers one (switchyard-kit's

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Fluxx\Switchyard\Inbound;
 
+use Fluxx\Switchyard\Link\LinkedStepInterface;
 use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Step\ExecutableWorkflowStepInterface;
 use Fluxx\Workflow\Step\WorkflowStepInput;
 use Switchyard\Contracts\Inbound\FeedItem;
+use Switchyard\Contracts\Link\LinkEnd;
+use Switchyard\Contracts\Link\LinkKind;
 
 /**
  * Takes the receptions waiting on a source marked for pull, for the run: one record per reception, without
@@ -16,8 +19,13 @@ use Switchyard\Contracts\Inbound\FeedItem;
  *
  * @experimental
  */
-final readonly class InboundReceptionsStep implements ExecutableWorkflowStepInterface
+final readonly class InboundReceptionsStep implements ExecutableWorkflowStepInterface, LinkedStepInterface
 {
+    public function linkTargets(): iterable
+    {
+        yield [LinkEnd::fromString('tollbooth:source:'.$this->source), LinkKind::Reads];
+    }
+
     public function __construct(
         private InboundReceptions $receptions,
         private string $source,
