@@ -15,43 +15,20 @@ Design: Fluxx has no design document of its own in the switchyard repository (`.
 - `CHANGELOG.md` follows Keep a Changelog 1.1.0. The branch fills `[Unreleased]` as it goes, with *Upgrade notes* whenever the host application has something to do; entries are written for the host developer, in full sentences. The release commit turns `[Unreleased]` into the version with its date, then the version is tagged `vX.Y.Z`.
 - Commit messages in English, imperative mood, one concern per commit.
 - A change another Switchyard package needs (switchyard-kit, switchyard-ui, switchyard-contracts, another product) goes on a branch of that package, never on its default branch.
+- A branch that needs an unreleased version of another Switchyard package declares it in `composer.json`, with that package's `vcs` repository (`"no-api": true`): `"sevj/switchyard-kit": "dev-feature/storage as 1.4.0"`, the version being the one it will be released as. `composer install` then works from a fresh clone; the release replaces it with the released constraint.
 
 ## Running things
 
-PHP is not installed on the host: everything runs in Docker. `vendor/` and the caches (test kernel, PHPStan, php-cs-fixer) live in Docker volumes, never on the Windows bind mount: it is slow, and it makes Symfony's glob discovery skip classes in kernel tests (false "Cannot autowire" failures). Containers are capped at 2 CPUs.
-
-The repository has no `compose.yaml`. Build the PHP image once (Fluxx needs `intl`, `redis`, `pdo_pgsql`, and `pdo_sqlite` for the tests):
+PHP is not installed on the host: everything runs in Docker. The clone is mounted at `/src` and copied into a Docker volume before each command (`docker/php/sync.sh`): a Windows bind mount is slow, and it makes Symfony's glob discovery skip classes in kernel tests (false "Cannot autowire" failures). `vendor/` and the caches live in volumes too. Containers are capped at 2 CPUs.
 
 ```
-docker build -t fluxx-php84 - <<'EOF'
-FROM php:8.4-cli-alpine
-RUN apk add --no-cache git unzip icu-dev libpq-dev linux-headers $PHPIZE_DEPS \
-    && docker-php-ext-install intl pdo_pgsql \
-    && pecl install redis && docker-php-ext-enable redis \
-    && apk del $PHPIZE_DEPS linux-headers
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-ENV COMPOSER_HOME=/tmp/composer
-EOF
+docker compose run --rm php composer install
+docker compose run --rm php composer qa        # cs, stan, deptrac, test
+docker compose run --rm php composer test      # PHPUnit only
+docker compose run --rm php sh -c 'composer cs-fix && cp -a src tests /src/'   # fixes the copy, then copies it back
 ```
 
-Then copy the sources into a volume and run the QA there, never on a bind mount of the clone:
-
-```
-docker run --rm --cpus 2 -v "$PWD:/src:ro" -v fluxx_src:/app -v fluxx_vendor:/app/vendor \
-  -v composer-cache:/tmp/composer -w /app fluxx-php84 sh -c \
-  'find /app -mindepth 1 -maxdepth 1 ! -name vendor -exec rm -rf {} + ; cp -a /src/. /app/ && rm -rf /app/.git && composer install -q && composer qa'
-```
-
-The repository has no `.gitattributes` yet: a Windows clone with `core.autocrlf=true` has CRLF line endings, and php-cs-fixer then reports every file. Clone with `git -c core.autocrlf=input clone …` (or set it in the clone before checking out).
-
-`composer qa` runs php-cs-fixer (dry run), PHPStan, deptrac and PHPUnit; `composer test` and `composer cs-fix` exist too (`cs-fix` changes the copy in the volume: apply the diff it prints to the clone).
-
-The tests need neither Redis nor a database server: the Messenger transport is `in-memory://`, and the database tests (`tests/Integration/*DatabaseTest.php` and a few others) run on SQLite. Set `FLUXX_TEST_DATABASE_URL` to run them on PostgreSQL or MySQL instead; their Fluxx tables are dropped and created again, so point it at a throwaway database, for instance a temporary `postgres:17-alpine` container on a Docker network of its own:
-
-```
-docker run ... -e FLUXX_TEST_DATABASE_URL='postgresql://test:test@pg:5432/fluxx?serverVersion=17' ... composer test
-```
-
+- The tests need neither Redis nor a database server: the Messenger transport is `in-memory://`, and the database tests (`tests/Integration/*DatabaseTest.php` and a few others) run on SQLite. To run them on PostgreSQL: `docker compose --profile pg up -d postgres`, then `docker compose run --rm -e FLUXX_TEST_DATABASE_URL='postgresql://test:test@postgres:5432/fluxx?serverVersion=17' php composer test`. Their Fluxx tables are dropped and created again: never point it at a real database.
 - Read the exit code of the command itself (`composer qa; echo $?`), never through a pipe.
 - To see a page, drive headless Edge over CDP as `../tollbooth/scripts/browse.ts` does, on this repository's own port (9474). Never open a visible browser window.
 

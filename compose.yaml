@@ -1,0 +1,32 @@
+# Local tooling: docker compose run --rm php composer install, then composer qa.
+# The clone is copied into the src volume before each command (docker/php/sync.sh); vendor/ and the
+# caches live in volumes. Nothing runs on the Windows bind mount.
+services:
+  php:
+    build: docker/php
+    volumes:
+      - .:/src
+      - src:/app
+      - vendor:/app/vendor
+      - cache:/cache
+      - composer-cache:/tmp/composer
+    environment:
+      TMPDIR: /cache/tmp
+    cpus: 2
+
+  # Only to run the database tests on PostgreSQL:
+  # docker compose --profile pg up -d postgres, then FLUXX_TEST_DATABASE_URL (see AGENTS.md).
+  postgres:
+    image: postgres:17-alpine
+    profiles: [pg]
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: fluxx
+    tmpfs: [/var/lib/postgresql/data]
+
+volumes:
+  src:
+  vendor:
+  cache:
+  composer-cache:
