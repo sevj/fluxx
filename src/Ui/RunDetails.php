@@ -106,7 +106,24 @@ final readonly class RunDetails
             reportRebuildable: RunReportBuilder::isReportableWith($run, $stepRuns),
             activeTab: $activeTab,
             cause: $run->cause(),
+            startedFrom: self::startedFrom($run, $stepRuns),
         );
+    }
+
+    /**
+     * @param list<WorkflowStepRun> $stepRuns
+     *
+     * @return list<string>
+     */
+    private static function startedFrom(WorkflowRun $run, array $stepRuns): array
+    {
+        $references = ['fluxx:run:'.$run->runId()];
+        foreach ($stepRuns as $stepRun) {
+            // StepCause names a step by its run and code, whatever the loop iteration.
+            $references[] = 'fluxx:step:'.$run->runId().'/'.$stepRun->stepName();
+        }
+
+        return array_values(array_unique($references));
     }
 
     private static function resolveTab(bool $hasReport, ?string $requestedTab, bool $completedWithWarnings): string

@@ -121,6 +121,7 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringNotContainsString('manual-operations', $finished);
         self::assertStringNotContainsString('method="post"', $finished);
         self::assertStringNotContainsString('method="post"', $active);
+        self::assertStringContainsString('data-caused="fluxx:step:run-1/write"', $finished, 'A step shows what it started, under the reference StepCause gives it.');
     }
 
     #[Test]
@@ -735,6 +736,7 @@ final class TemplateRenderingTest extends TestCase
         $twig->addFunction(new TwigFunction('sy_links', static fn (string $reference, array $others = []): string => '<section data-links="'.$reference.'"></section>', ['is_safe' => ['html']]));
         $twig->addFunction(new TwigFunction('sy_link_to', static fn (string $end): string => '<a class="sy-chip" data-end="'.$end.'"></a>', ['is_safe' => ['html']]));
         $twig->addFunction(new TwigFunction('sy_class_links', static fn (string $class): array => []));
+        $twig->addFunction(new TwigFunction('sy_caused', static fn (string|array $causes): string => '<section data-caused="'.(\is_string($causes) ? $causes : 'several').'"></section>', ['is_safe' => ['html']]));
         $twig->addFunction(new TwigFunction('sy_alert_rule_url', static fn (string $type, array $attributes = []): ?string => $admin ? '/flagman/rules/new?'.http_build_query(['type' => $type, 'filters' => $attributes]) : null));
         // switchyard-kit's: a product's mark alone, in the theme's colors.
         $twig->addFunction(new TwigFunction('sy_mark', static fn (string $id, int $size = 16): string => \sprintf('<span class="sy-product-mark" data-mark="%s" style="--mark: %dpx"></span>', $id, $size), ['is_safe' => ['html']]));
