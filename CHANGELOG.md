@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
 ### Added
 - A run's page shows what it started in the other Switchyard products, and so does each step's page: the calls a
   step made through Signalbox, the alerts Flagman raised about the run, and anything else a product reports as
