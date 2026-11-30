@@ -8,7 +8,11 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
-## [2.1.0] - 2026-12-01
+## [2.8.0] - 2026-12-01
+
+First published as 2.1.0 the same morning. That number had been used before 2.0.0 gathered the 2.x releases, so
+the release is 2.8.0, past the numbers 2.1.0 to 2.7.0 once had, and the 2.1.0 tag is withdrawn. A host that
+installed it moves to ^2.8; the code is the same.
 
 ### Added
 - A run's page shows what it started in the other Switchyard products, and so does each step's page: the calls a
