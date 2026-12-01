@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-01
+
 ### Added
 - A lock conflict says when to try again. With switchyard-contracts installed, the conflict `FluxxEngine::run()`
   throws when another run holds the workflow's lock is a `RetryableWorkflowExecutionLockConflict`, which implements
