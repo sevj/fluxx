@@ -863,7 +863,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
         // It has been waiting for longer than the maximum: the conflict is an error again, as before Fluxx 2.2.
         $this->entityManager->getConnection()->executeStatement(
             'UPDATE fluxx_workflow_step_run SET metadata = ? WHERE step_name = ?',
-            [json_encode(['held' => ['since' => new \DateTimeImmutable('-11 minutes')->format(\DATE_ATOM), 'count' => 20]], \JSON_THROW_ON_ERROR), 'start'],
+            [json_encode(['held' => ['lock_since' => new \DateTimeImmutable('-11 minutes')->format(\DATE_ATOM), 'count' => 20]], \JSON_THROW_ON_ERROR), 'start'],
         );
         $this->entityManager->clear();
         try {
@@ -877,7 +877,9 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertIsArray($held);
         self::assertSame(20, $held['count'] ?? null, 'it is not held once more');
         self::assertStringContainsString('is already locked by run "run-0"', (string) $step->errorMessage());
-        self::assertGreaterThanOrEqual(1, $step->retryCount() + (WorkflowStepRunStatus::Failed === $step->status() ? 1 : 0), 'the retry policy, then failure, applies');
+        // This step has no retry policy: the conflict, an error again, fails it.
+        self::assertSame(WorkflowStepRunStatus::Failed, $step->status());
+        self::assertSame(0, $step->retryCount());
     }
 
     /**

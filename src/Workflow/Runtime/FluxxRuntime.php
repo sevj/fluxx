@@ -68,7 +68,6 @@ final class FluxxRuntime
         private WorkflowRetryScheduler $retryScheduler,
         private WorkflowIdempotenceResolver $idempotenceResolver,
         private int $maxPayloadRecords = 1000,
-        private int $lockConflictMaxWaitSeconds = 1800,
         private ?StepProgressReporter $stepProgressReporter = null,
         private ?MessageBusInterface $messageBus = null,
         private LoggerInterface $logger = new NullLogger(),
@@ -76,6 +75,7 @@ final class FluxxRuntime
         ?LoopScheduler $loopScheduler = null,
         private ?StepRateLimiter $rateLimiter = null,
         private FluxxTables $tables = new FluxxTables(),
+        private int $lockConflictMaxWaitSeconds = 1800,
     ) {
         $this->loopScheduler = $loopScheduler ?? new LoopScheduler($entityManager, $workflowErrorPayloadFactory);
     }
@@ -343,18 +343,26 @@ final class FluxxRuntime
             return null;
         }
 
-        for ($cause = $throwable; null !== $cause; $cause = $cause->getPrevious()) {
-            if ($cause instanceof WorkflowExecutionLockConflict) {
-                $previous = $stepRun->metadata()['held'] ?? null;
-                $since = \is_array($previous) ? ($previous['since'] ?? null) : null;
-                if (\is_string($since) && new \DateTimeImmutable($since) < new \DateTimeImmutable(\sprintf('-%d seconds', $this->lockConflictMaxWaitSeconds))) {
-                    return null;
-                }
-                break;
+        if (null !== self::lockConflict($throwable)) {
+            $previous = $stepRun->metadata()['held'] ?? null;
+            $since = \is_array($previous) ? ($previous['lock_since'] ?? null) : null;
+            if (\is_string($since) && new \DateTimeImmutable($since) < new \DateTimeImmutable(\sprintf('-%d seconds', $this->lockConflictMaxWaitSeconds))) {
+                return null;
             }
         }
 
         return $held;
+    }
+
+    private static function lockConflict(\Throwable $throwable): ?WorkflowExecutionLockConflict
+    {
+        for ($cause = $throwable; null !== $cause; $cause = $cause->getPrevious()) {
+            if ($cause instanceof WorkflowExecutionLockConflict) {
+                return $cause;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -406,7 +414,8 @@ final class FluxxRuntime
                 $metadata = $stepRun->metadata();
                 $previous = \is_array($metadata['held'] ?? null) ? $metadata['held'] : [];
                 $metadata['held'] = [
-                    'since' => \is_string($previous['since'] ?? null) ? $previous['since'] : $now->format(\DATE_ATOM),
+                    // When it started waiting for another run's lock, for lock_conflict_max_wait_seconds; null otherwise.
+                    'lock_since' => null === self::lockConflict($throwable) ? null : (\is_string($previous['lock_since'] ?? null) ? $previous['lock_since'] : $now->format(\DATE_ATOM)),
                     'count' => (\is_int($previous['count'] ?? null) ? $previous['count'] : 0) + 1,
                     'until' => $until->format(\DATE_ATOM),
                     'reason' => $reason,

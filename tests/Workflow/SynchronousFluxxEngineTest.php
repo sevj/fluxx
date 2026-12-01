@@ -21,6 +21,7 @@ use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\Payload\WorkflowPayloadStoreInterface;
 use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Runtime\FluxxRuntime;
+use Fluxx\Workflow\Runtime\StepInProgress;
 use Fluxx\Workflow\Runtime\WorkflowCancellationSynchronizer;
 use Fluxx\Workflow\Runtime\WorkflowIdempotenceResolver;
 use Fluxx\Workflow\Runtime\WorkflowRetryScheduler;
@@ -223,7 +224,23 @@ final class SynchronousFluxxEngineTest extends TestCase
         self::assertStringContainsString('FAILED: boom', $display);
     }
 
-    private function buildEngine(SynchronizationRegistry $registry): SynchronousFluxxEngine
+    #[Test]
+    public function aRunTheStepStartsKnowsWhichStepStartedIt(): void
+    {
+        $steps = new StepInProgress();
+        $seen = null;
+        $handler = new StubStepHandler(new WorkflowStepResult(records: [], processedCount: 1, successCount: 1), static function () use ($steps, &$seen): void {
+            $seen = $steps->current();
+        });
+        $engine = $this->buildEngine($this->registry($handler), $steps);
+
+        $runId = $engine->run('fixture');
+
+        self::assertSame(['run' => $runId, 'step' => 'fetch'], $seen, 'as on a worker: a run started here records this step as its cause');
+        self::assertNull($steps->current(), 'and the step is given back once done');
+    }
+
+    private function buildEngine(SynchronizationRegistry $registry, ?StepInProgress $stepInProgress = null): SynchronousFluxxEngine
     {
         $cancellationSynchronizer = new WorkflowCancellationSynchronizer($this->workflowRunRepository);
         $settingsLookup = $this->createMock(FluxxSettingLookupInterface::class);
@@ -259,6 +276,7 @@ final class SynchronousFluxxEngineTest extends TestCase
             workflowExecutionLockManager: $this->workflowExecutionLockManager,
             workflowErrorPayloadFactory: new WorkflowErrorPayloadFactory(),
             runtime: $runtime,
+            stepInProgress: $stepInProgress,
         );
     }
 
@@ -288,8 +306,12 @@ final class SynchronousFluxxEngineTest extends TestCase
 
 final class StubStepHandler implements ExecutableWorkflowStepInterface
 {
+    /**
+     * @param (\Closure(): void)|null $during called while the step runs
+     */
     public function __construct(
         private readonly WorkflowStepResult $result,
+        private readonly ?\Closure $during = null,
     ) {
     }
 
@@ -310,6 +332,10 @@ final class StubStepHandler implements ExecutableWorkflowStepInterface
 
     public function execute(WorkflowContext $context, WorkflowStepInput $input): WorkflowStepResult
     {
+        if (null !== $this->during) {
+            ($this->during)();
+        }
+
         return $this->result;
     }
 }

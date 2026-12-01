@@ -14,19 +14,22 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class StepInProgress implements ResetInterface
 {
-    private ?string $runId = null;
-    private ?string $stepCode = null;
+    /**
+     * The steps running in this process, innermost last: a synchronous run started inside a step runs its own steps,
+     * then gives the outer step back.
+     *
+     * @var list<array{run: string, step: string}>
+     */
+    private array $steps = [];
 
     public function start(string $runId, string $stepCode): void
     {
-        $this->runId = $runId;
-        $this->stepCode = $stepCode;
+        $this->steps[] = ['run' => $runId, 'step' => $stepCode];
     }
 
     public function end(): void
     {
-        $this->runId = null;
-        $this->stepCode = null;
+        array_pop($this->steps);
     }
 
     /**
@@ -34,11 +37,11 @@ final class StepInProgress implements ResetInterface
      */
     public function current(): ?array
     {
-        return null === $this->runId || null === $this->stepCode ? null : ['run' => $this->runId, 'step' => $this->stepCode];
+        return [] === $this->steps ? null : $this->steps[array_key_last($this->steps)];
     }
 
     public function reset(): void
     {
-        $this->end();
+        $this->steps = [];
     }
 }

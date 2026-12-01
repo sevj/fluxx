@@ -25,7 +25,12 @@ of `README.md` for the definition of the public API.
   failure), so neither a worker nor a synchronous run (`SynchronousFluxxEngine`) waits without end for a long run.
 - When the lock belongs to the run whose step starts the new run, or to one of its ancestors (followed through the
   `fluxx:step:<run>/<step>` causes), the conflict is the plain `WorkflowExecutionLockConflict`, which does not wait:
-  that run is itself waiting for the step, and would never release its lock.
+  that run is itself waiting for the step, and would never release its lock. A host that passes its own `cause` when
+  it starts a workflow from a step bypasses this check.
+- `SynchronousFluxxEngine` records the step it runs as the current step (`StepInProgress`), as a worker does: a run
+  started from a step of a synchronous run now has that step as its cause. `StepInProgress` keeps a stack, so a
+  synchronous run started inside a step gives the outer step back when it ends. The maximum wait counts from the
+  first wait for a lock (`held.lock_since` in the step's metadata), not from an earlier wait for a quota.
 - `WorkflowExecutionLockConflict` is no longer `final`: the retryable conflict extends it, so code that catches it
   (Fluxx's commands, relaunch screens, a host's own code) keeps catching every conflict, with the same accessors and
   message.
