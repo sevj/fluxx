@@ -8,8 +8,8 @@
         "doctrine/orm": "^3.7",
         "doctrine/persistence": "^4.0",
         "php": "^8.4",
-        "sevj/switchyard-kit": "^1.5",
-        "sevj/switchyard-ui": "^1.4",
+        "sevj/switchyard-kit": "dev-feature/caused-work as 1.6.0",
+        "sevj/switchyard-ui": "dev-feature/caused-work as 1.7.0",
         "ext-redis": "*",
         "symfony/console": "^7.4 || ^8.0",
         "symfony/config": "^7.4 || ^8.0",
@@ -61,7 +61,7 @@
         "phpunit/phpunit": "^12.4 || ^13.0",
         "psr/log": "^3.0",
         "symfony/validator": "^7.4 || ^8.0",
-        "sevj/switchyard-contracts": "^1.5"
+        "sevj/switchyard-contracts": "dev-feature/caused-work as 1.6.0"
     },
     "scripts": {
         "test": "phpunit",
@@ -78,6 +78,9 @@
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
+    "conflict": {
+        "sevj/switchyard-contracts": "<1.6"
+    },
     "suggest": {
         "sevj/switchyard-contracts": "To let a Switchyard scheduler (Headway) run the maintenance tasks and start workflows on a schedule, and to read whether an error is a business failure, or says when to try again (Signalbox)"
     }

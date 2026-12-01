@@ -16,6 +16,26 @@ of `README.md` for the definition of the public API.
   points to `output`, and so is an inner step reading its own loop. A batch whose output is missing (payloads purged
   while the run went on) fails the step that reads it instead of reading as a batch with nothing; the output may be
   a join that forwards its records; the loop's step run page lists its output once, as output.
+- A step's cause names its run as unit of work (switchyard-contracts' `CurrentWorkProviderInterface`): Signalbox
+  groups the calls of a run under it. Fluxx's cause provider now comes before Tollbooth's, so a workflow run while
+  an API call is served groups what it sends under its run, and the run links to the call ("Started by").
+- A run's link in another product carries its status (`ReferenceState`): Signalbox writes `efficy_sync #412 ·
+  running` next to the calls of a run going on.
+- The run page has one tab per section another product gives for the run (switchyard-contracts'
+  `ObjectSectionProviderInterface`): **Partner calls** with its count when Signalbox is installed, drawn with
+  switchyard-ui's `sy_section()`. The products are asked when the page loads and when that tab refreshes, not on
+  each live refresh of another tab.
+- On the suite's activity page (switchyard-kit 1.6), Fluxx gives every run that ended over the last week, page by
+  page, and the runs going on, each as the subject of its line and belonging to what started it, so the other
+  products write under it what it caused.
+
+### Changed
+- A run's trigger and what started it show the product's mark where they name one ("tollbooth", "headway"), on the
+  runs list, the active runs, a workflow's executions, the run, the step and the report; a sentence that names a
+  product shows its mark too.
+
+### Upgrade notes
+- Requires switchyard-kit 1.6 and switchyard-ui 1.7; with switchyard-contracts installed, 1.6 or later.
 
 ## [2.2.0] - 2026-12-01
 

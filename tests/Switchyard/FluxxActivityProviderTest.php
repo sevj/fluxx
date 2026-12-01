@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fluxx\Tests\Switchyard;
 
 use Fluxx\Entity\WorkflowRun;
+use Fluxx\Repository\SuiteRunPagesInterface;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Tests\Fixture\InMemorySuiteRunLookup;
 use PHPUnit\Framework\Attributes\Test;
@@ -39,6 +40,41 @@ final class FluxxActivityProviderTest extends TestCase
             ['2026-11-28 11:00', 'catalog_sync partially failed', Tone::Bad, '/fluxx_workflow_run_show?workflowCode=catalog_sync&runId=run-partial', 'ops@example.com'],
             ['2026-11-28 10:00', 'catalog_sync cancelled', Tone::Off, '/fluxx_workflow_run_show?workflowCode=catalog_sync&runId=run-cancelled', 'cli'],
         ], array_map(static fn (ActivityEntry $entry): array => [$entry->at->format('Y-m-d H:i'), $entry->text, $entry->tone, $entry->url, $entry->actor], $entries));
+    }
+
+    #[Test]
+    public function onTheActivityPageEachRunIsTheSubjectOfItsLineAndBelongsToWhatStartedIt(): void
+    {
+        $started = self::workflowRun('run-api', trigger: 'tollbooth', metadata: ['cause' => 'tollbooth:call:01JD']);
+        $started->markCompleted(new \DateTimeImmutable('2026-11-28 13:00'));
+        $running = self::createdAt(self::workflowRun('run-going'), '2026-11-28 12:00');
+        $pages = new class([$started, $running]) implements SuiteRunPagesInterface {
+            /** @var list<array{?\DateTimeImmutable, int}> */
+            public array $asked = [];
+
+            /** @param list<WorkflowRun> $runs */
+            public function __construct(private readonly array $runs)
+            {
+            }
+
+            public function findActivity(\DateTimeImmutable $since, ?\DateTimeImmutable $before, int $limit): array
+            {
+                $this->asked[] = [$before, $limit];
+
+                return null === $before ? $this->runs : [];
+            }
+        };
+        $provider = new FluxxActivityProvider(new InMemorySuiteRunLookup(), self::translator(), $this->urls(), $this->viewer(), $pages);
+
+        $entries = [...$provider->page(null, 10)];
+
+        self::assertSame([
+            ['fluxx:run:run-api', 'tollbooth:call:01JD'],
+            ['fluxx:run:run-going', null],
+        ], array_map(static fn (ActivityEntry $entry): array => [(string) $entry->subject, null !== $entry->causedBy ? (string) $entry->causedBy : null], $entries));
+        self::assertSame([], [...$provider->page(new \DateTimeImmutable('2026-11-28 11:00'), 10)]);
+        self::assertEquals([[null, 10], [new \DateTimeImmutable('2026-11-28 11:00'), 10]], $pages->asked);
+        self::assertSame([], [...(new FluxxActivityProvider(new InMemorySuiteRunLookup(), self::translator(), $this->urls(), $this->viewer(false), $pages))->page(null, 10)], 'nothing for a user who cannot view Fluxx');
     }
 
     #[Test]

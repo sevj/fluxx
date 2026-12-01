@@ -20,7 +20,7 @@ use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 /**
  * @extends ServiceEntityRepository<WorkflowRun>
  */
-final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface, SuiteRunLookupInterface
+final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface, SuiteRunLookupInterface, SuiteRunPagesInterface
 {
     private const int SPARE_RELAUNCH_CANDIDATES = 5;
 
@@ -930,6 +930,37 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->setMaxResults(max($limit, 1))
             ->getQuery()
             ->getResult();
+
+        return $runs;
+    }
+
+    public function findActivity(\DateTimeImmutable $since, ?\DateTimeImmutable $before, int $limit): array
+    {
+        $query = $this->createQueryBuilder('workflow_run')
+            ->addSelect('COALESCE(workflow_run.finishedAt, workflow_run.createdAt) AS HIDDEN happened')
+            ->setParameter('ended', [
+                WorkflowRunStatus::Completed,
+                WorkflowRunStatus::CompletedWithWarnings,
+                WorkflowRunStatus::Failed,
+                WorkflowRunStatus::PartiallyFailed,
+                WorkflowRunStatus::Cancelled,
+            ])
+            ->setParameter('since', $since, UtcDateTimeImmutableType::NAME)
+            ->orderBy('happened', \SortDirection::Descending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Descending)
+            ->setMaxResults(max($limit, 1));
+        if (null === $before) {
+            $query->andWhere('(workflow_run.status IN (:ended) AND workflow_run.finishedAt >= :since) OR (workflow_run.status IN (:going) AND workflow_run.createdAt >= :since)')
+                ->setParameter('going', [WorkflowRunStatus::Running, WorkflowRunStatus::Waiting, WorkflowRunStatus::Retrying]);
+        } else {
+            $query->andWhere('workflow_run.status IN (:ended)')
+                ->andWhere('workflow_run.finishedAt >= :since')
+                ->andWhere('workflow_run.finishedAt < :before')
+                ->setParameter('before', $before, UtcDateTimeImmutableType::NAME);
+        }
+
+        /** @var list<WorkflowRun> $runs */
+        $runs = $query->getQuery()->getResult();
 
         return $runs;
     }

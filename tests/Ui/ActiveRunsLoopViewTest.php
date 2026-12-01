@@ -104,6 +104,8 @@ final class ActiveRunsLoopViewTest extends TestCase
         $twig->addExtension(new TranslationExtension($translator));
         $twig->addExtension(new DurationExtension());
         $twig->addFunction(new TwigFunction('path', static fn (string $route, array $parameters = []): string => $route));
+        // switchyard-kit's: a product's mark before its name.
+        $twig->addFunction(new TwigFunction('sy_product', static fn (string $id): string => htmlspecialchars($id), ['is_safe' => ['html']]));
 
         $rows = [self::contactsRow(), self::invoicesRow()];
 

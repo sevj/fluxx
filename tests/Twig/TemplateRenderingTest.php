@@ -30,6 +30,10 @@ use Fluxx\Workflow\Check\CheckResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Contracts\Correlation\ObjectSection;
+use Switchyard\Contracts\Correlation\SectionCard;
+use Switchyard\Contracts\Correlation\SectionFact;
+use Switchyard\Contracts\Reference\Tone;
 use Switchyard\Ui\Asset\AssetPackages;
 use Switchyard\Ui\Asset\AssetRoutes;
 use Switchyard\Ui\Twig\UiExtension;
@@ -45,6 +49,7 @@ use Twig\Loader\ArrayLoader;
 use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
 use Twig\Source;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 final class TemplateRenderingTest extends TestCase
@@ -239,6 +244,24 @@ final class TemplateRenderingTest extends TestCase
             self::assertStringContainsString('method="post"', $this->twig(admin: true)->render('@Fluxx/workflow/run_show.html.twig', $context));
             self::assertStringNotContainsString('method="post"', $this->twig(admin: false)->render('@Fluxx/workflow/run_show.html.twig', $context));
         }
+    }
+
+    #[Test]
+    public function anotherProductsSectionOfTheRunIsATabDrawnWithTheSuitesComponents(): void
+    {
+        $section = new ObjectSection('Partner calls', Tone::Warning, 1166, [new SectionCard('hubspot', null, [new SectionFact('Held', '12', Tone::Warning)])], null, '/signalbox/sends?work=fluxx:run:run-1', 'All 1 166 sends in Signalbox');
+        $context = ['run' => $this->runView('running') + ['cause' => 'tollbooth:call:01JD'], 'sections' => ['signalbox' => $section]];
+
+        $execution = $this->twig(admin: false)->render('@Fluxx/workflow/run_show.html.twig', $context);
+        self::assertStringContainsString('tab=section-signalbox"><span class="sy-product-mark" data-mark="signalbox"', $execution, 'the tab, with the product\'s mark');
+        self::assertStringContainsString("Partner calls <span class=\"sy-count warning\">1\u{202F}166</span>", $execution);
+        self::assertStringNotContainsString('All 1 166 sends in Signalbox', $execution, 'the section waits for its tab');
+        self::assertStringContainsString('<span class="sy-product" data-object="tollbooth:call:01JD">', $execution, 'what started the run, with its product\'s mark');
+
+        $tab = $this->twig(admin: false)->render('@Fluxx/workflow/run_show.html.twig', $context + ['active_section' => 'signalbox']);
+        self::assertStringContainsString('tab=section-signalbox" aria-current="page"', $tab);
+        self::assertStringContainsString('<div class="v warning">12</div>', $tab);
+        self::assertStringContainsString('<a href="/signalbox/sends?work=fluxx:run:run-1">All 1 166 sends in Signalbox →</a>', $tab);
     }
 
     #[Test]
@@ -740,6 +763,10 @@ final class TemplateRenderingTest extends TestCase
         $twig->addFunction(new TwigFunction('sy_alert_rule_url', static fn (string $type, array $attributes = []): ?string => $admin ? '/flagman/rules/new?'.http_build_query(['type' => $type, 'filters' => $attributes]) : null));
         // switchyard-kit's: a product's mark alone, in the theme's colors.
         $twig->addFunction(new TwigFunction('sy_mark', static fn (string $id, int $size = 16): string => \sprintf('<span class="sy-product-mark" data-mark="%s" style="--mark: %dpx"></span>', $id, $size), ['is_safe' => ['html']]));
+        // switchyard-kit's: a product's mark before its name, another product's object, the products a sentence names.
+        $twig->addFunction(new TwigFunction('sy_product', static fn (string $id, int $size = 16, bool $named = false): string => \sprintf('<span class="sy-product" data-product="%1$s">%1$s</span>', htmlspecialchars($id)), ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('sy_object', static fn (?string $reference): string => \sprintf('<span class="sy-product" data-object="%s"></span>', htmlspecialchars((string) $reference)), ['is_safe' => ['html']]));
+        $twig->addFilter(new TwigFilter('sy_products', static fn (string $text): string => $text, ['pre_escape' => 'html', 'is_safe' => ['html']]));
         $twig->addGlobal('app', [
             'request' => [
                 'locale' => $locale,

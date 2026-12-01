@@ -116,6 +116,22 @@ final class SuiteRunLookupDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function itFindsTheActivityPageByPageWithTheRunsGoingOnOnTheFirstPageOnly(): void
+    {
+        $this->storeRun('completed', WorkflowRunStatus::Completed, '-2 hours', '-1 minute');
+        $this->storeRun('running', WorkflowRunStatus::Running, '-20 minutes');
+        $this->storeRun('failed', WorkflowRunStatus::Failed, '-2 hours', '-30 minutes');
+        $this->storeRun('pending', WorkflowRunStatus::Pending, '-5 minutes');
+        $this->storeRun('old', WorkflowRunStatus::Completed, '-10 days', '-10 days');
+
+        $since = new \DateTimeImmutable('-7 days');
+
+        self::assertSame(['completed', 'running', 'failed'], self::runIds($this->repository->findActivity($since, null, 10)), 'a run going on shows at the time it was created');
+        self::assertSame(['completed', 'running'], self::runIds($this->repository->findActivity($since, null, 2)));
+        self::assertSame(['failed'], self::runIds($this->repository->findActivity($since, new \DateTimeImmutable('-10 minutes'), 10)), 'an older page has only runs that ended before it');
+    }
+
+    #[Test]
     public function itFindsTheLatestRelaunches(): void
     {
         $this->storeRun('original', WorkflowRunStatus::Failed, '-3 hours', '-2 hours');
