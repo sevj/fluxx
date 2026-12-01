@@ -170,11 +170,65 @@ final class WorkflowLoopDefinitionTest extends TestCase
         }
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('reads loop "batches", which produces no records');
+        $this->expectExceptionMessage('reads loop "batches", which declares no output: name the inner step whose records it needs with "output"');
 
         self::workflow([
             self::loop('batches', [self::step('read_batch')]),
             new WorkflowStepDefinition('check', 'Check', WorkflowStepType::Write, new LoopDummyStep(), ['batches'], reads: ['batches']),
+        ]);
+    }
+
+    #[Test]
+    public function aStepAfterALoopReadsTheLoopWhenItDeclaresAnOutput(): void
+    {
+        $definition = self::workflow([
+            WorkflowStepDefinition::loop('batches', 'Batches', [self::step('read_batch'), self::step('summary', ['read_batch'])], maxIterations: 10, output: 'summary'),
+            new WorkflowStepDefinition('check', 'Check', WorkflowStepType::Write, new LoopDummyStep(), ['batches'], reads: ['batches']),
+        ]);
+
+        self::assertSame('summary', $definition->step('batches')->loopConfiguration()?->output());
+        self::assertSame(['batches'], $definition->step('check')->reads());
+    }
+
+    #[Test]
+    public function itRefusesALoopOutputThatIsNotOneOfItsInnerSteps(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('loop "batches" output "open" is not one of its inner steps');
+
+        self::workflow([
+            self::step('open'),
+            WorkflowStepDefinition::loop('batches', 'Batches', [self::step('read_batch')], maxIterations: 10, dependsOn: ['open'], output: 'open'),
+        ]);
+    }
+
+    #[Test]
+    public function itRefusesAJoinAsALoopOutput(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('output "done" is a join, which runs no handler');
+
+        self::workflow([
+            WorkflowStepDefinition::loop('batches', 'Batches', [
+                self::step('read_batch'),
+                self::step('write_a', ['read_batch']),
+                self::step('write_b', ['read_batch']),
+                WorkflowStepDefinition::join('done', 'Done', ['write_a', 'write_b']),
+            ], maxIterations: 10, output: 'done'),
+        ]);
+    }
+
+    #[Test]
+    public function anInnerStepCannotReadTheOutputOfItsOwnLoop(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('inner step "summary" reads its own loop "batches"');
+
+        self::workflow([
+            WorkflowStepDefinition::loop('batches', 'Batches', [
+                self::step('read_batch'),
+                new WorkflowStepDefinition('summary', 'Summary', WorkflowStepType::Transform, new LoopDummyStep(), ['read_batch'], reads: ['batches']),
+            ], maxIterations: 10, output: 'summary'),
         ]);
     }
 

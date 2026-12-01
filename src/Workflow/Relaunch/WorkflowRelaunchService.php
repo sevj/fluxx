@@ -105,7 +105,7 @@ final readonly class WorkflowRelaunchService
         $this->createResetTargetStepRuns($workflowRun, $plan, $originalRun, $originalStepRuns, $clonedStepRuns);
         $this->cloneEntryPayloads($workflowRun, $definition, $plan, $originalRun, $originalStepRuns, $clonedStepRuns);
         $this->cloneReadPayloads($workflowRun, $definition, $plan, $originalRun, $originalStepRuns, $clonedStepRuns);
-        $this->prepareLoopRestarts($workflowRun, $definition, $plan, $originalRun, $allOriginalStepRuns);
+        $this->prepareLoopRestarts($workflowRun, $definition, $plan, $originalRun, $originalStepRuns, $allOriginalStepRuns, $clonedStepRuns);
 
         try {
             $this->entityManager->flush();
@@ -183,16 +183,21 @@ final readonly class WorkflowRelaunchService
 
     /**
      * A loop resumed from iteration N keeps iterations 1 to N-1: their inner step runs are cloned, and its loop run
-     * is recorded so that the driver of iteration N gets the cursor it had received.
+     * is recorded so that the driver of iteration N gets the cursor it had received, and the output of iterations 1 to
+     * N-1, when the loop declares one, is carried onto the new loop step run.
      *
-     * @param list<WorkflowStepRun> $allOriginalStepRuns
+     * @param array<string, WorkflowStepRun> $originalStepRuns
+     * @param list<WorkflowStepRun>          $allOriginalStepRuns
+     * @param array<string, WorkflowStepRun> $clonedStepRuns
      */
     private function prepareLoopRestarts(
         WorkflowRun $workflowRun,
         WorkflowDefinition $definition,
         WorkflowRelaunchPlan $plan,
         WorkflowRun $originalRun,
+        array $originalStepRuns,
         array $allOriginalStepRuns,
+        array $clonedStepRuns,
     ): void {
         foreach ($plan->loopRestarts() as $loopCode => $fromIteration) {
             $loop = $definition->step($loopCode);
@@ -224,6 +229,17 @@ final readonly class WorkflowRelaunchService
                 }
 
                 $this->entityManager->persist($this->cloneCompletedStepRun($workflowRun, $definition, $originalRun, $originalStepRun));
+            }
+
+            $originalLoopStepRun = $originalStepRuns[$loopCode] ?? null;
+            $loopStepRun = $clonedStepRuns[$loopCode] ?? null;
+
+            if (null !== $configuration->output() && null !== $originalLoopStepRun && null !== $loopStepRun) {
+                foreach ($this->workflowPayloadRepository->findBySourceStepRunOrdered($this->producerOf($originalLoopStepRun)) as $payload) {
+                    if ($payload->targetStepName() === $loopCode && $payload->sequence() < $fromIteration) {
+                        $this->clonePayload($workflowRun, $loopStepRun, $originalRun, $payload, ['status' => 'preserved_loop_output']);
+                    }
+                }
             }
 
             $this->entityManager->persist(WorkflowLoopRun::resumed(

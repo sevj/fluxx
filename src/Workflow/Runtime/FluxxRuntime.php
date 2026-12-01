@@ -11,6 +11,7 @@ use Fluxx\Entity\Enum\WorkflowLoopRunStatus;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepRunStatus;
 use Fluxx\Entity\Enum\WorkflowStepType;
+use Fluxx\Entity\WorkflowPayload;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
 use Fluxx\Persistence\FluxxTables;
@@ -278,6 +279,10 @@ final class FluxxRuntime
                         metadata: $chunkedMetadata,
                     );
                 }
+            }
+
+            if (null !== $loop && $loop->loopConfiguration()?->output() === $stepCode) {
+                $this->storeLoopOutput($workflowRun, $context, $loop, $stepRun, $result->records());
             }
 
             $warningCount = \count($checkReport?->deviations() ?? []);
@@ -987,6 +992,45 @@ final class FluxxRuntime
     }
 
     /**
+     * The output of one iteration, kept on the loop's own step run, aimed at the loop and numbered by iteration: what
+     * pruning deletes (payloads aimed at inner steps) never touches it, and an iteration run again replaces its own.
+     *
+     * @param list<array<string, mixed>> $records
+     */
+    private function storeLoopOutput(WorkflowRun $workflowRun, WorkflowContext $context, WorkflowStepDefinition $loop, WorkflowStepRun $stepRun, array $records): void
+    {
+        $iteration = $stepRun->iteration() ?? throw new \LogicException(\sprintf('Output step "%s" of loop "%s" ran without an iteration.', $stepRun->stepName(), $loop->code()));
+        $loopStepRun = $this->workflowStepRunRepository->findLatestByWorkflowRunAndStepName($workflowRun, $loop->code())
+            ?? throw new \LogicException(\sprintf('Loop "%s" has no step run in run "%s".', $loop->code(), $workflowRun->runId()));
+
+        $this->entityManager->createQueryBuilder()
+            ->delete(WorkflowPayload::class, 'workflow_payload')
+            ->where('workflow_payload.sourceStepRun = :loopStepRun')
+            ->andWhere('workflow_payload.targetStepName = :loopCode')
+            ->andWhere('workflow_payload.sequence = :iteration')
+            ->setParameter('loopStepRun', $loopStepRun)
+            ->setParameter('loopCode', $loop->code())
+            ->setParameter('iteration', $iteration)
+            ->getQuery()
+            ->execute();
+
+        $this->workflowPayloadStore->storeStepInput(
+            workflowRun: $workflowRun,
+            sourceStepRun: $loopStepRun,
+            targetStepType: $loop->type(),
+            targetStepName: $loop->code(),
+            records: $records,
+            recordCount: \count($records),
+            sequence: $iteration,
+            metadata: [
+                'workflow_code' => $context->workflowCode(),
+                'source_step_code' => $stepRun->stepName(),
+                'loop_output' => ['loop' => $loop->code(), 'iteration' => $iteration],
+            ],
+        );
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     private function loadAncestorRecords(
@@ -996,6 +1040,10 @@ final class FluxxRuntime
         string $ancestorCode,
         ?int $iteration = null,
     ): array {
+        if ($definition->step($ancestorCode)->isLoop()) {
+            return $this->loadLoopOutput($workflowRun, $ancestorCode, $stepCode);
+        }
+
         // An ancestor inside the same loop is read from the reader's own batch, never from another one in flight.
         $ancestorIteration = null !== $iteration && null !== $definition->loopOf($ancestorCode) ? $iteration : null;
         $ancestorStepRun = null === $ancestorIteration
@@ -1012,6 +1060,33 @@ final class FluxxRuntime
         $records = [];
 
         foreach ($payloads as $payload) {
+            foreach ($this->extractRecordsFromSnapshot($this->workflowPayloadStore->load($payload)) as $record) {
+                $records[] = $record;
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function loadLoopOutput(WorkflowRun $workflowRun, string $loopCode, string $readerCode): array
+    {
+        $loopStepRun = $this->workflowStepRunRepository->findLatestByWorkflowRunAndStepName($workflowRun, $loopCode);
+
+        if (null === $loopStepRun) {
+            throw new \RuntimeException(\sprintf('Step "%s" could not find the output of loop "%s" in run "%s".', $readerCode, $loopCode, $workflowRun->runId()));
+        }
+
+        $records = [];
+
+        // Ordered by sequence, the iteration: batch 1 first, whatever order the batches finished in.
+        foreach ($this->workflowPayloadRepository->findBySourceStepRunOrdered($loopStepRun) as $payload) {
+            if ($payload->targetStepName() !== $loopCode) {
+                continue;
+            }
+
             foreach ($this->extractRecordsFromSnapshot($this->workflowPayloadStore->load($payload)) as $record) {
                 $records[] = $record;
             }

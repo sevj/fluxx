@@ -21,6 +21,7 @@ final readonly class WorkflowLoopConfiguration
         private int $maxIterations,
         private int $maxInFlight = 1,
         private bool $pruneCompletedIterations = false,
+        private ?string $output = null,
     ) {
         if ([] === $this->steps) {
             throw new \InvalidArgumentException('A loop needs at least one inner step.');
@@ -62,5 +63,13 @@ final readonly class WorkflowLoopConfiguration
     public function pruneCompletedIterations(): bool
     {
         return $this->pruneCompletedIterations;
+    }
+
+    /**
+     * The inner step whose records, added up over every iteration, the steps after the loop read.
+     */
+    public function output(): ?string
+    {
+        return $this->output;
     }
 }
