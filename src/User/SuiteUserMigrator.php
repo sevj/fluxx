@@ -29,7 +29,7 @@ final readonly class SuiteUserMigrator
 
     public function hasLegacyTable(): bool
     {
-        return $this->connection->createSchemaManager()->tablesExist([self::LEGACY_TABLE]);
+        return $this->unfiltered(fn (): bool => $this->connection->createSchemaManager()->tablesExist([self::LEGACY_TABLE]));
     }
 
     /**
@@ -62,7 +62,7 @@ final readonly class SuiteUserMigrator
     public function dropLegacyTable(): void
     {
         if ($this->hasLegacyTable()) {
-            $this->connection->createSchemaManager()->dropTable(self::LEGACY_TABLE);
+            $this->unfiltered(fn () => $this->connection->createSchemaManager()->dropTable(self::LEGACY_TABLE));
         }
     }
 
@@ -88,6 +88,30 @@ final readonly class SuiteUserMigrator
             );
         } catch (UserRuleException) {
             return false;
+        }
+    }
+
+    /**
+     * Without the application's schema assets filter (`doctrine.dbal.schema_filter`): the filter Switchyard
+     * suggests keeps `fluxx_*` out of `doctrine:migrations:diff`, and would hide `fluxx_user` here, so that
+     * no user would be copied and nothing said.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $work
+     *
+     * @return T
+     */
+    private function unfiltered(\Closure $work): mixed
+    {
+        $configuration = $this->connection->getConfiguration();
+        $filter = $configuration->getSchemaAssetsFilter();
+        $configuration->setSchemaAssetsFilter(static fn (): bool => true);
+
+        try {
+            return $work();
+        } finally {
+            $configuration->setSchemaAssetsFilter($filter);
         }
     }
 

@@ -92,6 +92,25 @@ final class SuiteUserMigrationTest extends TestCase
         self::assertNotNull($this->users->findByEmail('anna@example.com'));
     }
 
+    #[Test]
+    public function theSchemaFilterOfTheApplicationDoesNotHideTheLegacyTable(): void
+    {
+        $this->legacyTable([['anna@example.com', '[]', '$2y$13$annahash', null, 1, '2025-01-02 03:04:05']]);
+        $configuration = $this->connection->getConfiguration();
+        $filter = static fn (string $table): bool => 1 === preg_match('~^(?!(switchyard|fluxx)_)~', $table);
+        $configuration->setSchemaAssetsFilter($filter);
+        $migrator = $this->migrator();
+
+        self::assertTrue($migrator->hasLegacyTable());
+        self::assertSame(['anna@example.com'], $migrator->migrateAll()['copied']);
+
+        $migrator->dropLegacyTable();
+        self::assertSame($filter, $configuration->getSchemaAssetsFilter(), 'The application\'s filter is given back.');
+
+        $configuration->setSchemaAssetsFilter(static fn (): bool => true);
+        self::assertFalse($this->connection->createSchemaManager()->tablesExist([SuiteUserMigrator::LEGACY_TABLE]));
+    }
+
     private function migrator(): SuiteUserMigrator
     {
         return new SuiteUserMigrator($this->connection, $this->users);
