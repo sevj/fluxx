@@ -294,6 +294,7 @@ runs_active:
     orphaned_help: "Aucune activité dans la fenêtre de staleness : aucun worker ne traite ce run et il ne peut plus progresser. Il sera clôturé automatiquement, ou via l'auto-réparation pour agir immédiatement."
 
 run_show:
+    section_unavailable: Ce produit n'a rien à montrer pour ce run pour l'instant.
     title: Détail de l'exécution
     heading: Détail de l'exécution
     back: Retour au workflow

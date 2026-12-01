@@ -262,6 +262,10 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('tab=section-signalbox" aria-current="page"', $tab);
         self::assertStringContainsString('<div class="v warning">12</div>', $tab);
         self::assertStringContainsString('<a href="/signalbox/sends?work=fluxx:run:run-1">All 1 166 sends in Signalbox →</a>', $tab);
+
+        $gone = $this->twig(admin: false)->render('@Fluxx/workflow/run_show.html.twig', ['run' => $this->runView('running') + ['isActive' => true], 'sections' => [], 'active_section' => 'signalbox']);
+        self::assertStringContainsString('This product has nothing to show for this run right now.', $gone, 'a product that failed this time leaves its tab, not the run\'s steps');
+        self::assertStringContainsString('data-refresh="standard"', $gone, 'another product\'s tab refreshes every 5 seconds');
     }
 
     #[Test]

@@ -73,7 +73,7 @@ final readonly class FluxxActivityProvider implements PagedActivityProviderInter
         );
     }
 
-    public function page(?\DateTimeImmutable $before, int $limit): iterable
+    public function page(?\DateTimeImmutable $before, int $limit, bool $attention = false): iterable
     {
         if (null === $this->pages) {
             return null === $before ? $this->recent($limit) : [];
@@ -82,21 +82,17 @@ final readonly class FluxxActivityProvider implements PagedActivityProviderInter
             return [];
         }
 
-        $entries = array_map($this->entry(...), $this->pages->findActivity(new \DateTimeImmutable(self::WINDOW), $before, $limit));
-        if (null === $before) {
-            foreach ($this->runs->findLatestRelaunches(new \DateTimeImmutable(self::WINDOW), $limit) as $run) {
-                $entries[] = $this->relaunch($run);
-            }
-            usort($entries, static fn (ActivityEntry $a, ActivityEntry $b): int => $b->at <=> $a->at);
-        }
+        // A run going on is one line kept at the top, updated in place until it ends; a relaunch is the line of the
+        // run it started, with who relaunched it.
+        $now = new \DateTimeImmutable();
 
-        return \array_slice($entries, 0, $limit);
+        return \array_slice(array_map(fn (WorkflowRun $run): ActivityEntry => $this->entry($run, $now), $this->pages->findActivity(new \DateTimeImmutable(self::WINDOW), $before, $limit, $attention)), 0, 2 * $limit);
     }
 
-    private function entry(WorkflowRun $run): ActivityEntry
+    private function entry(WorkflowRun $run, ?\DateTimeImmutable $now = null): ActivityEntry
     {
         return new ActivityEntry(
-            $run->finishedAt() ?? $run->createdAt(),
+            $run->finishedAt() ?? $now ?? $run->createdAt(),
             RunText::outcome($this->translator, $run),
             RunStatusTone::of($run->status()),
             RunText::url($this->urls, $run),

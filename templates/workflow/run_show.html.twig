@@ -22,7 +22,8 @@
 </div>
 <div class="sy-actions">
 {% if run.isActive %}
-<span data-run-detail>{{ sy_live('follow') }}</span>
+{# Another product's tab refreshes every 5 seconds: it asks that product again each time. #}
+<span data-run-detail>{{ sy_live((active_section ?? null) ? 'standard' : 'follow') }}</span>
 {% endif %}
 <span class="sy-actions" data-run-detail-actions data-run-status="{{ run.status }}">
 {% if is_granted('FLUXX_OPERATE') and run.status in ['failed', 'partially_failed', 'cancelled'] %}
@@ -60,7 +61,7 @@
 
 {% if active_section %}
 <div data-run-detail-content>
-{{ sy_section(sections[active_section]) }}
+{% if sections[active_section] is defined %}{{ sy_section(sections[active_section]) }}{% else %}<section class="sy-panel"><div class="sy-empty">{{ 'run_show.section_unavailable'|trans }}</div></section>{% endif %}
 </div>
 {% elseif showReport %}
 {% include '@Fluxx/workflow/_run_report.html.twig' %}

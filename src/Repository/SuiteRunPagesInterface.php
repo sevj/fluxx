@@ -13,10 +13,11 @@ use Fluxx\Entity\WorkflowRun;
 interface SuiteRunPagesInterface
 {
     /**
-     * Runs that ended since $since and before $before, latest ended first; without $before, the runs running,
-     * waiting or retrying too, at the time they were created.
+     * Runs that ended since $since and before $before, latest ended first, at most $limit; without $before, the runs
+     * going on before them (pending, relaunched, retrying, waiting or running), latest created first, at most $limit.
+     * With $attention, only the runs that failed or partially failed, and the runs retrying.
      *
      * @return list<WorkflowRun>
      */
-    public function findActivity(\DateTimeImmutable $since, ?\DateTimeImmutable $before, int $limit): array;
+    public function findActivity(\DateTimeImmutable $since, ?\DateTimeImmutable $before, int $limit, bool $attention = false): array;
 }

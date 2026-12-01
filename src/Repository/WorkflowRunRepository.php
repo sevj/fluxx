@@ -934,35 +934,50 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         return $runs;
     }
 
-    public function findActivity(\DateTimeImmutable $since, ?\DateTimeImmutable $before, int $limit): array
+    public function findActivity(\DateTimeImmutable $since, ?\DateTimeImmutable $before, int $limit, bool $attention = false): array
     {
-        $query = $this->createQueryBuilder('workflow_run')
-            ->addSelect('COALESCE(workflow_run.finishedAt, workflow_run.createdAt) AS HIDDEN happened')
-            ->setParameter('ended', [
+        $going = [];
+        if (null === $before) {
+            /** @var list<WorkflowRun> $going */
+            $going = $this->createQueryBuilder('workflow_run')
+                ->andWhere('workflow_run.status IN (:going)')
+                ->setParameter('going', $attention ? [WorkflowRunStatus::Retrying] : [
+                    WorkflowRunStatus::Pending,
+                    WorkflowRunStatus::Relaunched,
+                    WorkflowRunStatus::Retrying,
+                    WorkflowRunStatus::Waiting,
+                    WorkflowRunStatus::Running,
+                ])
+                ->orderBy('workflow_run.createdAt', \SortDirection::Descending)
+                ->addOrderBy('workflow_run.id', \SortDirection::Descending)
+                ->setMaxResults(max($limit, 1))
+                ->getQuery()
+                ->getResult();
+        }
+
+        $ended = $this->createQueryBuilder('workflow_run')
+            ->andWhere('workflow_run.status IN (:ended)')
+            ->andWhere('workflow_run.finishedAt >= :since')
+            ->setParameter('ended', $attention ? [WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed] : [
                 WorkflowRunStatus::Completed,
                 WorkflowRunStatus::CompletedWithWarnings,
                 WorkflowRunStatus::Failed,
                 WorkflowRunStatus::PartiallyFailed,
                 WorkflowRunStatus::Cancelled,
+                WorkflowRunStatus::PayloadsPruned,
             ])
             ->setParameter('since', $since, UtcDateTimeImmutableType::NAME)
-            ->orderBy('happened', \SortDirection::Descending)
+            ->orderBy('workflow_run.finishedAt', \SortDirection::Descending)
             ->addOrderBy('workflow_run.id', \SortDirection::Descending)
             ->setMaxResults(max($limit, 1));
-        if (null === $before) {
-            $query->andWhere('(workflow_run.status IN (:ended) AND workflow_run.finishedAt >= :since) OR (workflow_run.status IN (:going) AND workflow_run.createdAt >= :since)')
-                ->setParameter('going', [WorkflowRunStatus::Running, WorkflowRunStatus::Waiting, WorkflowRunStatus::Retrying]);
-        } else {
-            $query->andWhere('workflow_run.status IN (:ended)')
-                ->andWhere('workflow_run.finishedAt >= :since')
-                ->andWhere('workflow_run.finishedAt < :before')
-                ->setParameter('before', $before, UtcDateTimeImmutableType::NAME);
+        if (null !== $before) {
+            $ended->andWhere('workflow_run.finishedAt < :before')->setParameter('before', $before, UtcDateTimeImmutableType::NAME);
         }
 
         /** @var list<WorkflowRun> $runs */
-        $runs = $query->getQuery()->getResult();
+        $runs = $ended->getQuery()->getResult();
 
-        return $runs;
+        return [...$going, ...$runs];
     }
 
     /**

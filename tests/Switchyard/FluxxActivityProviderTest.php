@@ -49,7 +49,7 @@ final class FluxxActivityProviderTest extends TestCase
         $started->markCompleted(new \DateTimeImmutable('2026-11-28 13:00'));
         $running = self::createdAt(self::workflowRun('run-going'), '2026-11-28 12:00');
         $pages = new class([$started, $running]) implements SuiteRunPagesInterface {
-            /** @var list<array{?\DateTimeImmutable, int}> */
+            /** @var list<array{?\DateTimeImmutable, int, bool}> */
             public array $asked = [];
 
             /** @param list<WorkflowRun> $runs */
@@ -57,9 +57,9 @@ final class FluxxActivityProviderTest extends TestCase
             {
             }
 
-            public function findActivity(\DateTimeImmutable $since, ?\DateTimeImmutable $before, int $limit): array
+            public function findActivity(\DateTimeImmutable $since, ?\DateTimeImmutable $before, int $limit, bool $attention = false): array
             {
-                $this->asked[] = [$before, $limit];
+                $this->asked[] = [$before, $limit, $attention];
 
                 return null === $before ? $this->runs : [];
             }
@@ -72,8 +72,10 @@ final class FluxxActivityProviderTest extends TestCase
             ['fluxx:run:run-api', 'tollbooth:call:01JD'],
             ['fluxx:run:run-going', null],
         ], array_map(static fn (ActivityEntry $entry): array => [(string) $entry->subject, null !== $entry->causedBy ? (string) $entry->causedBy : null], $entries));
-        self::assertSame([], [...$provider->page(new \DateTimeImmutable('2026-11-28 11:00'), 10)]);
-        self::assertEquals([[null, 10], [new \DateTimeImmutable('2026-11-28 11:00'), 10]], $pages->asked);
+        self::assertSame([], [...$provider->page(new \DateTimeImmutable('2026-11-28 11:00'), 10, true)]);
+        self::assertEquals([[null, 10, false], [new \DateTimeImmutable('2026-11-28 11:00'), 10, true]], $pages->asked, 'what needs attention is asked to the runs');
+        self::assertSame('2026-11-28 13:00', $entries[0]->at->format('Y-m-d H:i'), 'a run that ended is at its end');
+        self::assertGreaterThan(new \DateTimeImmutable('-1 minute'), $entries[1]->at, 'a run going on stays at the top until it ends');
         self::assertSame([], [...(new FluxxActivityProvider(new InMemorySuiteRunLookup(), self::translator(), $this->urls(), $this->viewer(false), $pages))->page(null, 10)], 'nothing for a user who cannot view Fluxx');
     }
 

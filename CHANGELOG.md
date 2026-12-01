@@ -23,11 +23,12 @@ of `README.md` for the definition of the public API.
   running` next to the calls of a run going on.
 - The run page has one tab per section another product gives for the run (switchyard-contracts'
   `ObjectSectionProviderInterface`): **Partner calls** with its count when Signalbox is installed, drawn with
-  switchyard-ui's `sy_section()`. The products are asked when the page loads and when that tab refreshes, not on
-  each live refresh of another tab.
+  switchyard-ui's `sy_section()`. The products are asked when the page loads and when that tab refreshes, every
+  5 seconds while the run goes on, never on the live refresh of another tab.
 - On the suite's activity page (switchyard-kit 1.6), Fluxx gives every run that ended over the last week, page by
-  page, and the runs going on, each as the subject of its line and belonging to what started it, so the other
-  products write under it what it caused.
+  page, and the runs going on, kept at the top until they end; each run is the subject of its line and belongs to
+  what started it, so the other products write under it what it caused. "Needs attention only" asks Fluxx for the
+  runs that failed, partially failed or are retrying. A relaunch is the line of the run it started.
 
 ### Changed
 - A run's trigger and what started it show the product's mark where they name one ("tollbooth", "headway"), on the
@@ -35,6 +36,8 @@ of `README.md` for the definition of the public API.
   product shows its mark too.
 
 ### Upgrade notes
+- Run `switchyard:setup`: it adds two indexes to `fluxx_workflow_run` (on `finished_at`, and on `status` and
+  `created_at`), which the activity page reads by.
 - Requires switchyard-kit 1.6 and switchyard-ui 1.7; with switchyard-contracts installed, 1.6 or later.
 
 ## [2.2.0] - 2026-12-01
