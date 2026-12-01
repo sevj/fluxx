@@ -14,6 +14,8 @@ use Fluxx\Repository\WorkflowExecutionLockStoreInterface;
 use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Settings\RuntimeSettingsManager;
 use Fluxx\Workflow\WorkflowDefinition;
+use Psr\Clock\ClockInterface;
+use Switchyard\Contracts\Failure\RetryLaterFailure;
 
 final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLockManagerInterface
 {
@@ -23,6 +25,8 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
         private WorkflowRunLookupInterface $workflowRunRepository,
         private WorkflowRunAbandonmentDetector $abandonmentDetector,
         private RuntimeSettingsManager $runtimeSettingsManager,
+        private int $conflictRetrySeconds = 30,
+        private ?ClockInterface $clock = null,
     ) {
     }
 
@@ -43,7 +47,7 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
                 // Doctrine runs inserts before updates: the key must be freed before the new lock claims it.
                 $this->entityManager->flush();
             } else {
-                throw new WorkflowExecutionLockConflict(workflowCode: $definition->code(), lockKey: $lockKey, activeRunId: $activeLock->ownerRunId());
+                throw $this->conflict($definition->code(), $lockKey, $activeLock->ownerRunId());
             }
         }
 
@@ -83,11 +87,23 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
             return $exception;
         }
 
-        return new WorkflowExecutionLockConflict(
-            workflowCode: $workflowRun->workflowName(),
-            lockKey: $lockKey,
-            activeRunId: $this->workflowExecutionLockRepository->findActiveByLockKey($lockKey)?->ownerRunId() ?? 'unknown',
+        return $this->conflict(
+            $workflowRun->workflowName(),
+            $lockKey,
+            $this->workflowExecutionLockRepository->findActiveByLockKey($lockKey)?->ownerRunId() ?? 'unknown',
         );
+    }
+
+    private function conflict(string $workflowCode, string $lockKey, string $activeRunId): WorkflowExecutionLockConflict
+    {
+        if (!interface_exists(RetryLaterFailure::class)) {
+            return new WorkflowExecutionLockConflict($workflowCode, $lockKey, $activeRunId);
+        }
+
+        // The end of the active run is unknown: a stale lock is recovered by acquire() itself, so this is a live run.
+        $now = $this->clock?->now() ?? new \DateTimeImmutable();
+
+        return new RetryableWorkflowExecutionLockConflict($workflowCode, $lockKey, $activeRunId, $now->modify(\sprintf('+%d seconds', max(1, $this->conflictRetrySeconds))));
     }
 
     private function shouldRecoverStaleLock(

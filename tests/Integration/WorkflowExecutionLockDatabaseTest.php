@@ -23,6 +23,7 @@ use Fluxx\Repository\WorkflowExecutionLockRepository;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Repository\WorkflowStepRunRepository;
 use Fluxx\Settings\RuntimeSettingsManager;
+use Fluxx\Workflow\Lock\RetryableWorkflowExecutionLockConflict;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockConfiguration;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockConflict;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManager;
@@ -30,6 +31,8 @@ use Fluxx\Workflow\Lock\WorkflowRunAbandonmentDetector;
 use Fluxx\Workflow\WorkflowDefinition;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Contracts\Failure\RetryLaterFailure;
+use Symfony\Component\Clock\MockClock;
 
 /**
  * Runs against SQLite by default. Set FLUXX_TEST_DATABASE_URL to use another database:
@@ -90,6 +93,23 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function aConflictSaysWhenToTryAgain(): void
+    {
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 minute'));
+        [, $manager] = $this->services(new MockClock('2026-12-01 10:00:00'), 45);
+
+        try {
+            $manager->acquire($this->workflowRun('second'), $this->definition());
+            self::fail('Expected a lock conflict.');
+        } catch (WorkflowExecutionLockConflict $conflict) {
+            self::assertInstanceOf(RetryLaterFailure::class, $conflict, 'other products wait on it without knowing Fluxx');
+            self::assertSame('2026-12-01 10:00:45', $conflict->retryAt()->format('Y-m-d H:i:s'));
+            self::assertSame('run owner is running on contacts', $conflict->reason());
+            self::assertFalse($conflict->isBusinessFailure());
+        }
+    }
+
+    #[Test]
     public function anAbandonedRunGivesUpItsLockToANewRun(): void
     {
         $this->storeOwner(startedAt: new \DateTimeImmutable('-1 hour'));
@@ -145,7 +165,7 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
             $failure = $secondManager->flushFailure($second, $exception);
         }
 
-        self::assertInstanceOf(WorkflowExecutionLockConflict::class, $failure);
+        self::assertInstanceOf(RetryableWorkflowExecutionLockConflict::class, $failure, 'a race lost at flush says when to try again too');
         self::assertSame('first', $failure->activeRunId());
         self::assertSame('contacts', $failure->lockKey());
         self::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM fluxx_workflow_run WHERE run_id = 'second'"));
@@ -212,7 +232,7 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     /**
      * @return array{EntityManager, WorkflowExecutionLockManager}
      */
-    private function services(): array
+    private function services(?MockClock $clock = null, int $conflictRetrySeconds = 30): array
     {
         $entityManager = $this->entityManager();
 
@@ -231,6 +251,8 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
                 new RuntimeWorkerStateRepository($registry),
             ),
             runtimeSettingsManager: new RuntimeSettingsManager($settings, 1800, 120, 60, 300, 10),
+            conflictRetrySeconds: $conflictRetrySeconds,
+            clock: $clock,
         )];
     }
 

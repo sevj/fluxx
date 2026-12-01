@@ -44,6 +44,7 @@ use Fluxx\Workflow\Context\WorkflowContext;
 use Fluxx\Workflow\Context\WorkflowContextFactory;
 use Fluxx\Workflow\Error\BusinessWorkflowException;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
+use Fluxx\Workflow\Lock\RetryableWorkflowExecutionLockConflict;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\Loop\LoopControl;
 use Fluxx\Workflow\Message\RunWorkflowStepMessage;
@@ -813,6 +814,35 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertSame(0, $step->retryCount(), 'waiting for a quota is not a retry');
 
         $runtime->runStep('run-1', 'push');
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+    }
+
+    #[Test]
+    public function aStepThatMeetsALockedWorkflowWaitsInsteadOfFailing(): void
+    {
+        $attempts = 0;
+        $definition = new WorkflowDefinition('stock', 'Stock', 'ERP', 'Loopline', [
+            new WorkflowStepDefinition('start', 'Start the export', WorkflowStepType::Write, new LoopCallbackStep(static function () use (&$attempts): WorkflowStepResult {
+                if (1 === ++$attempts) {
+                    // What FluxxEngine::run() throws when the step starts a run whose workflow another run holds.
+                    throw new RetryableWorkflowExecutionLockConflict('export', 'export:crm', 'run-0', new \DateTimeImmutable('+30 seconds'));
+                }
+
+                return new WorkflowStepResult();
+            })),
+        ]);
+
+        $runtime = $this->runtime($definition);
+        $this->startRun($definition);
+        $next = $runtime->runStep('run-1', 'start');
+
+        self::assertEqualsWithDelta(30_000, $next[0]['delay_ms'] ?? 0, 2000);
+        $step = $this->stepRun('start');
+        self::assertSame(WorkflowStepRunStatus::Waiting, $step->status());
+        self::assertSame('run run-0 is running on export:crm', $step->pollMessage());
+        self::assertSame(0, $step->retryCount(), 'waiting for another run is not a retry');
+
+        $runtime->runStep('run-1', 'start');
         self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
     }
 
