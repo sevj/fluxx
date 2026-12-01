@@ -13,7 +13,9 @@ of `README.md` for the definition of the public API.
   step produces in every batch add up, and the steps after the loop read them by naming the loop in their `reads`,
   batch 1 first. Pruning keeps them; a resume or a relaunch from batch N keeps one output per batch, carrying the
   output of the batches before it. Reading a loop that declares no output is still refused, with a message that
-  points to `output`, and so is an inner step reading its own loop.
+  points to `output`, and so is an inner step reading its own loop. A batch whose output is missing (payloads purged
+  while the run went on) fails the step that reads it instead of reading as a batch with nothing; the output may be
+  a join that forwards its records; the loop's step run page lists its output once, as output.
 
 ## [2.2.0] - 2026-12-01
 

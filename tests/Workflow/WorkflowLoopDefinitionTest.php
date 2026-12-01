@@ -206,7 +206,7 @@ final class WorkflowLoopDefinitionTest extends TestCase
     public function itRefusesAJoinAsALoopOutput(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('output "done" is a join, which runs no handler');
+        $this->expectExceptionMessage('output "done" is a join that does not forward its records');
 
         self::workflow([
             WorkflowStepDefinition::loop('batches', 'Batches', [
@@ -216,6 +216,21 @@ final class WorkflowLoopDefinitionTest extends TestCase
                 WorkflowStepDefinition::join('done', 'Done', ['write_a', 'write_b']),
             ], maxIterations: 10, output: 'done'),
         ]);
+    }
+
+    #[Test]
+    public function aJoinThatForwardsItsRecordsCanBeALoopOutput(): void
+    {
+        $definition = self::workflow([
+            WorkflowStepDefinition::loop('batches', 'Batches', [
+                self::step('read_batch'),
+                self::step('write_a', ['read_batch']),
+                self::step('write_b', ['read_batch']),
+                WorkflowStepDefinition::join('done', 'Done', ['write_a', 'write_b'], forwardRecords: true),
+            ], maxIterations: 10, output: 'done'),
+        ]);
+
+        self::assertSame('done', $definition->step('batches')->loopConfiguration()?->output());
     }
 
     #[Test]

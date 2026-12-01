@@ -425,6 +425,30 @@ final class LoopRuntimeDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function aBatchWhoseOutputWasDeletedFailsTheStepThatReadsIt(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 3, maxInFlight: 1, output: 'map');
+        $this->drive($definition, 'fifo');
+
+        // As a payload purge running during a long run would do.
+        $this->entityManager->createQueryBuilder()
+            ->delete(WorkflowPayload::class, 'workflow_payload')
+            ->where('workflow_payload.targetStepName = :loop')
+            ->andWhere('workflow_payload.sequence = 2')
+            ->setParameter('loop', 'batches')
+            ->getQuery()
+            ->execute();
+        $this->summarized = [];
+
+        [$runId, $messages] = $this->relaunch($definition, WorkflowRelaunchMode::Step, 'summary');
+        $this->drive($definition, 'fifo', $runId, $messages);
+
+        self::assertSame(WorkflowRunStatus::Failed, $this->workflowRun($runId)->status());
+        self::assertStringContainsString('batches 2 have none', (string) $this->stepRun('summary', null, $runId)->errorMessage());
+        self::assertSame([], $this->summarized);
+    }
+
+    #[Test]
     public function aLoopResumedFromAFailedBatchKeepsOneOutputPerBatch(): void
     {
         $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 2, failOnPage: 3, output: 'map');

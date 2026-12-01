@@ -404,8 +404,8 @@ final readonly class WorkflowDefinition
             throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" output "%s" is not one of its inner steps.', $this->code, $loop->code(), $output));
         }
 
-        if (WorkflowStepType::Join === $outputStep->typeEnum()) {
-            throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" output "%s" is a join, which runs no handler: name the step whose records you need.', $this->code, $loop->code(), $output));
+        if (WorkflowStepType::Join === $outputStep->typeEnum() && !$outputStep->forwardsRecords()) {
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" output "%s" is a join that does not forward its records: name the step whose records you need, or forward them.', $this->code, $loop->code(), $output));
         }
     }
 

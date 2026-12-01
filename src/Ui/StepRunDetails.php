@@ -38,7 +38,8 @@ final readonly class StepRunDetails
             throw new \InvalidArgumentException(\sprintf('Step run "%s/%s/%s" was not found.', $workflowCode, $runId, $stepCode));
         }
 
-        $inputPayloads = $this->buildPayloadViews(
+        // A loop receives no input: the payloads aimed at it are its own output, listed once, as output.
+        $inputPayloads = $definition->step($stepCode)->isLoop() ? [] : $this->buildPayloadViews(
             $this->workflowPayloadRepository->findByWorkflowRunAndTargetStepNameOrdered(
                 $stepRun->workflowRun(),
                 $stepCode,
