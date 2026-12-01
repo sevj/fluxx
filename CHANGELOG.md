@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-01
+
 ### Fixed
 - `switchyard:setup` (and `fluxx:setup`) no longer fails on a database coming from Fluxx 1.21 or older with
   `column "iteration" does not exist`. The 2.0.1 step that gives step runs their unique slot read the `iteration`
