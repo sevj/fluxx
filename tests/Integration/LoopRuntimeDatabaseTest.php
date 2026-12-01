@@ -100,6 +100,9 @@ final class LoopRuntimeDatabaseTest extends TestCase
 
     private ?int $failOnPage = null;
 
+    /** @var list<list<string>> what the step after the loop read of its output, one list per time it ran */
+    private array $summarized = [];
+
     protected function setUp(): void
     {
         $this->url = getenv('FLUXX_TEST_DATABASE_URL') ?: null;
@@ -402,6 +405,92 @@ final class LoopRuntimeDatabaseTest extends TestCase
         );
         self::assertSame([], $innerPayloads);
         self::assertSame(['page' => 2], $this->stepRun('read_batch', 2)->loopCursor(), 'The cursor survives the pruning.');
+    }
+
+    #[Test]
+    #[DataProvider('workerOrders')]
+    public function theStepAfterALoopReadsTheOutputOfEveryBatchInBatchOrder(string $order): void
+    {
+        $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 3, prune: true, output: 'map');
+
+        $this->drive($definition, $order);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
+        self::assertSame([['P1-A', 'P1-B', 'P2-A', 'P2-B', 'P3-A', 'P3-B', 'P4-A', 'P4-B', 'P5-A', 'P5-B']], $this->summarized, 'Batch 1 first, and pruning keeps the output.');
+        $innerPayloads = array_filter(
+            $this->entityManager->getRepository(WorkflowPayload::class)->findAll(),
+            static fn (WorkflowPayload $payload): bool => \in_array($payload->targetStepName(), ['map', 'write'], true),
+        );
+        self::assertSame([], $innerPayloads, 'The inner payloads are still pruned.');
+    }
+
+    #[Test]
+    public function aBatchWhoseOutputWasDeletedFailsTheStepThatReadsIt(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 3, maxInFlight: 1, output: 'map');
+        $this->drive($definition, 'fifo');
+
+        // As a payload purge running during a long run would do.
+        $this->entityManager->createQueryBuilder()
+            ->delete(WorkflowPayload::class, 'workflow_payload')
+            ->where('workflow_payload.targetStepName = :loop')
+            ->andWhere('workflow_payload.sequence = 2')
+            ->setParameter('loop', 'batches')
+            ->getQuery()
+            ->execute();
+        $this->summarized = [];
+
+        [$runId, $messages] = $this->relaunch($definition, WorkflowRelaunchMode::Step, 'summary');
+        $this->drive($definition, 'fifo', $runId, $messages);
+
+        self::assertSame(WorkflowRunStatus::Failed, $this->workflowRun($runId)->status());
+        self::assertStringContainsString('batches 2 have none', (string) $this->stepRun('summary', null, $runId)->errorMessage());
+        self::assertSame([], $this->summarized);
+    }
+
+    #[Test]
+    public function aLoopResumedFromAFailedBatchKeepsOneOutputPerBatch(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 2, failOnPage: 3, output: 'map');
+        $this->drive($definition, 'fifo');
+        self::assertSame([], $this->summarized, 'The step after a failed loop does not run.');
+        $this->failOnPage = null;
+
+        [$runId, $messages] = $this->relaunch($definition, WorkflowRelaunchMode::Resume);
+        $this->drive($definition, 'random', $runId, $messages);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun($runId)->status());
+        self::assertSame([['P1-A', 'P1-B', 'P2-A', 'P2-B', 'P3-A', 'P3-B', 'P4-A', 'P4-B', 'P5-A', 'P5-B']], $this->summarized, 'Batches 1 and 2 carried over, batch 3 run again once.');
+    }
+
+    #[Test]
+    public function aLoopRelaunchedFromABatchCarriesTheOutputOfTheBatchesBefore(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 5, maxInFlight: 2, output: 'map');
+        $this->drive($definition, 'fifo');
+        $this->summarized = [];
+
+        [$runId, $messages] = $this->relaunch($definition, WorkflowRelaunchMode::Step, 'batches', fromIteration: 4);
+        $this->drive($definition, 'lifo', $runId, $messages);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun($runId)->status());
+        self::assertSame(['P4-A', 'P4-B', 'P5-A', 'P5-B'], $this->written, 'Only batches 4 and 5 run again.');
+        self::assertSame([['P1-A', 'P1-B', 'P2-A', 'P2-B', 'P3-A', 'P3-B', 'P4-A', 'P4-B', 'P5-A', 'P5-B']], $this->summarized);
+    }
+
+    #[Test]
+    public function aStepRelaunchedAfterAPreservedLoopStillReadsItsOutput(): void
+    {
+        $definition = $this->contactsWorkflow(pages: 3, maxInFlight: 2, output: 'map');
+        $this->drive($definition, 'fifo');
+        $this->summarized = [];
+
+        [$runId, $messages] = $this->relaunch($definition, WorkflowRelaunchMode::Step, 'summary');
+        $this->drive($definition, 'fifo', $runId, $messages);
+
+        self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun($runId)->status());
+        self::assertSame([], $this->written, 'No batch runs again.');
+        self::assertSame([['P1-A', 'P1-B', 'P2-A', 'P2-B', 'P3-A', 'P3-B']], $this->summarized);
     }
 
     #[Test]
@@ -900,6 +989,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
         ?int $failOnPage = null,
         bool $prune = false,
         ?\Closure $onRead = null,
+        ?string $output = null,
     ): WorkflowDefinition {
         $read = new LoopCallbackStep(static function (WorkflowStepInput $input) use ($pages, $onRead): WorkflowStepResult {
             $page = $input->loopCursor()['page'] ?? 1;
@@ -931,12 +1021,18 @@ final class LoopRuntimeDatabaseTest extends TestCase
 
         return new WorkflowDefinition('contacts', 'Contacts', 'API', 'Hubspot', [
             new WorkflowStepDefinition('open', 'Open', WorkflowStepType::Read, new LoopCallbackStep(static fn (): WorkflowStepResult => new WorkflowStepResult(records: [['pages' => $pages]]))),
-            WorkflowStepDefinition::loop('batches', 'Contact batches', maxIterations: $maxIterations, dependsOn: ['open'], maxInFlight: $maxInFlight, pruneCompletedIterations: $prune, steps: [
+            WorkflowStepDefinition::loop('batches', 'Contact batches', maxIterations: $maxIterations, dependsOn: ['open'], maxInFlight: $maxInFlight, pruneCompletedIterations: $prune, output: $output, steps: [
                 new WorkflowStepDefinition('read_batch', 'Read a batch', WorkflowStepType::Read, $read),
                 new WorkflowStepDefinition('map', 'Map', WorkflowStepType::Transform, $map, ['read_batch']),
                 new WorkflowStepDefinition('write', 'Write', WorkflowStepType::Write, $write, ['map'], concurrency: 1),
             ]),
-            new WorkflowStepDefinition('summary', 'Summary', WorkflowStepType::Transform, new LoopCallbackStep(static fn (): WorkflowStepResult => new WorkflowStepResult()), ['batches']),
+            new WorkflowStepDefinition('summary', 'Summary', WorkflowStepType::Transform, new LoopCallbackStep(function (WorkflowStepInput $input) use ($output): WorkflowStepResult {
+                if (null !== $output) {
+                    $this->summarized[] = array_map(static fn (array $record): string => \is_string($record['name'] ?? null) ? $record['name'] : '', $input->recordsFromAncestor('batches'));
+                }
+
+                return new WorkflowStepResult();
+            }), ['batches'], reads: null === $output ? [] : ['batches']),
         ]);
     }
 

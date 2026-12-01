@@ -391,6 +391,22 @@ final readonly class WorkflowDefinition
         if (($driver->concurrency() ?? 1) !== 1) {
             throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" driver "%s" runs one iteration at a time: each needs the cursor of the previous one.', $this->code, $loop->code(), $driver->code()));
         }
+
+        $output = $loop->loopConfiguration()?->output();
+
+        if (null === $output) {
+            return;
+        }
+
+        $outputStep = array_values(array_filter($innerSteps, static fn (WorkflowStepDefinition $step): bool => $step->code() === $output))[0] ?? null;
+
+        if (null === $outputStep) {
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" output "%s" is not one of its inner steps.', $this->code, $loop->code(), $output));
+        }
+
+        if (WorkflowStepType::Join === $outputStep->typeEnum() && !$outputStep->forwardsRecords()) {
+            throw new \InvalidArgumentException(\sprintf('Workflow "%s" loop "%s" output "%s" is a join that does not forward its records: name the step whose records you need, or forward them.', $this->code, $loop->code(), $output));
+        }
     }
 
     private function assertReadsAreAncestors(): void
@@ -410,8 +426,16 @@ final readonly class WorkflowDefinition
                     throw new \InvalidArgumentException(\sprintf('Workflow "%s" step "%s" reads "%s", which is not one of its ancestors.', $this->code, $step->code(), $readCode));
                 }
 
-                if ($this->stepMap[$readCode]->isLoop()) {
-                    throw new \InvalidArgumentException(\sprintf('Workflow "%s" step "%s" reads loop "%s", which produces no records: report counts instead.', $this->code, $step->code(), $readCode));
+                if (!$this->stepMap[$readCode]->isLoop()) {
+                    continue;
+                }
+
+                if (null === $this->stepMap[$readCode]->loopConfiguration()?->output()) {
+                    throw new \InvalidArgumentException(\sprintf('Workflow "%s" step "%s" reads loop "%s", which declares no output: name the inner step whose records it needs with "output".', $this->code, $step->code(), $readCode));
+                }
+
+                if ($this->loopOf($step->code())?->code() === $readCode) {
+                    throw new \InvalidArgumentException(\sprintf('Workflow "%s" inner step "%s" reads its own loop "%s", whose output is not complete before the loop ends.', $this->code, $step->code(), $readCode));
                 }
             }
         }

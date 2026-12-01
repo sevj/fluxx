@@ -455,6 +455,16 @@ return new WorkflowStepResult(
   `maxIterations` reached while the driver still returns `next()` fails the loop (`loop_max_iterations`).
 - `pruneCompletedIterations: true` deletes the payloads of a batch once it completes, to bound storage
   on long loops. Counters, reports and cursors stay.
+- Nothing inside a loop can be read from outside it, unless the loop names an `output`: one of its inner
+  steps, whose records add up over every batch. A step after the loop reads them by naming the loop in its
+  `reads` (`$input->recordsFromAncestor('batches')`), batch 1 first whatever order the batches finished in.
+  Pruning keeps them, and a resume or a relaunch from batch N keeps one output per batch. Keep that output
+  small (keys, ids, flags): it is loaded whole by the step that reads it, which the loop meant to avoid.
+
+  ```php
+  WorkflowStepDefinition::loop('batches', 'Contact batches', $steps, maxIterations: 500, output: 'summarize'),
+  new WorkflowStepDefinition('verify', 'Verify', WorkflowStepType::Check, $this->verify, ['batches'], reads: ['batches']),
+  ```
 - Inner steps cannot be idempotent, and loops cannot be nested.
 - `fluxx:workflow:relaunch <run> --mode=step --step=batches --iteration=37` relaunches a loop from a
   batch: the batches before it are kept, batch 37 gets the cursor it had received. It needs no payload

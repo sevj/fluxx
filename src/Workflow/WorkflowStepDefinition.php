@@ -68,6 +68,9 @@ final readonly class WorkflowStepDefinition
      * Node that repeats its inner steps, one iteration per batch, until its first inner step,
      * the driver, returns LoopControl::done(). The rest of the graph sees it as one step.
      *
+     * With $output, the records that inner step produces in every iteration add up, and the steps after the loop read
+     * them by naming the loop in their `reads`, batch 1 first. Keep them small: a summary, not the data.
+     *
      * @param list<self>   $steps     inner steps: one root (the driver), one terminal step
      * @param list<string> $dependsOn
      */
@@ -79,6 +82,7 @@ final readonly class WorkflowStepDefinition
         array $dependsOn = [],
         int $maxInFlight = 1,
         bool $pruneCompletedIterations = false,
+        ?string $output = null,
     ): self {
         return new self(
             code: $code,
@@ -86,7 +90,7 @@ final readonly class WorkflowStepDefinition
             type: WorkflowStepType::Loop,
             handler: new LoopStep($code, $name),
             dependsOn: $dependsOn,
-            loop: new WorkflowLoopConfiguration($steps, $maxIterations, $maxInFlight, $pruneCompletedIterations),
+            loop: new WorkflowLoopConfiguration($steps, $maxIterations, $maxInFlight, $pruneCompletedIterations, $output),
         );
     }
 
