@@ -19,14 +19,21 @@ of `README.md` for the definition of the public API.
 
 ### Changed
 - A step that starts another run, and meets that workflow's lock, now waits (`Waiting`, the conflict's reason as
-  message, no retry counted) and runs again 30 seconds later, as for any `RetryLaterFailure`, instead of failing.
+  message, no retry counted) and runs again after `lock_conflict_retry_seconds`, as for any `RetryLaterFailure`,
+  instead of going through its retry policy. It waits at most `fluxx.runtime.defaults.lock_conflict_max_wait_seconds`
+  (1800 by default, the default stale lock timeout): after that, the conflict is an error again (retry policy, then
+  failure), so neither a worker nor a synchronous run (`SynchronousFluxxEngine`) waits without end for a long run.
+- When the lock belongs to the run whose step starts the new run, or to one of its ancestors (followed through the
+  `fluxx:step:<run>/<step>` causes), the conflict is the plain `WorkflowExecutionLockConflict`, which does not wait:
+  that run is itself waiting for the step, and would never release its lock.
 - `WorkflowExecutionLockConflict` is no longer `final`: the retryable conflict extends it, so code that catches it
   (Fluxx's commands, relaunch screens, a host's own code) keeps catching every conflict, with the same accessors and
   message.
 
 ### Upgrade notes
-- Nothing to do. Without switchyard-contracts, conflicts are thrown as before. A host that relied on a step failing
-  when the workflow it starts is locked now sees the step wait instead.
+- Nothing to do. Without switchyard-contracts, conflicts are thrown as before. A host whose steps start workflows that
+  may be locked now sees those steps wait, up to `lock_conflict_max_wait_seconds`, instead of retrying at once; in a
+  synchronous run, the calling process waits as long.
 
 ## [2.1.1] - 2026-12-01
 

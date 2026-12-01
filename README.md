@@ -219,6 +219,7 @@ fluxx:
             health_critical_threshold_seconds: 300
             max_global_retries: 10              # per-step absolute retry cap (0 disables)
             lock_conflict_retry_seconds: 30     # when work refused by a run holding the lock tries again
+            lock_conflict_max_wait_seconds: 1800  # how long a step waits for another run's lock before it is an error
 
     error_classification:
         # When true, untagged throwables are classified as business when they extend
