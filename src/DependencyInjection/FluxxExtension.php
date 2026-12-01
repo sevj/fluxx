@@ -24,6 +24,7 @@ use Fluxx\Switchyard\FluxxSummaryProvider;
 use Fluxx\Switchyard\Inbound\InboundReceptions;
 use Fluxx\Switchyard\Inbound\InboundRunEnd;
 use Fluxx\Switchyard\Link\FluxxLinks;
+use Fluxx\Switchyard\Link\FluxxRunStarts;
 use Fluxx\Switchyard\RunEnds;
 use Fluxx\Switchyard\RunSections;
 use Fluxx\Switchyard\RunSignals;
@@ -35,6 +36,7 @@ use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
 use Switchyard\Contracts\Correlation\ObjectSectionProviderInterface;
 use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
+use Switchyard\Contracts\Link\LinkActivityProviderInterface;
 use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
 use Switchyard\Contracts\Schedule\TargetFinished;
@@ -252,6 +254,12 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                 ->addTag('switchyard.link_provider')
                 ->addTag('switchyard.link_origin_provider')
                 ->addTag('switchyard.link_cause_resolver');
+        }
+        // What started the runs, counted on the `starts` links (a source whose host handler starts a workflow).
+        if (interface_exists(LinkActivityProviderInterface::class)) {
+            $container->register(FluxxRunStarts::class, FluxxRunStarts::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.link_activity_provider');
         }
 
         if (interface_exists(CausedObjectsProviderInterface::class)) {
