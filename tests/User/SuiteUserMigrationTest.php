@@ -95,6 +95,8 @@ final class SuiteUserMigrationTest extends TestCase
     #[Test]
     public function theSchemaFilterOfTheApplicationDoesNotHideTheLegacyTable(): void
     {
+        // As on a host coming from 1.x: switchyard:setup has created the suite's users already.
+        $this->users->setup();
         $this->legacyTable([['anna@example.com', '[]', '$2y$13$annahash', null, 1, '2025-01-02 03:04:05']]);
         $configuration = $this->connection->getConfiguration();
         $filter = static fn (string $table): bool => 1 === preg_match('~^(?!(switchyard|fluxx)_)~', $table);

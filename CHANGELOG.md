@@ -16,8 +16,9 @@ of `README.md` for the definition of the public API.
   `switchyard:setup` as with the SQL `--dump-sql` prints. A database already at 1.22 or later sees no change.
 - `fluxx:user:migrate` no longer says there is no `fluxx_user` table, and copies nobody, in an application that
   sets `doctrine.dbal.schema_filter` to keep the Switchyard tables out of `doctrine:migrations:diff` (as the
-  Switchyard installation guide suggests). The table is now looked up and dropped without that filter, as
-  `switchyard:setup` already does for the products' tables.
+  Switchyard installation guide suggests), nor fails creating `switchyard_user` again because the same filter
+  hid it from the suite's user store. The migration now runs without that filter, as `switchyard:setup`
+  already does for the products' tables.
 
 ### Upgrade notes
 - Coming from Fluxx 1.x, `upgrade-1.22.0-postgresql.sql` is no longer needed before `switchyard:setup`; applying
