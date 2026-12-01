@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-01
+
 ### Added
 - A loop can name an `output` (`WorkflowStepDefinition::loop(..., output: '<inner step>')`): the records that inner
   step produces in every batch add up, and the steps after the loop read them by naming the loop in their `reads`,
