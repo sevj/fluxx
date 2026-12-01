@@ -8,6 +8,18 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-01
+
+### Added
+- The links that start a workflow show what went through them when the workflow is started by a host's code: a
+  run whose cause is another product's object (a Tollbooth reception a source's handler started it from, an API
+  call) counts on the `starts` link from that object, which the suite brings back to the declared end (the source,
+  the API). A run Headway scheduled is counted by Headway, and a source Tollbooth starts a workflow for itself is
+  counted once (switchyard-kit 1.7).
+
+### Upgrade notes
+- Requires switchyard-kit 1.7.
+
 ## [2.3.0] - 2026-12-01
 
 ### Added
