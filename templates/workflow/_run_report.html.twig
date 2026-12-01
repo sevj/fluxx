@@ -9,9 +9,9 @@
 <div class="sy-notice warning fx-report-unavailable" role="status">
 <span class="sy-dot warning" aria-hidden="true"></span>
 {% if is_granted('FLUXX_OPERATE') and run.reportRebuildable %}
-<div class="fx-notice-body"><span>{{ 'run_report.unavailable'|trans }}</span>{% include '@Fluxx/workflow/_run_report_rebuild_form.html.twig' %}</div>
+<div class="fx-notice-body"><span>{{ 'run_report.unavailable'|trans|sy_products }}</span>{% include '@Fluxx/workflow/_run_report_rebuild_form.html.twig' %}</div>
 {% else %}
-<div class="fx-notice-body"><span>{{ 'run_report.unavailable_read_only'|trans }}{% if run.reportRebuildable %} {{ 'run_report.unavailable_rebuild_hint'|trans({'%command%': 'fluxx:run:report ' ~ run.runId}) }}{% endif %}</span></div>
+<div class="fx-notice-body"><span>{{ 'run_report.unavailable_read_only'|trans|sy_products }}{% if run.reportRebuildable %} {{ 'run_report.unavailable_rebuild_hint'|trans({'%command%': 'fluxx:run:report ' ~ run.runId}) }}{% endif %}</span></div>
 {% endif %}
 </div>
 {% else %}
@@ -22,7 +22,7 @@
 <span>{{ report.startedAt ? report.startedAt|date('Y-m-d H:i:s') : absent }} → {{ report.finishedAt ? report.finishedAt|date('H:i:s') : absent }}</span>
 <span class="strong">{{ report.workflowName }}</span>
 <span class="sy-mu">{{ report.workflowCode }}</span>
-<span class="sy-chip">{{ report.trigger }}</span>
+<span class="sy-chip">{{ sy_product(report.trigger ?? '') }}</span>
 </div>
 <nav class="sy-tabs fx-report-tabs" aria-label="{{ 'run_report.tabs.label'|trans }}" data-report-tabs>
 {% for tab in report.tabs %}

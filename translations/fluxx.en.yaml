@@ -294,6 +294,7 @@ runs_active:
     orphaned_help: 'No activity within the staleness window: no worker is processing this run and it can no longer make progress. It will be closed automatically, or use self-healing to close it now.'
 
 run_show:
+    section_unavailable: This product has nothing to show for this run right now.
     title: Run detail
     heading: Run detail
     back: Back to workflow

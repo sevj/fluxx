@@ -116,6 +116,25 @@ final class SuiteRunLookupDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function itFindsTheActivityPageByPageWithTheRunsGoingOnOnTheFirstPageOnly(): void
+    {
+        $this->storeRun('completed', WorkflowRunStatus::Completed, '-2 hours', '-1 minute');
+        $this->storeRun('running', WorkflowRunStatus::Running, '-20 minutes');
+        $this->storeRun('failed', WorkflowRunStatus::Failed, '-2 hours', '-30 minutes');
+        $this->storeRun('pending', WorkflowRunStatus::Pending, '-5 minutes');
+        $this->storeRun('retrying', WorkflowRunStatus::Retrying, '-3 hours');
+        $this->storeRun('pruned', WorkflowRunStatus::PayloadsPruned, '-3 days', '-3 days');
+        $this->storeRun('old', WorkflowRunStatus::Completed, '-10 days', '-10 days');
+
+        $since = new \DateTimeImmutable('-7 days');
+
+        self::assertSame(['pending', 'running', 'retrying', 'completed', 'failed', 'pruned'], self::runIds($this->repository->findActivity($since, null, 10)), 'the runs going on first, latest created first, then the runs that ended, latest ended first');
+        self::assertSame(['pending', 'completed'], self::runIds($this->repository->findActivity($since, null, 1)));
+        self::assertSame(['failed', 'pruned'], self::runIds($this->repository->findActivity($since, new \DateTimeImmutable('-10 minutes'), 10)), 'an older page has only runs that ended before it');
+        self::assertSame(['retrying', 'failed'], self::runIds($this->repository->findActivity($since, null, 10, true)), 'what needs attention only');
+    }
+
+    #[Test]
     public function itFindsTheLatestRelaunches(): void
     {
         $this->storeRun('original', WorkflowRunStatus::Failed, '-3 hours', '-2 hours');

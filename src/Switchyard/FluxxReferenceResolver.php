@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Fluxx\Switchyard;
 
+use Fluxx\Entity\WorkflowRun;
 use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Workflow\SynchronizationRegistry;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
+use Switchyard\Contracts\Reference\ReferenceState;
 use Switchyard\Contracts\Reference\ResolvedReference;
+use Switchyard\Contracts\Reference\Tone;
+use Switchyard\Kit\Navigation\Tone as KitTone;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Turns "fluxx:run:{runId}", "fluxx:step:{runId}/{stepCode}" and "fluxx:workflow:{code}" into links, for
@@ -21,6 +26,7 @@ final readonly class FluxxReferenceResolver implements ObjectReferenceResolverIn
         private WorkflowRunLookupInterface $runs,
         private SynchronizationRegistry $workflows,
         private UrlGeneratorInterface $urls,
+        private ?TranslatorInterface $translator = null,
     ) {
     }
 
@@ -37,6 +43,7 @@ final readonly class FluxxReferenceResolver implements ObjectReferenceResolverIn
                 $reference,
                 $this->urls->generate('fluxx_workflow_run_show', ['workflowCode' => $run->workflowName(), 'runId' => $run->runId()]),
                 \sprintf('fluxx run %s · %s', substr($run->runId(), 0, 8), $run->workflowName()),
+                $this->state($run),
             );
         }
 
@@ -60,5 +67,21 @@ final readonly class FluxxReferenceResolver implements ObjectReferenceResolverIn
         }
 
         return null;
+    }
+
+    /**
+     * The run's status next to its link in another product: "running" on a Signalbox row while the run goes on.
+     */
+    private function state(WorkflowRun $run): ReferenceState
+    {
+        $tone = match (RunStatusTone::of($run->status())) {
+            KitTone::Ok => Tone::Ok,
+            KitTone::Running, KitTone::Waiting => Tone::Running,
+            KitTone::Warning => Tone::Warning,
+            KitTone::Bad => Tone::Bad,
+            default => Tone::Neutral,
+        };
+
+        return new ReferenceState($this->translator?->trans('workflow_status.'.$run->status()->value, [], 'fluxx') ?? $run->status()->value, $tone);
     }
 }

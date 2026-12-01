@@ -105,7 +105,7 @@
 <dt>{{ 'step_run_show.workflow_status'|trans }}</dt>
 <dd>{{ status.badge(stepRun.workflowStatus) }}</dd>
 <dt>{{ 'step_run_show.trigger'|trans }}</dt>
-<dd><span class="sy-chip">{{ stepRun.trigger }}</span></dd>
+<dd><span class="sy-chip">{{ sy_product(stepRun.trigger ?? '') }}</span></dd>
 <dt>{{ 'step_run_show.source_system'|trans }}</dt>
 <dd><span class="sy-chip">{{ stepRun.workflowSourceSystem }}</span></dd>
 <dt>{{ 'step_run_show.target_system'|trans }}</dt>

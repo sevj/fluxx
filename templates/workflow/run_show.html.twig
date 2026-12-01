@@ -22,7 +22,8 @@
 </div>
 <div class="sy-actions">
 {% if run.isActive %}
-<span data-run-detail>{{ sy_live('follow') }}</span>
+{# Another product's tab refreshes every 5 seconds: it asks that product again each time. #}
+<span data-run-detail>{{ sy_live((active_section ?? null) ? 'standard' : 'follow') }}</span>
 {% endif %}
 <span class="sy-actions" data-run-detail-actions data-run-status="{{ run.status }}">
 {% if is_granted('FLUXX_OPERATE') and run.status in ['failed', 'partially_failed', 'cancelled'] %}
@@ -47,15 +48,22 @@
 </div>
 </header>
 
-{% set showReport = run.hasReport and run.activeTab == 'report' %}
-{% if run.hasReport %}
+{% set sections = sections ?? [] %}
+{% set active_section = active_section ?? null %}
+{% set showReport = active_section is null and run.hasReport and run.activeTab == 'report' %}
+{% if run.hasReport or sections is not empty %}
 <nav class="sy-tabs sy-page-tabs fx-run-tabs" aria-label="{{ 'run_report.tabs_label'|trans }}">
-<a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'execution'}) }}"{% if not showReport %} aria-current="page"{% endif %}>{{ 'run_report.tab_execution'|trans }}</a>
-<a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'report'}) }}"{% if showReport %} aria-current="page"{% endif %}>{{ 'run_report.tab_report'|trans }}</a>
+<a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'execution'}) }}"{% if not showReport and active_section is null %} aria-current="page"{% endif %}>{{ 'run_report.tab_execution'|trans }}</a>
+{% if run.hasReport %}<a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'report'}) }}"{% if showReport %} aria-current="page"{% endif %}>{{ 'run_report.tab_report'|trans }}</a>{% endif %}
+{% for product, section in sections %}<a href="{{ path('fluxx_workflow_run_show', {'workflowCode': run.workflowCode, 'runId': run.runId, 'tab': 'section-' ~ product}) }}"{% if active_section == product %} aria-current="page"{% endif %}>{{ sy_mark(product) }} {{ section.title }}{% if section.count is not null %} <span class="sy-count {{ sy_tone(section.tone) }}">{{ section.count|sy_number }}</span>{% endif %}</a>{% endfor %}
 </nav>
 {% endif %}
 
-{% if showReport %}
+{% if active_section %}
+<div data-run-detail-content>
+{% if sections[active_section] is defined %}{{ sy_section(sections[active_section]) }}{% else %}<section class="sy-panel"><div class="sy-empty">{{ 'run_show.section_unavailable'|trans }}</div></section>{% endif %}
+</div>
+{% elseif showReport %}
 {% include '@Fluxx/workflow/_run_report.html.twig' %}
 {% else %}
 <div data-run-detail-content>
@@ -90,10 +98,10 @@
 <dt>{{ 'run_show.run'|trans }}</dt>
 <dd>{{ run.runId }}{% if run.synchronous %} <span class="sy-tag" title="{{ 'run_show.synchronous_title'|trans }}">{{ 'run_show.synchronous'|trans }}</span>{% endif %}</dd>
 <dt>{{ 'run_show.trigger'|trans }}</dt>
-<dd><span class="sy-chip">{{ run.trigger }}</span></dd>
-{% if run.cause %}{% set cause = fluxx_reference_link(run.cause) %}
+<dd><span class="sy-chip">{{ sy_product(run.trigger ?? '') }}</span></dd>
+{% if run.cause %}
 <dt>{{ 'run_show.started_by'|trans }}</dt>
-<dd>{% if cause.url %}<a href="{{ cause.url }}">{{ cause.label }}</a>{% else %}{{ cause.label }}{% endif %}</dd>
+<dd>{{ sy_object(run.cause) }}</dd>
 {% endif %}
 <dt>{{ 'run_show.source_system'|trans }}</dt>
 <dd><span class="sy-chip">{{ run.sourceSystem }}</span></dd>

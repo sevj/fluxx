@@ -16,6 +16,9 @@ use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 #[ORM\Table(name: 'fluxx_workflow_run')]
 #[ORM\UniqueConstraint(name: 'uniq_fluxx_workflow_run_run_id', columns: ['run_id'])]
 #[ORM\Index(name: 'idx_fluxx_workflow_run_lock_key', columns: ['lock_key'])]
+// The suite's activity reads the runs that ended, by end, and the runs going on, by status.
+#[ORM\Index(name: 'idx_fluxx_workflow_run_finished_at', columns: ['finished_at'])]
+#[ORM\Index(name: 'idx_fluxx_workflow_run_status', columns: ['status', 'created_at'])]
 class WorkflowRun
 {
     /**

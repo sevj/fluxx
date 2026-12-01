@@ -65,7 +65,7 @@
 {% for execution in workflow.executionPage.items %}
 <div class="sy-tr{{ execution.status in ['failed', 'partially_failed'] ? ' bad' : '' }}" role="row">
 <span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'workflow_show.run'|trans }}</span><a class="fx-run-id" href="{{ path('fluxx_workflow_run_show', {'workflowCode': workflow.code, 'runId': execution.runId}) }}">{{ execution.runId }}</a>{% if execution.synchronous %}<span class="sy-tag" title="{{ 'workflow_show.synchronous_title'|trans }}">{{ 'workflow_show.synchronous'|trans }}</span>{% endif %}</span>
-<span role="cell"><span class="sy-cell-label">{{ 'workflow_show.trigger'|trans }}</span><span class="sy-chip">{{ execution.trigger }}</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'workflow_show.trigger'|trans }}</span><span class="sy-chip">{{ sy_product(execution.trigger ?? '') }}</span></span>
 <span role="cell"><span class="sy-cell-label">{{ 'workflow_show.status'|trans }}</span>{{ status.badge(execution.status) }}</span>
 <span role="cell" class="fx-graph-cell"><span class="sy-cell-label">{{ 'workflow_show.step_statuses'|trans }}</span>
 <div class="fx-graph-scroll sm">

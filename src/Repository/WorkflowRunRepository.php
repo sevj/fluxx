@@ -20,7 +20,7 @@ use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 /**
  * @extends ServiceEntityRepository<WorkflowRun>
  */
-final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface, SuiteRunLookupInterface
+final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface, SuiteRunLookupInterface, SuiteRunPagesInterface
 {
     private const int SPARE_RELAUNCH_CANDIDATES = 5;
 
@@ -932,6 +932,52 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->getResult();
 
         return $runs;
+    }
+
+    public function findActivity(\DateTimeImmutable $since, ?\DateTimeImmutable $before, int $limit, bool $attention = false): array
+    {
+        $going = [];
+        if (null === $before) {
+            /** @var list<WorkflowRun> $going */
+            $going = $this->createQueryBuilder('workflow_run')
+                ->andWhere('workflow_run.status IN (:going)')
+                ->setParameter('going', $attention ? [WorkflowRunStatus::Retrying] : [
+                    WorkflowRunStatus::Pending,
+                    WorkflowRunStatus::Relaunched,
+                    WorkflowRunStatus::Retrying,
+                    WorkflowRunStatus::Waiting,
+                    WorkflowRunStatus::Running,
+                ])
+                ->orderBy('workflow_run.createdAt', \SortDirection::Descending)
+                ->addOrderBy('workflow_run.id', \SortDirection::Descending)
+                ->setMaxResults(max($limit, 1))
+                ->getQuery()
+                ->getResult();
+        }
+
+        $ended = $this->createQueryBuilder('workflow_run')
+            ->andWhere('workflow_run.status IN (:ended)')
+            ->andWhere('workflow_run.finishedAt >= :since')
+            ->setParameter('ended', $attention ? [WorkflowRunStatus::Failed, WorkflowRunStatus::PartiallyFailed] : [
+                WorkflowRunStatus::Completed,
+                WorkflowRunStatus::CompletedWithWarnings,
+                WorkflowRunStatus::Failed,
+                WorkflowRunStatus::PartiallyFailed,
+                WorkflowRunStatus::Cancelled,
+                WorkflowRunStatus::PayloadsPruned,
+            ])
+            ->setParameter('since', $since, UtcDateTimeImmutableType::NAME)
+            ->orderBy('workflow_run.finishedAt', \SortDirection::Descending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Descending)
+            ->setMaxResults(max($limit, 1));
+        if (null !== $before) {
+            $ended->andWhere('workflow_run.finishedAt < :before')->setParameter('before', $before, UtcDateTimeImmutableType::NAME);
+        }
+
+        /** @var list<WorkflowRun> $runs */
+        $runs = $ended->getQuery()->getResult();
+
+        return [...$going, ...$runs];
     }
 
     /**

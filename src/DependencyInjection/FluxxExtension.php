@@ -25,6 +25,7 @@ use Fluxx\Switchyard\Inbound\InboundReceptions;
 use Fluxx\Switchyard\Inbound\InboundRunEnd;
 use Fluxx\Switchyard\Link\FluxxLinks;
 use Fluxx\Switchyard\RunEnds;
+use Fluxx\Switchyard\RunSections;
 use Fluxx\Switchyard\RunSignals;
 use Fluxx\Switchyard\StepCause;
 use Fluxx\User\SuiteUserMigrator;
@@ -32,6 +33,7 @@ use Fluxx\Workflow\Report\RunReportSectionInterface;
 use Fluxx\Workflow\WorkflowInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
+use Switchyard\Contracts\Correlation\ObjectSectionProviderInterface;
 use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
 use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Schedule\SchedulableTargetProviderInterface;
@@ -258,10 +260,21 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                 ->addTag('switchyard.caused_objects_provider');
         }
 
+        // The other products' sections on a run's page (Signalbox's partner calls), one tab each.
+        if (interface_exists(ObjectSectionProviderInterface::class)) {
+            $container->register(RunSections::class, RunSections::class)
+                ->setArgument('$providers', new TaggedIteratorArgument('switchyard.object_section_provider'))
+                ->setArgument('$logger', new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE));
+            // The run page asks for it through Fluxx\Ui, which may not know the Switchyard layer.
+            $container->setAlias('Fluxx\\Ui\\RunSectionsInterface', RunSections::class);
+        }
+
         if (interface_exists(CurrentCauseProviderInterface::class)) {
+            // Before Tollbooth's API call: a workflow run while a call is served groups what it caused under its run,
+            // and the run links to the call that started it (caused-work.md, decision 4).
             $container->register(StepCause::class, StepCause::class)
                 ->setAutowired(true)
-                ->addTag('switchyard.cause_provider');
+                ->addTag('switchyard.cause_provider', ['priority' => 10]);
         }
 
         // Receptions read in batches from an inbound product (Tollbooth's sources marked "pull: true").

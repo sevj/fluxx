@@ -24,7 +24,7 @@
 </div>
 <div class="fx-active-run-meta">
 <span class="sy-chip">{{ run.sourceSystem }}</span><span aria-hidden="true">→</span><span class="sy-chip">{{ run.targetSystem }}</span>
-<span class="sy-chip">{{ run.trigger }}</span>
+<span class="sy-chip">{{ sy_product(run.trigger ?? '') }}</span>
 {% if run.lockKey is not empty %}<span class="sy-chip" title="{{ 'runs_active.locked'|trans({'%key%': run.lockKey}) }}" aria-label="{{ 'runs_active.locked'|trans({'%key%': run.lockKey}) }}">{{ icons.icon('lock') }}{{ run.lockKey }}</span>{% endif %}
 <span class="fx-active-run-duration" title="{{ 'runs_active.duration'|trans }}">{{ run.durationLabel }}</span>
 </div>
