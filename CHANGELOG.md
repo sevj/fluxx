@@ -8,6 +8,26 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- A lock conflict says when to try again. With switchyard-contracts installed, the conflict `FluxxEngine::run()`
+  throws when another run holds the workflow's lock is a `RetryableWorkflowExecutionLockConflict`, which implements
+  switchyard-contracts' `RetryLaterFailure`: `retryAt()` is now plus `fluxx.runtime.defaults.lock_conflict_retry_seconds`
+  (30 by default) and `reason()` reads `run <active run> is running on <lock key>`. Another Switchyard product that
+  starts a workflow can hold its work until then instead of failing it (Tollbooth's inbound receptions, see
+  switchyard's `docs/design/inbound-held.md`). The same goes for a lock conflict lost at flush, when two runs start at
+  the same instant.
+
+### Changed
+- A step that starts another run, and meets that workflow's lock, now waits (`Waiting`, the conflict's reason as
+  message, no retry counted) and runs again 30 seconds later, as for any `RetryLaterFailure`, instead of failing.
+- `WorkflowExecutionLockConflict` is no longer `final`: the retryable conflict extends it, so code that catches it
+  (Fluxx's commands, relaunch screens, a host's own code) keeps catching every conflict, with the same accessors and
+  message.
+
+### Upgrade notes
+- Nothing to do. Without switchyard-contracts, conflicts are thrown as before. A host that relied on a step failing
+  when the workflow it starts is locked now sees the step wait instead.
+
 ## [2.1.1] - 2026-12-01
 
 ### Fixed
