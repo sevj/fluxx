@@ -20,7 +20,7 @@ use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 /**
  * @extends ServiceEntityRepository<WorkflowRun>
  */
-final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface, SuiteRunLookupInterface, SuiteRunPagesInterface
+final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface, SuiteRunLookupInterface, SuiteRunPagesInterface, RunStartsInterface
 {
     private const int SPARE_RELAUNCH_CANDIDATES = 5;
 
@@ -926,6 +926,21 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ->andWhere($queryBuilder->expr()->orX(...$conditions))
             ->orderBy('exactness', \SortDirection::Ascending)
             ->addOrderBy('workflow_run.createdAt', \SortDirection::Descending)
+            ->addOrderBy('workflow_run.id', \SortDirection::Descending)
+            ->setMaxResults(max($limit, 1))
+            ->getQuery()
+            ->getResult();
+
+        return $runs;
+    }
+
+    public function findCreatedSince(\DateTimeImmutable $since, int $limit): array
+    {
+        /** @var list<WorkflowRun> $runs */
+        $runs = $this->createQueryBuilder('workflow_run')
+            ->andWhere('workflow_run.createdAt >= :since')
+            ->setParameter('since', $since, UtcDateTimeImmutableType::NAME)
+            ->orderBy('workflow_run.createdAt', \SortDirection::Descending)
             ->addOrderBy('workflow_run.id', \SortDirection::Descending)
             ->setMaxResults(max($limit, 1))
             ->getQuery()

@@ -135,6 +135,17 @@ final class SuiteRunLookupDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function itFindsTheRunsCreatedSinceAnInstantLatestFirst(): void
+    {
+        $this->storeRun('new', WorkflowRunStatus::Running, '-5 minutes');
+        $this->storeRun('older', WorkflowRunStatus::Completed, '-2 hours', '-1 hour');
+        $this->storeRun('old', WorkflowRunStatus::Completed, '-3 days', '-3 days');
+
+        self::assertSame(['new', 'older'], self::runIds($this->repository->findCreatedSince(new \DateTimeImmutable('-1 day'), 10)));
+        self::assertSame(['new'], self::runIds($this->repository->findCreatedSince(new \DateTimeImmutable('-1 day'), 1)));
+    }
+
+    #[Test]
     public function itFindsTheLatestRelaunches(): void
     {
         $this->storeRun('original', WorkflowRunStatus::Failed, '-3 hours', '-2 hours');
