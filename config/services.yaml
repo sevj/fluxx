@@ -53,6 +53,7 @@ services:
     Fluxx\Workflow\Runtime\FluxxRuntime:
         arguments:
             $maxPayloadRecords: '%fluxx.runtime.defaults.max_payload_records%'
+            $lockConflictMaxWaitSeconds: '%fluxx.runtime.defaults.lock_conflict_max_wait_seconds%'
 
     Fluxx\Workflow\FluxxEngineInterface: '@Fluxx\Workflow\FluxxEngine'
     Fluxx\Workflow\SynchronousFluxxEngineInterface: '@Fluxx\Workflow\SynchronousFluxxEngine'

@@ -47,7 +47,7 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
                 // Doctrine runs inserts before updates: the key must be freed before the new lock claims it.
                 $this->entityManager->flush();
             } else {
-                throw $this->conflict($definition->code(), $lockKey, $activeLock->ownerRunId());
+                throw $this->conflict($workflowRun, $definition->code(), $lockKey, $activeLock->ownerRunId());
             }
         }
 
@@ -88,15 +88,18 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
         }
 
         return $this->conflict(
+            $workflowRun,
             $workflowRun->workflowName(),
             $lockKey,
             $this->workflowExecutionLockRepository->findActiveByLockKey($lockKey)?->ownerRunId() ?? 'unknown',
         );
     }
 
-    private function conflict(string $workflowCode, string $lockKey, string $activeRunId): WorkflowExecutionLockConflict
+    private function conflict(WorkflowRun $workflowRun, string $workflowCode, string $lockKey, string $activeRunId): WorkflowExecutionLockConflict
     {
-        if (!interface_exists(RetryLaterFailure::class)) {
+        // Waiting would never end when the lock belongs to the run whose step starts this one, or to one of its
+        // ancestors: that run is itself waiting for this step.
+        if (!interface_exists(RetryLaterFailure::class) || $this->startedFrom($workflowRun, $activeRunId)) {
             return new WorkflowExecutionLockConflict($workflowCode, $lockKey, $activeRunId);
         }
 
@@ -104,6 +107,24 @@ final readonly class WorkflowExecutionLockManager implements WorkflowExecutionLo
         $now = $this->clock?->now() ?? new \DateTimeImmutable();
 
         return new RetryableWorkflowExecutionLockConflict($workflowCode, $lockKey, $activeRunId, $now->modify(\sprintf('+%d seconds', max(1, $this->conflictRetrySeconds))));
+    }
+
+    /**
+     * Whether $runId is the run, or an ancestor of the run, whose step started $workflowRun ("fluxx:step:<run>/<step>"
+     * causes, followed up a bounded number of levels).
+     */
+    private function startedFrom(WorkflowRun $workflowRun, string $runId): bool
+    {
+        $cause = $workflowRun->metadata()['cause'] ?? null;
+
+        for ($level = 0; $level < 20 && \is_string($cause) && 1 === preg_match('#^fluxx:step:([^/]+)/#', $cause, $match); ++$level) {
+            if ($match[1] === $runId) {
+                return true;
+            }
+            $cause = $this->workflowRunRepository->findOneByRunId($match[1])?->metadata()['cause'] ?? null;
+        }
+
+        return false;
     }
 
     private function shouldRecoverStaleLock(

@@ -110,6 +110,52 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function aStepOfTheRunHoldingTheLockGetsAConflictThatDoesNotWait(): void
+    {
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 minute'));
+        [, $manager] = $this->services();
+
+        try {
+            // The owner's own step starts the same workflow: waiting for the owner would never end.
+            $manager->acquire($this->workflowRun('second', ['cause' => 'fluxx:step:owner/next_page']), $this->definition());
+            self::fail('Expected a lock conflict.');
+        } catch (WorkflowExecutionLockConflict $conflict) {
+            self::assertNotInstanceOf(RetryLaterFailure::class, $conflict);
+            self::assertSame('owner', $conflict->activeRunId());
+        }
+    }
+
+    #[Test]
+    public function aRunStartedFurtherDownTheOwnersChainGetsAConflictThatDoesNotWait(): void
+    {
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 minute'));
+        [$entityManager, $manager] = $this->services();
+        // The owner's step started "child" (another workflow), whose step now starts the owner's workflow again.
+        $child = new WorkflowRun(runId: 'child', workflowName: 'companies', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual', metadata: ['cause' => 'fluxx:step:owner/split']);
+        $entityManager->persist($child);
+        $entityManager->flush();
+
+        $this->expectException(WorkflowExecutionLockConflict::class);
+        try {
+            $manager->acquire($this->workflowRun('second', ['cause' => 'fluxx:step:child/merge']), $this->definition());
+        } catch (WorkflowExecutionLockConflict $conflict) {
+            self::assertNotInstanceOf(RetryLaterFailure::class, $conflict);
+
+            throw $conflict;
+        }
+    }
+
+    #[Test]
+    public function anUnrelatedRunStartedFromAStepWaits(): void
+    {
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 minute'));
+        [, $manager] = $this->services();
+
+        $this->expectException(RetryableWorkflowExecutionLockConflict::class);
+        $manager->acquire($this->workflowRun('second', ['cause' => 'fluxx:step:another/start']), $this->definition());
+    }
+
+    #[Test]
     public function anAbandonedRunGivesUpItsLockToANewRun(): void
     {
         $this->storeOwner(startedAt: new \DateTimeImmutable('-1 hour'));
@@ -212,9 +258,12 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
         $entityManager->clear();
     }
 
-    private function workflowRun(string $runId): WorkflowRun
+    /**
+     * @param array<string, mixed> $metadata
+     */
+    private function workflowRun(string $runId, array $metadata = []): WorkflowRun
     {
-        return new WorkflowRun(runId: $runId, workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
+        return new WorkflowRun(runId: $runId, workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual', metadata: $metadata);
     }
 
     private function definition(): WorkflowDefinition

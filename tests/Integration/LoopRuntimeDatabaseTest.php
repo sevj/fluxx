@@ -846,6 +846,40 @@ final class LoopRuntimeDatabaseTest extends TestCase
         self::assertSame(WorkflowRunStatus::Completed, $this->workflowRun()->status());
     }
 
+    #[Test]
+    public function aStepStopsWaitingForALockAfterTheMaximumWait(): void
+    {
+        $definition = new WorkflowDefinition('stock', 'Stock', 'ERP', 'Loopline', [
+            new WorkflowStepDefinition('start', 'Start the export', WorkflowStepType::Write, new LoopCallbackStep(static function (): WorkflowStepResult {
+                throw new RetryableWorkflowExecutionLockConflict('export', 'export:crm', 'run-0', new \DateTimeImmutable('+30 seconds'));
+            })),
+        ]);
+
+        $runtime = $this->runtime($definition, lockConflictMaxWaitSeconds: 600);
+        $this->startRun($definition);
+        $runtime->runStep('run-1', 'start');
+        self::assertSame(WorkflowStepRunStatus::Waiting, $this->stepRun('start')->status());
+
+        // It has been waiting for longer than the maximum: the conflict is an error again, as before Fluxx 2.2.
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE fluxx_workflow_step_run SET metadata = ? WHERE step_name = ?',
+            [json_encode(['held' => ['since' => new \DateTimeImmutable('-11 minutes')->format(\DATE_ATOM), 'count' => 20]], \JSON_THROW_ON_ERROR), 'start'],
+        );
+        $this->entityManager->clear();
+        try {
+            $runtime->runStep('run-1', 'start');
+            self::fail('The conflict is an error once the maximum wait is over.');
+        } catch (WorkflowStepFailedException) {
+        }
+
+        $step = $this->stepRun('start');
+        $held = $step->metadata()['held'] ?? null;
+        self::assertIsArray($held);
+        self::assertSame(20, $held['count'] ?? null, 'it is not held once more');
+        self::assertStringContainsString('is already locked by run "run-0"', (string) $step->errorMessage());
+        self::assertGreaterThanOrEqual(1, $step->retryCount() + (WorkflowStepRunStatus::Failed === $step->status() ? 1 : 0), 'the retry policy, then failure, applies');
+    }
+
     /**
      * @param array<string, RateLimiterFactory> $limiters
      */
@@ -979,7 +1013,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
         return $registry;
     }
 
-    private function runtime(WorkflowDefinition $definition, ?StepRateLimiter $rateLimiter = null): FluxxRuntime
+    private function runtime(WorkflowDefinition $definition, ?StepRateLimiter $rateLimiter = null, int $lockConflictMaxWaitSeconds = 1800): FluxxRuntime
     {
         $registry = $this->registry();
         $workflowRunRepository = new WorkflowRunRepository($registry);
@@ -1009,6 +1043,7 @@ final class LoopRuntimeDatabaseTest extends TestCase
             ),
             idempotenceResolver: new WorkflowIdempotenceResolver($workflowStepRunRepository, $payloadRepository, $payloadStore),
             rateLimiter: $rateLimiter,
+            lockConflictMaxWaitSeconds: $lockConflictMaxWaitSeconds,
         );
     }
 

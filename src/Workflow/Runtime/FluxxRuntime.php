@@ -24,6 +24,7 @@ use Fluxx\Workflow\Error\BusinessWorkflowException;
 use Fluxx\Workflow\Error\StepHeldException;
 use Fluxx\Workflow\Error\WorkflowDeferralInterface;
 use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
+use Fluxx\Workflow\Lock\WorkflowExecutionLockConflict;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\Loop\LoopAdvance;
 use Fluxx\Workflow\Loop\LoopControl;
@@ -67,6 +68,7 @@ final class FluxxRuntime
         private WorkflowRetryScheduler $retryScheduler,
         private WorkflowIdempotenceResolver $idempotenceResolver,
         private int $maxPayloadRecords = 1000,
+        private int $lockConflictMaxWaitSeconds = 1800,
         private ?StepProgressReporter $stepProgressReporter = null,
         private ?MessageBusInterface $messageBus = null,
         private LoggerInterface $logger = new NullLogger(),
@@ -329,6 +331,33 @@ final class FluxxRuntime
     }
 
     /**
+     * What a step waits for, unless it is another run's lock it has waited for longer than
+     * lock_conflict_max_wait_seconds: that conflict is then an error, as before Fluxx 2.2.
+     *
+     * @return array{\DateTimeImmutable, string}|null
+     */
+    private function heldFor(\Throwable $throwable, WorkflowStepRun $stepRun): ?array
+    {
+        $held = self::heldBy($throwable);
+        if (null === $held) {
+            return null;
+        }
+
+        for ($cause = $throwable; null !== $cause; $cause = $cause->getPrevious()) {
+            if ($cause instanceof WorkflowExecutionLockConflict) {
+                $previous = $stepRun->metadata()['held'] ?? null;
+                $since = \is_array($previous) ? ($previous['since'] ?? null) : null;
+                if (\is_string($since) && new \DateTimeImmutable($since) < new \DateTimeImmutable(\sprintf('-%d seconds', $this->lockConflictMaxWaitSeconds))) {
+                    return null;
+                }
+                break;
+            }
+        }
+
+        return $held;
+    }
+
+    /**
      * When the step must wait rather than fail: one of its rate limits is reached, or what it called (Signalbox)
      * said when to try again (switchyard-contracts' RetryLaterFailure), even wrapped by the step.
      *
@@ -369,7 +398,7 @@ final class FluxxRuntime
 
             $stepRun->replaceReport($report);
 
-            $held = self::heldBy($throwable);
+            $held = $this->heldFor($throwable, $stepRun);
             if (null !== $held) {
                 [$until, $reason] = $held;
                 $now = new \DateTimeImmutable();
@@ -377,6 +406,7 @@ final class FluxxRuntime
                 $metadata = $stepRun->metadata();
                 $previous = \is_array($metadata['held'] ?? null) ? $metadata['held'] : [];
                 $metadata['held'] = [
+                    'since' => \is_string($previous['since'] ?? null) ? $previous['since'] : $now->format(\DATE_ATOM),
                     'count' => (\is_int($previous['count'] ?? null) ? $previous['count'] : 0) + 1,
                     'until' => $until->format(\DATE_ATOM),
                     'reason' => $reason,
