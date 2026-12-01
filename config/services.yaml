@@ -53,9 +53,15 @@ services:
     Fluxx\Workflow\Runtime\FluxxRuntime:
         arguments:
             $maxPayloadRecords: '%fluxx.runtime.defaults.max_payload_records%'
+            $lockConflictMaxWaitSeconds: '%fluxx.runtime.defaults.lock_conflict_max_wait_seconds%'
 
     Fluxx\Workflow\FluxxEngineInterface: '@Fluxx\Workflow\FluxxEngine'
     Fluxx\Workflow\SynchronousFluxxEngineInterface: '@Fluxx\Workflow\SynchronousFluxxEngine'
+
+    Fluxx\Workflow\Lock\WorkflowExecutionLockManager:
+        arguments:
+            $conflictRetrySeconds: '%fluxx.runtime.defaults.lock_conflict_retry_seconds%'
+            $clock: '@?clock'
 
     Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface: '@Fluxx\Workflow\Lock\WorkflowExecutionLockManager'
     Fluxx\Workflow\Progress\StepProgressReporterInterface: '@Fluxx\Workflow\Progress\StepProgressReporter'

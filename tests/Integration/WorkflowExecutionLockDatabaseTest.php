@@ -23,6 +23,7 @@ use Fluxx\Repository\WorkflowExecutionLockRepository;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Repository\WorkflowStepRunRepository;
 use Fluxx\Settings\RuntimeSettingsManager;
+use Fluxx\Workflow\Lock\RetryableWorkflowExecutionLockConflict;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockConfiguration;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockConflict;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManager;
@@ -30,6 +31,8 @@ use Fluxx\Workflow\Lock\WorkflowRunAbandonmentDetector;
 use Fluxx\Workflow\WorkflowDefinition;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Contracts\Failure\RetryLaterFailure;
+use Symfony\Component\Clock\MockClock;
 
 /**
  * Runs against SQLite by default. Set FLUXX_TEST_DATABASE_URL to use another database:
@@ -90,6 +93,69 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function aConflictSaysWhenToTryAgain(): void
+    {
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 minute'));
+        [, $manager] = $this->services(new MockClock('2026-12-01 10:00:00'), 45);
+
+        try {
+            $manager->acquire($this->workflowRun('second'), $this->definition());
+            self::fail('Expected a lock conflict.');
+        } catch (WorkflowExecutionLockConflict $conflict) {
+            self::assertInstanceOf(RetryLaterFailure::class, $conflict, 'other products wait on it without knowing Fluxx');
+            self::assertSame('2026-12-01 10:00:45', $conflict->retryAt()->format('Y-m-d H:i:s'));
+            self::assertSame('run owner is running on contacts', $conflict->reason());
+            self::assertFalse($conflict->isBusinessFailure());
+        }
+    }
+
+    #[Test]
+    public function aStepOfTheRunHoldingTheLockGetsAConflictThatDoesNotWait(): void
+    {
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 minute'));
+        [, $manager] = $this->services();
+
+        try {
+            // The owner's own step starts the same workflow: waiting for the owner would never end.
+            $manager->acquire($this->workflowRun('second', ['cause' => 'fluxx:step:owner/next_page']), $this->definition());
+            self::fail('Expected a lock conflict.');
+        } catch (WorkflowExecutionLockConflict $conflict) {
+            self::assertNotInstanceOf(RetryLaterFailure::class, $conflict);
+            self::assertSame('owner', $conflict->activeRunId());
+        }
+    }
+
+    #[Test]
+    public function aRunStartedFurtherDownTheOwnersChainGetsAConflictThatDoesNotWait(): void
+    {
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 minute'));
+        [$entityManager, $manager] = $this->services();
+        // The owner's step started "child" (another workflow), whose step now starts the owner's workflow again.
+        $child = new WorkflowRun(runId: 'child', workflowName: 'companies', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual', metadata: ['cause' => 'fluxx:step:owner/split']);
+        $entityManager->persist($child);
+        $entityManager->flush();
+
+        $this->expectException(WorkflowExecutionLockConflict::class);
+        try {
+            $manager->acquire($this->workflowRun('second', ['cause' => 'fluxx:step:child/merge']), $this->definition());
+        } catch (WorkflowExecutionLockConflict $conflict) {
+            self::assertNotInstanceOf(RetryLaterFailure::class, $conflict);
+
+            throw $conflict;
+        }
+    }
+
+    #[Test]
+    public function anUnrelatedRunStartedFromAStepWaits(): void
+    {
+        $this->storeOwner(startedAt: new \DateTimeImmutable('-1 minute'));
+        [, $manager] = $this->services();
+
+        $this->expectException(RetryableWorkflowExecutionLockConflict::class);
+        $manager->acquire($this->workflowRun('second', ['cause' => 'fluxx:step:another/start']), $this->definition());
+    }
+
+    #[Test]
     public function anAbandonedRunGivesUpItsLockToANewRun(): void
     {
         $this->storeOwner(startedAt: new \DateTimeImmutable('-1 hour'));
@@ -145,7 +211,7 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
             $failure = $secondManager->flushFailure($second, $exception);
         }
 
-        self::assertInstanceOf(WorkflowExecutionLockConflict::class, $failure);
+        self::assertInstanceOf(RetryableWorkflowExecutionLockConflict::class, $failure, 'a race lost at flush says when to try again too');
         self::assertSame('first', $failure->activeRunId());
         self::assertSame('contacts', $failure->lockKey());
         self::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM fluxx_workflow_run WHERE run_id = 'second'"));
@@ -192,9 +258,12 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
         $entityManager->clear();
     }
 
-    private function workflowRun(string $runId): WorkflowRun
+    /**
+     * @param array<string, mixed> $metadata
+     */
+    private function workflowRun(string $runId, array $metadata = []): WorkflowRun
     {
-        return new WorkflowRun(runId: $runId, workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
+        return new WorkflowRun(runId: $runId, workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual', metadata: $metadata);
     }
 
     private function definition(): WorkflowDefinition
@@ -212,7 +281,7 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
     /**
      * @return array{EntityManager, WorkflowExecutionLockManager}
      */
-    private function services(): array
+    private function services(?MockClock $clock = null, int $conflictRetrySeconds = 30): array
     {
         $entityManager = $this->entityManager();
 
@@ -231,6 +300,8 @@ final class WorkflowExecutionLockDatabaseTest extends TestCase
                 new RuntimeWorkerStateRepository($registry),
             ),
             runtimeSettingsManager: new RuntimeSettingsManager($settings, 1800, 120, 60, 300, 10),
+            conflictRetrySeconds: $conflictRetrySeconds,
+            clock: $clock,
         )];
     }
 

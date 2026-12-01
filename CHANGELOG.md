@@ -8,6 +8,40 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-01
+
+### Added
+- A lock conflict says when to try again. With switchyard-contracts installed, the conflict `FluxxEngine::run()`
+  throws when another run holds the workflow's lock is a `RetryableWorkflowExecutionLockConflict`, which implements
+  switchyard-contracts' `RetryLaterFailure`: `retryAt()` is now plus `fluxx.runtime.defaults.lock_conflict_retry_seconds`
+  (30 by default) and `reason()` reads `run <active run> is running on <lock key>`. Another Switchyard product that
+  starts a workflow can hold its work until then instead of failing it (Tollbooth's inbound receptions, see
+  switchyard's `docs/design/inbound-held.md`). The same goes for a lock conflict lost at flush, when two runs start at
+  the same instant.
+
+### Changed
+- A step that starts another run, and meets that workflow's lock, now waits (`Waiting`, the conflict's reason as
+  message, no retry counted) and runs again after `lock_conflict_retry_seconds`, as for any `RetryLaterFailure`,
+  instead of going through its retry policy. It waits at most `fluxx.runtime.defaults.lock_conflict_max_wait_seconds`
+  (1800 by default, the default stale lock timeout): after that, the conflict is an error again (retry policy, then
+  failure), so neither a worker nor a synchronous run (`SynchronousFluxxEngine`) waits without end for a long run.
+- When the lock belongs to the run whose step starts the new run, or to one of its ancestors (followed through the
+  `fluxx:step:<run>/<step>` causes), the conflict is the plain `WorkflowExecutionLockConflict`, which does not wait:
+  that run is itself waiting for the step, and would never release its lock. A host that passes its own `cause` when
+  it starts a workflow from a step bypasses this check.
+- `SynchronousFluxxEngine` records the step it runs as the current step (`StepInProgress`), as a worker does: a run
+  started from a step of a synchronous run now has that step as its cause. `StepInProgress` keeps a stack, so a
+  synchronous run started inside a step gives the outer step back when it ends. The maximum wait counts from the
+  first wait for a lock (`held.lock_since` in the step's metadata), not from an earlier wait for a quota.
+- `WorkflowExecutionLockConflict` is no longer `final`: the retryable conflict extends it, so code that catches it
+  (Fluxx's commands, relaunch screens, a host's own code) keeps catching every conflict, with the same accessors and
+  message.
+
+### Upgrade notes
+- Nothing to do. Without switchyard-contracts, conflicts are thrown as before. A host whose steps start workflows that
+  may be locked now sees those steps wait, up to `lock_conflict_max_wait_seconds`, instead of retrying at once; in a
+  synchronous run, the calling process waits as long.
+
 ## [2.1.1] - 2026-12-01
 
 ### Fixed

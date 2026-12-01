@@ -173,6 +173,9 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         $container->setParameter('fluxx.runtime.defaults.worker_heartbeat_timeout_seconds', $config['runtime']['defaults']['worker_heartbeat_timeout_seconds']);
         $container->setParameter('fluxx.runtime.defaults.health_warning_threshold_seconds', $config['runtime']['defaults']['health_warning_threshold_seconds']);
         $container->setParameter('fluxx.runtime.defaults.health_critical_threshold_seconds', $config['runtime']['defaults']['health_critical_threshold_seconds']);
+        $runtimeDefaults = \is_array($config['runtime'] ?? null) && \is_array($config['runtime']['defaults'] ?? null) ? $config['runtime']['defaults'] : [];
+        $container->setParameter('fluxx.runtime.defaults.lock_conflict_max_wait_seconds', \is_int($runtimeDefaults['lock_conflict_max_wait_seconds'] ?? null) ? $runtimeDefaults['lock_conflict_max_wait_seconds'] : 1800);
+        $container->setParameter('fluxx.runtime.defaults.lock_conflict_retry_seconds', \is_int($runtimeDefaults['lock_conflict_retry_seconds'] ?? null) ? $runtimeDefaults['lock_conflict_retry_seconds'] : 30);
         $container->setParameter('fluxx.runtime.defaults.max_global_retries', $config['runtime']['defaults']['max_global_retries']);
         $container->setParameter('fluxx.runtime.defaults.max_payload_records', $config['runtime']['defaults']['max_payload_records']);
         $container->setParameter('fluxx.error_classification.enabled', $config['error_classification']['enabled']);

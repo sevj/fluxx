@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Fluxx\Workflow\Lock;
 
-final class WorkflowExecutionLockConflict extends \RuntimeException
+/**
+ * Another run holds the workflow's lock. With switchyard-contracts installed, the one thrown is
+ * RetryableWorkflowExecutionLockConflict, which also says when to try again.
+ */
+class WorkflowExecutionLockConflict extends \RuntimeException
 {
     public function __construct(
         private readonly string $workflowCode,

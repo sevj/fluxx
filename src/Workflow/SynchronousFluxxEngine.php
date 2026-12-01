@@ -11,6 +11,7 @@ use Fluxx\Workflow\Error\WorkflowErrorPayloadFactory;
 use Fluxx\Workflow\Lock\WorkflowExecutionLockManagerInterface;
 use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\Runtime\FluxxRuntime;
+use Fluxx\Workflow\Runtime\StepInProgress;
 use Fluxx\Workflow\Runtime\WorkflowStepFailedException;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -23,6 +24,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
         private WorkflowErrorPayloadFactory $workflowErrorPayloadFactory,
         private FluxxRuntime $runtime,
         private RunCause $causes = new RunCause(),
+        private ?StepInProgress $stepInProgress = null,
     ) {
     }
 
@@ -125,6 +127,8 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
 
                 $startNs = hrtime(true);
 
+                // As a worker does: a run the step starts records it as its cause (and so is not made to wait for this run's lock).
+                $this->stepInProgress?->start($runId, $stepCode);
                 try {
                     $nextSteps = $this->runtime->runStep($runId, $stepCode, $queued['iteration']);
                 } catch (\Throwable $throwable) {
@@ -139,6 +143,8 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
                         ));
                     }
                     throw $throwable;
+                } finally {
+                    $this->stepInProgress?->end();
                 }
 
                 $elapsedSeconds = (hrtime(true) - $startNs) / 1_000_000_000.0;
