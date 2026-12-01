@@ -29,7 +29,7 @@ final readonly class SuiteUserMigrator
 
     public function hasLegacyTable(): bool
     {
-        return $this->connection->createSchemaManager()->tablesExist([self::LEGACY_TABLE]);
+        return $this->unfiltered($this->legacyTableExists(...));
     }
 
     /**
@@ -37,33 +37,42 @@ final readonly class SuiteUserMigrator
      */
     public function migrateAll(): array
     {
-        $copied = [];
-        $skipped = [];
+        return $this->unfiltered(function (): array {
+            $copied = [];
+            $skipped = [];
 
-        if (!$this->hasLegacyTable()) {
-            return ['copied' => $copied, 'skipped' => $skipped];
-        }
-
-        $this->suiteUsers->setup();
-
-        foreach ($this->connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY id', self::LEGACY_TABLE)) as $row) {
-            $email = mb_strtolower(trim(self::text($row['email'] ?? null)));
-
-            if ($this->copy($email, $row)) {
-                $copied[] = $email;
-            } else {
-                $skipped[] = $email;
+            if (!$this->legacyTableExists()) {
+                return ['copied' => $copied, 'skipped' => $skipped];
             }
-        }
 
-        return ['copied' => $copied, 'skipped' => $skipped];
+            $this->suiteUsers->setup();
+
+            foreach ($this->connection->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY id', self::LEGACY_TABLE)) as $row) {
+                $email = mb_strtolower(trim(self::text($row['email'] ?? null)));
+
+                if ($this->copy($email, $row)) {
+                    $copied[] = $email;
+                } else {
+                    $skipped[] = $email;
+                }
+            }
+
+            return ['copied' => $copied, 'skipped' => $skipped];
+        });
     }
 
     public function dropLegacyTable(): void
     {
-        if ($this->hasLegacyTable()) {
-            $this->connection->createSchemaManager()->dropTable(self::LEGACY_TABLE);
-        }
+        $this->unfiltered(function (): void {
+            if ($this->legacyTableExists()) {
+                $this->connection->createSchemaManager()->dropTable(self::LEGACY_TABLE);
+            }
+        });
+    }
+
+    private function legacyTableExists(): bool
+    {
+        return $this->connection->createSchemaManager()->tablesExist([self::LEGACY_TABLE]);
     }
 
     /**
@@ -88,6 +97,31 @@ final readonly class SuiteUserMigrator
             );
         } catch (UserRuleException) {
             return false;
+        }
+    }
+
+    /**
+     * Without the application's schema assets filter (`doctrine.dbal.schema_filter`): the filter Switchyard
+     * suggests keeps `fluxx_*` and `switchyard_*` out of `doctrine:migrations:diff`, and would hide
+     * `fluxx_user` here (no user copied, nothing said) and `switchyard_user` from the suite's user store
+     * (which would create it again).
+     *
+     * @template T
+     *
+     * @param \Closure(): T $work
+     *
+     * @return T
+     */
+    private function unfiltered(\Closure $work): mixed
+    {
+        $configuration = $this->connection->getConfiguration();
+        $filter = $configuration->getSchemaAssetsFilter();
+        $configuration->setSchemaAssetsFilter(static fn (): bool => true);
+
+        try {
+            return $work();
+        } finally {
+            $configuration->setSchemaAssetsFilter($filter);
         }
     }
 

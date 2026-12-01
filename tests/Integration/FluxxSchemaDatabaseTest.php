@@ -167,6 +167,73 @@ final class FluxxSchemaDatabaseTest extends TestCase
         );
     }
 
+    #[Test]
+    public function upgradingFrom121AddsTheLoopColumnsBeforeTheSlot(): void
+    {
+        $ids = $this->stepRunsOf121();
+
+        $this->schema('ops_')->apply();
+
+        $this->assertUpgradedFrom121($ids);
+    }
+
+    #[Test]
+    public function theDumpedSqlUpgradesFrom121InOneGo(): void
+    {
+        $ids = $this->stepRunsOf121();
+
+        foreach ($this->schema('ops_')->pendingSql() as $statement) {
+            $this->connection->executeStatement($statement);
+        }
+
+        $this->assertUpgradedFrom121($ids);
+    }
+
+    /**
+     * Step runs as Fluxx 1.21 recorded them, "join" twice by a race, in a table without the columns and the
+     * loop run table 1.22 added nor the slot of 2.0.1.
+     *
+     * @return list<int>
+     */
+    private function stepRunsOf121(): array
+    {
+        $this->schema('ops_')->apply();
+        $on = $this->isMysql() ? ' ON ops_workflow_step_run' : '';
+        $this->connection->executeStatement('DROP INDEX uniq_ops_workflow_step_run_slot'.$on);
+
+        $entityManager = $this->entityManager('ops_');
+        $run = new WorkflowRun('run-1', 'orders', 'ERP', 'CRM', 'manual');
+        $entityManager->persist($run);
+        $stepRuns = [];
+        foreach (['join', 'join', 'open'] as $step) {
+            $entityManager->persist($stepRuns[] = new WorkflowStepRun($run, 'transform', $step, 1));
+        }
+        $entityManager->flush();
+
+        $this->connection->executeStatement('DROP INDEX idx_ops_workflow_step_run_iteration'.$on);
+        foreach (['iteration_key', 'iteration', 'loop_cursor', 'poll_attempts', 'poll_started_at', 'poll_message'] as $column) {
+            $this->connection->executeStatement('ALTER TABLE ops_workflow_step_run DROP COLUMN '.$column);
+        }
+        $this->connection->executeStatement('DROP TABLE ops_workflow_loop_run');
+        $this->connection->executeStatement('DROP TABLE switchyard_schema_version');
+
+        return array_map(static fn (WorkflowStepRun $stepRun): int => (int) $stepRun->id(), $stepRuns);
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    private function assertUpgradedFrom121(array $ids): void
+    {
+        $keys = array_map(
+            fn (int $id): int => self::integer($this->connection->fetchOne('SELECT iteration_key FROM ops_workflow_step_run WHERE id = ?', [$id])),
+            $ids,
+        );
+        self::assertSame([-1 - $ids[0], -1, -1], $keys, 'The latest "join" takes the slot, the older keeps its history.');
+        self::assertTrue($this->connection->createSchemaManager()->tablesExist(['ops_workflow_loop_run']));
+        self::assertSame([], $this->schema('ops_')->pendingSql(), 'The upgraded tables match the entities.');
+    }
+
     private static function integer(mixed $value): int
     {
         self::assertIsNumeric($value);

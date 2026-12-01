@@ -8,6 +8,24 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-01
+
+### Fixed
+- `switchyard:setup` (and `fluxx:setup`) no longer fails on a database coming from Fluxx 1.21 or older with
+  `column "iteration" does not exist`. The 2.0.1 step that gives step runs their unique slot read the `iteration`
+  column, which Fluxx 1.22 added, and only `upgrade-1.22.0-postgresql.sql` used to create it. The step now adds
+  the columns and the index of 1.22 first when they are missing, so the upgrade from 1.x runs in one go, with
+  `switchyard:setup` as with the SQL `--dump-sql` prints. A database already at 1.22 or later sees no change.
+- `fluxx:user:migrate` no longer says there is no `fluxx_user` table, and copies nobody, in an application that
+  sets `doctrine.dbal.schema_filter` to keep the Switchyard tables out of `doctrine:migrations:diff` (as the
+  Switchyard installation guide suggests), nor fails creating `switchyard_user` again because the same filter
+  hid it from the suite's user store. The migration now runs without that filter, as `switchyard:setup`
+  already does for the products' tables.
+
+### Upgrade notes
+- Coming from Fluxx 1.x, `upgrade-1.22.0-postgresql.sql` is no longer needed before `switchyard:setup`; applying
+  it anyway does no harm.
+
 ## [2.1.0] - 2026-12-01
 
 ### Added

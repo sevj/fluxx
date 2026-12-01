@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fluxx\Persistence;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -57,7 +58,8 @@ final class FluxxSchema extends DbalSchemaProvider
             // The unique slot of a step run. The key is filled before the index: step runs a race already
             // recorded twice keep their history under a key of their own (-1 - id, below every iteration and
             // the -1 of steps outside a loop), only the latest, the one Fluxx reads, taking the slot.
-            new UpgradeStep('2.0.1-step-run-slot', [$stepRuns], static fn (): array => [
+            new UpgradeStep('2.0.1-step-run-slot', [$stepRuns], static fn (Connection $connection): array => [
+                ...self::loopColumns($connection, $stepRuns),
                 \sprintf('ALTER TABLE %s ADD iteration_key INT DEFAULT %d NOT NULL', $stepRuns, WorkflowStepRun::NO_ITERATION),
                 \sprintf('UPDATE %s SET iteration_key = iteration WHERE iteration IS NOT NULL', $stepRuns),
                 \sprintf(
@@ -68,5 +70,39 @@ final class FluxxSchema extends DbalSchemaProvider
                 \sprintf('CREATE UNIQUE INDEX uniq_%1$s_slot ON %1$s (workflow_run_id, step_name, iteration_key)', $stepRuns),
             ]),
         ];
+    }
+
+    /**
+     * The step run columns and index Fluxx 1.22 added for loops and polling steps, when the table is older
+     * (a host coming from 1.21 or before, which never applied upgrade-1.22.0-postgresql.sql): the slot reads
+     * `iteration`, and the comparison leaves this table to the step.
+     *
+     * @return list<string>
+     */
+    private static function loopColumns(Connection $connection, string $stepRuns): array
+    {
+        $table = $connection->createSchemaManager()->introspectTable($stepRuns);
+        $platform = $connection->getDatabasePlatform();
+        $columns = [
+            'iteration' => $platform->getIntegerTypeDeclarationSQL([]).' DEFAULT NULL',
+            'loop_cursor' => $platform->getJsonTypeDeclarationSQL([]).' DEFAULT NULL',
+            'poll_attempts' => $platform->getIntegerTypeDeclarationSQL([]).' DEFAULT 0 NOT NULL',
+            'poll_started_at' => $platform->getDateTimeTypeDeclarationSQL([]).' DEFAULT NULL',
+            'poll_message' => $platform->getClobTypeDeclarationSQL([]).' DEFAULT NULL',
+        ];
+
+        $statements = [];
+        foreach ($columns as $column => $declaration) {
+            if (!$table->hasColumn($column)) {
+                $statements[] = \sprintf('ALTER TABLE %s ADD %s %s', $stepRuns, $column, $declaration);
+            }
+        }
+
+        $index = \sprintf('idx_%s_iteration', $stepRuns);
+        if (!$table->hasIndex($index)) {
+            $statements[] = \sprintf('CREATE INDEX %1$s ON %2$s (workflow_run_id, step_name, iteration)', $index, $stepRuns);
+        }
+
+        return $statements;
     }
 }
