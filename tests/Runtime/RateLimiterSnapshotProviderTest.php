@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Runtime;
 
+use Fluxx\Runtime\RateLimiter\RateLimiterKeysInterface;
 use Fluxx\Runtime\RateLimiter\RateLimiterSnapshotProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\RateLimiter\CompoundRateLimiterFactory;
 use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimit;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\RateLimiter\Reservation;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 final class RateLimiterSnapshotProviderTest extends TestCase
 {
@@ -120,6 +123,55 @@ final class RateLimiterSnapshotProviderTest extends TestCase
     }
 
     #[Test]
+    public function itReadsTheCounterOfEachDeclaredKey(): void
+    {
+        $factory = new RateLimiterFactory(['id' => 'crm', 'policy' => 'fixed_window', 'limit' => 100, 'interval' => '1 hour'], new InMemoryStorage());
+        $factory->create('customer_1')->consume(30);
+        $factory->create('2')->consume(5);
+        $provider = new RateLimiterSnapshotProvider(['crm' => $factory, 'other' => $factory], [
+            new FakeKeys('crm', ['customer_1' => 'Zeta', '2' => 'Acme']),
+            new FakeKeys('unknown', ['x' => 'X']),
+        ]);
+
+        $rows = $provider->snapshot(new \DateTimeImmutable())['limiters'];
+
+        self::assertSame([['crm', 'Acme', 95], ['crm', 'Zeta', 70], ['other', null, 100]], array_map(static fn (array $row): array => [$row['name'], $row['label'], $row['remaining']], $rows));
+        self::assertNotNull($rows[1]['resetMs']);
+    }
+
+    #[Test]
+    public function itShowsTheKeylessCounterWhenNoKeyIsGiven(): void
+    {
+        $limiter = new FakeRateLimiterFactory(new FakeLimiter(new RateLimit(5, new \DateTimeImmutable(), true, 10)));
+
+        $rows = (new RateLimiterSnapshotProvider(['crm' => $limiter], [new FakeKeys('crm', [])]))->snapshot(new \DateTimeImmutable())['limiters'];
+
+        self::assertSame([['crm', null]], array_map(static fn (array $row): array => [$row['name'], $row['label']], $rows));
+    }
+
+    #[Test]
+    public function itKeepsTheOtherLimitersWhenTheKeysCannotBeRead(): void
+    {
+        $limiter = new FakeRateLimiterFactory(new FakeLimiter(new RateLimit(5, new \DateTimeImmutable(), true, 10)));
+        $broken = new class implements RateLimiterKeysInterface {
+            public function limiter(): string
+            {
+                return 'crm';
+            }
+
+            public function keys(): iterable
+            {
+                throw new \RuntimeException('no database');
+            }
+        };
+
+        $snapshot = (new RateLimiterSnapshotProvider(['crm' => $limiter, 'other' => $limiter], [$broken]))->snapshot(new \DateTimeImmutable());
+
+        self::assertTrue($snapshot['ok']);
+        self::assertSame([['crm', 'no database'], ['other', null]], array_map(static fn (array $row): array => [$row['name'], $row['error']], $snapshot['limiters']));
+    }
+
+    #[Test]
     public function itReturnsAnEmptySnapshotWithoutAnyRegisteredLimiter(): void
     {
         $provider = new RateLimiterSnapshotProvider([]);
@@ -128,6 +180,26 @@ final class RateLimiterSnapshotProviderTest extends TestCase
 
         self::assertTrue($snapshot['ok']);
         self::assertSame([], $snapshot['limiters']);
+    }
+}
+
+final readonly class FakeKeys implements RateLimiterKeysInterface
+{
+    /**
+     * @param array<string|int, string> $keys
+     */
+    public function __construct(private string $limiter, private array $keys)
+    {
+    }
+
+    public function limiter(): string
+    {
+        return $this->limiter;
+    }
+
+    public function keys(): iterable
+    {
+        return $this->keys;
     }
 }
 

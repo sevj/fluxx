@@ -264,9 +264,14 @@
             }
 
             rateLimitTarget.innerHTML = rows.map(function (limiter) {
+                // One row per key the application declares, with its label under the limiter's name
+                const name = limiter.label
+                    ? '<span class="fx-stack">' + line(limiter.name, 'strong') + note(limiter.label) + '</span>'
+                    : line(limiter.name, 'strong');
+
                 if (!limiter.ok) {
                     return row([
-                        cell(labels.rateLimitName, line(limiter.name, 'strong')),
+                        cell(labels.rateLimitName, name),
                         cell(labels.rateLimitUsage, line(limiter.error || labels.rateLimitError, 'fx-error'), 'fx-span-rest'),
                     ], 'bad');
                 }
@@ -284,7 +289,7 @@
                     : '<span class="fx-stack">' + line(formatDuration(limiter.resetMs)) + note(formatDateTime(limiter.resetAt)) + '</span>';
 
                 return row([
-                    cell(labels.rateLimitName, line(limiter.name, 'strong')),
+                    cell(labels.rateLimitName, name),
                     cell(labels.rateLimitRemaining, escapeHtml(remaining + ' / ' + limit), 'r'),
                     cell(labels.rateLimitUsage, usage),
                     cell(labels.rateLimitRetry, retry),
