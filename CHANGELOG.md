@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-04
+
 ### Added
 - The runtime page shows the counters of a rate limiter that is consumed with keys, one line per key with its label:
   a service implementing `Fluxx\Runtime\RateLimiter\RateLimiterKeysInterface` names them, as Symfony cannot list
