@@ -25,6 +25,7 @@ use Fluxx\Switchyard\Inbound\InboundReceptions;
 use Fluxx\Switchyard\Inbound\InboundRunEnd;
 use Fluxx\Switchyard\Link\FluxxLinks;
 use Fluxx\Switchyard\Link\FluxxRunStarts;
+use Fluxx\Switchyard\ReferencedRuns;
 use Fluxx\Switchyard\RunEnds;
 use Fluxx\Switchyard\RunSections;
 use Fluxx\Switchyard\RunSignals;
@@ -228,6 +229,11 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         $container->register(FluxxSchema::class, FluxxSchema::class)
             ->setAutowired(true)
             ->addTag('switchyard.schema');
+
+        // The runs the reference and cause resolvers below read together.
+        $container->register(ReferencedRuns::class, ReferencedRuns::class)
+            ->setAutowired(true)
+            ->addTag('kernel.reset', ['method' => 'reset']);
 
         if (interface_exists(SchedulableTargetProviderInterface::class)) {
             $container->register(FluxxRecurringTasks::class, FluxxRecurringTasks::class)

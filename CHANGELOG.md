@@ -8,6 +8,12 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Changed
+- Fewer queries on the suite's pages and on a run's page. The runs other products name as their cause are read
+  together instead of one by one, as are the runs that several steps or calls started, and the system health is read
+  once when several parts of a page ask for it (switchyard-kit 1.8).
+- Requires switchyard-kit 1.8.
+
 ## [2.4.0] - 2026-12-01
 
 ### Added

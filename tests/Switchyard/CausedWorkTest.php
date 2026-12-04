@@ -7,6 +7,7 @@ namespace Fluxx\Tests\Switchyard;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Switchyard\FluxxReferenceResolver;
+use Fluxx\Switchyard\ReferencedRuns;
 use Fluxx\Switchyard\StepCause;
 use Fluxx\Workflow\Runtime\StepInProgress;
 use Fluxx\Workflow\SynchronizationRegistry;
@@ -67,7 +68,7 @@ final class CausedWorkTest extends TestCase
                 return null;
             }
         };
-        $resolver = new FluxxReferenceResolver($runs, new SynchronizationRegistry([]), $this->urls(), self::translator());
+        $resolver = new FluxxReferenceResolver(new ReferencedRuns($runs), new SynchronizationRegistry([]), $this->urls(), self::translator());
 
         $state = static fn (string $runId): array => [
             $resolver->resolve(new ObjectReference('fluxx', 'run', $runId))?->state?->label,

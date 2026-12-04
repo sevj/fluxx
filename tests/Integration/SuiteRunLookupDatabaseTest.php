@@ -203,6 +203,9 @@ final class SuiteRunLookupDatabaseTest extends TestCase
 
         $references = (new FluxxCausedRuns($this->repository))->causedBy(ObjectReference::fromString('tollbooth:call:01ABCD'));
         self::assertSame(['fluxx:run:c3'], array_map('strval', $references));
+
+        $each = (new FluxxCausedRuns($this->repository))->causedByEach(array_map(ObjectReference::fromString(...), ['tollbooth:call:01ABC', 'tollbooth:call:01ABCD', 'tollbooth:call:02']), 1);
+        self::assertSame(['tollbooth:call:01ABC' => ['fluxx:run:c2'], 'tollbooth:call:01ABCD' => ['fluxx:run:c3']], array_map(static fn (array $runs): array => array_map('strval', $runs), $each));
     }
 
     /**
