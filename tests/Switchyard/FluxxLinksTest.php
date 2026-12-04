@@ -11,6 +11,7 @@ use Fluxx\Switchyard\Inbound\InboundReceptions;
 use Fluxx\Switchyard\Link\FileDropStep;
 use Fluxx\Switchyard\Link\FluxxLinks;
 use Fluxx\Switchyard\Link\PartnerCallStep;
+use Fluxx\Switchyard\ReferencedRuns;
 use Fluxx\Workflow\Result\WorkflowStepResult;
 use Fluxx\Workflow\SynchronizationRegistry;
 use Fluxx\Workflow\WorkflowDefinition;
@@ -101,6 +102,6 @@ final class FluxxLinksTest extends TestCase
         $runs = $this->createStub(WorkflowRunLookupInterface::class);
         $runs->method('findOneByRunId')->willReturnCallback(static fn (string $id): ?WorkflowRun => 'run-1' === $id ? self::workflowRun('run-1', 'stock_sync') : null);
 
-        return new FluxxLinks(new SynchronizationRegistry([$offers, $sync]), $runs);
+        return new FluxxLinks(new SynchronizationRegistry([$offers, $sync]), new ReferencedRuns($runs));
     }
 }

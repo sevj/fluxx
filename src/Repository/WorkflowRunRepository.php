@@ -20,7 +20,7 @@ use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 /**
  * @extends ServiceEntityRepository<WorkflowRun>
  */
-final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface, SuiteRunLookupInterface, SuiteRunPagesInterface, RunStartsInterface
+final class WorkflowRunRepository extends ServiceEntityRepository implements WorkflowRunLookupInterface, WorkflowRunBatchLookupInterface, SuiteRunLookupInterface, SuiteRunPagesInterface, RunStartsInterface
 {
     private const int SPARE_RELAUNCH_CANDIDATES = 5;
 
@@ -644,33 +644,64 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
      */
     public function findCausedBy(string $cause, int $limit): array
     {
-        $runIds = array_map(
-            static fn (mixed $runId): string => \is_scalar($runId) ? (string) $runId : '',
-            $this->getEntityManager()->getConnection()->fetchFirstColumn(
-                \sprintf(
-                    "SELECT run_id FROM {$this->tables->name('workflow_run')}
-                     WHERE %s LIKE :marker ESCAPE '!'
-                     ORDER BY created_at DESC, id DESC
-                     LIMIT %d",
+        return $this->findCausedByEach([$cause], $limit)[$cause] ?? [];
+    }
+
+    /**
+     * The same for several objects at once: a limited search per cause, in one query.
+     *
+     * @param list<string> $causes
+     *
+     * @return array<string, list<WorkflowRun>> by cause, those that caused no run left out
+     */
+    public function findCausedByEach(array $causes, int $limit): array
+    {
+        $limit = max($limit, 1);
+        $candidates = [];
+
+        // SQLite takes 500 selects in a union at most.
+        foreach (array_chunk(array_values(array_unique($causes)), 100) as $chunk) {
+            $selects = [];
+            $parameters = [];
+
+            foreach ($chunk as $index => $cause) {
+                $selects[] = \sprintf(
+                    "SELECT * FROM (
+                        SELECT run_id, created_at, id FROM {$this->tables->name('workflow_run')}
+                        WHERE %s LIKE :marker%d ESCAPE '!'
+                        ORDER BY created_at DESC, id DESC
+                        LIMIT %d
+                    ) cause_%d",
                     $this->jsonTextExpression('metadata'),
-                    max($limit, 1) + self::SPARE_RELAUNCH_CANDIDATES,
-                ),
-                ['marker' => '%"'.strtr($cause, ['!' => '!!', '%' => '!%', '_' => '!_']).'"%'],
-            ),
-        );
+                    $index,
+                    $limit + self::SPARE_RELAUNCH_CANDIDATES,
+                    $index,
+                );
+                $parameters['marker'.$index] = '%"'.strtr($cause, ['!' => '!!', '%' => '!%', '_' => '!_']).'"%';
+            }
 
-        $runs = $this->findByRunIdsIndexed($runIds);
-        $caused = [];
-
-        foreach ($runIds as $runId) {
-            $run = $runs[$runId] ?? null;
-
-            if (null !== $run && $run->cause() === $cause) {
-                $caused[] = $run;
+            foreach ($this->getEntityManager()->getConnection()->fetchFirstColumn(
+                \sprintf('SELECT run_id FROM (%s) candidates ORDER BY created_at DESC, id DESC', implode(' UNION ALL ', $selects)),
+                $parameters,
+            ) as $runId) {
+                $candidates[] = \is_scalar($runId) ? (string) $runId : '';
             }
         }
 
-        return \array_slice($caused, 0, max($limit, 1));
+        $candidates = array_values(array_unique($candidates));
+        $runs = $this->findByRunIdsIndexed($candidates);
+        $caused = array_fill_keys($causes, []);
+
+        foreach ($candidates as $runId) {
+            $run = $runs[$runId] ?? null;
+            $cause = $run?->cause();
+
+            if (null !== $run && null !== $cause && isset($caused[$cause]) && \count($caused[$cause]) < $limit) {
+                $caused[$cause][] = $run;
+            }
+        }
+
+        return array_filter($caused);
     }
 
     /**

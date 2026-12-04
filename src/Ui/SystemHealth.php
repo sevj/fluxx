@@ -13,20 +13,36 @@ use Fluxx\Operations\RuntimeInspector;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Service\ResetInterface;
 
-final readonly class SystemHealth
+final class SystemHealth implements ResetInterface
 {
+    private ?SystemHealthView $view = null;
+
     public function __construct(
-        private RuntimeInspector $runtimeInspector,
-        private Connection $connection,
+        private readonly RuntimeInspector $runtimeInspector,
+        private readonly Connection $connection,
         #[Autowire('%kernel.project_dir%')]
-        private string $projectDir,
+        private readonly string $projectDir,
         #[Autowire('%kernel.environment%')]
-        private string $environment,
+        private readonly string $environment,
     ) {
     }
 
+    /**
+     * Read once per request: the health report, the alert signals and the home page each ask for it.
+     */
     public function current(): SystemHealthView
+    {
+        return $this->view ??= $this->read();
+    }
+
+    public function reset(): void
+    {
+        $this->view = null;
+    }
+
+    private function read(): SystemHealthView
     {
         $snapshot = $this->runtimeInspector->snapshot();
         $refreshedAt = new \DateTimeImmutable((string) ($snapshot['refreshedAt'] ?? 'now'));

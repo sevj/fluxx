@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Fluxx\Switchyard\Link;
 
-use Fluxx\Repository\WorkflowRunLookupInterface;
+use Fluxx\Switchyard\ReferencedRuns;
 use Fluxx\Workflow\Step\LinkedStepInterface;
 use Fluxx\Workflow\SynchronizationRegistry;
 use Fluxx\Workflow\WorkflowStepDefinition;
@@ -15,6 +15,7 @@ use Switchyard\Contracts\Link\LinkProviderInterface;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Kit\Link\LinkCauseResolverInterface;
 use Switchyard\Kit\Link\LinkOriginProviderInterface;
+use Switchyard\Kit\Reference\ReferencePreloaderInterface;
 
 /**
  * Fluxx's links (links.md, section 3), from the steps of each workflow: a step that reads a Tollbooth source,
@@ -24,13 +25,13 @@ use Switchyard\Kit\Link\LinkOriginProviderInterface;
  *
  * @internal
  */
-final readonly class FluxxLinks implements LinkProviderInterface, LinkOriginProviderInterface, LinkCauseResolverInterface
+final readonly class FluxxLinks implements LinkProviderInterface, LinkOriginProviderInterface, LinkCauseResolverInterface, ReferencePreloaderInterface
 {
     public const string PRODUCT = 'fluxx';
 
     public function __construct(
         private SynchronizationRegistry $workflows,
-        private ?WorkflowRunLookupInterface $runs = null,
+        private ?ReferencedRuns $runs = null,
         private ?LoggerInterface $logger = null,
     ) {
     }
@@ -58,24 +59,21 @@ final readonly class FluxxLinks implements LinkProviderInterface, LinkOriginProv
         }
     }
 
+    public function preload(array $references): void
+    {
+        $this->runs?->preload($references);
+    }
+
     public function origin(ObjectReference $cause): ?LinkEnd
     {
         if (self::PRODUCT !== $cause->product || null === $this->runs) {
             return null;
         }
-        $runId = match ($cause->type) {
-            'run' => $cause->id,
-            'step' => explode('/', $cause->id, 2)[0],
-            default => null,
-        };
-        if (null === $runId || '' === $runId) {
-            return null;
-        }
 
         try {
-            $run = $this->runs->findOneByRunId($runId);
+            $run = $this->runs->of($cause);
         } catch (\Throwable $exception) {
-            $this->logger?->warning('Fluxx could not read the run {run}: {message}', ['run' => $runId, 'message' => $exception->getMessage()]);
+            $this->logger?->warning('Fluxx could not read the run {run}: {message}', ['run' => $cause->id, 'message' => $exception->getMessage()]);
 
             return null;
         }

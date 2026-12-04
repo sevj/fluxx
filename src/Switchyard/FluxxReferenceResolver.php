@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fluxx\Switchyard;
 
 use Fluxx\Entity\WorkflowRun;
-use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Workflow\SynchronizationRegistry;
 use Switchyard\Contracts\Reference\ObjectReference;
 use Switchyard\Contracts\Reference\ObjectReferenceResolverInterface;
@@ -13,6 +12,7 @@ use Switchyard\Contracts\Reference\ReferenceState;
 use Switchyard\Contracts\Reference\ResolvedReference;
 use Switchyard\Contracts\Reference\Tone;
 use Switchyard\Kit\Navigation\Tone as KitTone;
+use Switchyard\Kit\Reference\ReferencePreloaderInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -20,14 +20,19 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Turns "fluxx:run:{runId}", "fluxx:step:{runId}/{stepCode}" and "fluxx:workflow:{code}" into links, for
  * the other Switchyard products.
  */
-final readonly class FluxxReferenceResolver implements ObjectReferenceResolverInterface
+final readonly class FluxxReferenceResolver implements ObjectReferenceResolverInterface, ReferencePreloaderInterface
 {
     public function __construct(
-        private WorkflowRunLookupInterface $runs,
+        private ReferencedRuns $runs,
         private SynchronizationRegistry $workflows,
         private UrlGeneratorInterface $urls,
         private ?TranslatorInterface $translator = null,
     ) {
+    }
+
+    public function preload(array $references): void
+    {
+        $this->runs->preload($references);
     }
 
     public function resolve(ObjectReference $reference): ?ResolvedReference
@@ -37,7 +42,7 @@ final readonly class FluxxReferenceResolver implements ObjectReferenceResolverIn
         }
 
         if ('run' === $reference->type) {
-            $run = $this->runs->findOneByRunId($reference->id);
+            $run = $this->runs->of($reference);
 
             return null === $run ? null : new ResolvedReference(
                 $reference,
@@ -48,8 +53,8 @@ final readonly class FluxxReferenceResolver implements ObjectReferenceResolverIn
         }
 
         if ('step' === $reference->type && str_contains($reference->id, '/')) {
-            [$runId, $stepCode] = explode('/', $reference->id, 2);
-            $run = $this->runs->findOneByRunId($runId);
+            $stepCode = explode('/', $reference->id, 2)[1];
+            $run = $this->runs->of($reference);
 
             return null === $run ? null : new ResolvedReference(
                 $reference,
