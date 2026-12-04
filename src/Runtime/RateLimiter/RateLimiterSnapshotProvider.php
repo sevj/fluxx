@@ -11,16 +11,23 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\RateLimiter\Storage\StorageInterface;
 
+/**
+ * @phpstan-type LimiterRow array{name: string, label: string|null, ok: bool, error: string|null, limit: int|null, remaining: int|null, usedPercent: int|null, accepted: bool|null, retryAfterAt: string|null, retryAfterMs: int|null, resetAt: string|null, resetMs: int|null}
+ */
 final readonly class RateLimiterSnapshotProvider
 {
     public function __construct(
+        /** @var iterable<string, RateLimiterFactoryInterface> */
         #[AutowireIterator(tag: 'rate_limiter', indexAttribute: 'name')]
         private iterable $limiters,
+        /** @var iterable<RateLimiterKeysInterface> */
+        #[AutowireIterator(tag: 'fluxx.rate_limiter_keys')]
+        private iterable $keys = [],
     ) {
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{ok: bool, error: string|null, limiters: list<LimiterRow>}
      */
     public function snapshot(\DateTimeImmutable $refreshedAt): array
     {
@@ -32,10 +39,20 @@ final readonly class RateLimiterSnapshotProvider
                     continue;
                 }
 
-                $rows[] = $this->buildRow((string) $name, $limiterFactory, $refreshedAt);
+                try {
+                    $keys = $this->keysOf($name);
+                } catch (\Throwable $exception) {
+                    $rows[] = $this->failedRow($name, null, $exception);
+
+                    continue;
+                }
+
+                foreach ([] === $keys ? [[null, null]] : $keys as [$key, $label]) {
+                    $rows[] = $this->buildRow($name, $limiterFactory, $refreshedAt, $key, $label);
+                }
             }
 
-            usort($rows, static fn (array $left, array $right): int => strcasecmp($left['name'], $right['name']));
+            usort($rows, static fn (array $left, array $right): int => strcasecmp($left['name'], $right['name']) ?: strnatcasecmp($left['label'] ?? '', $right['label'] ?? ''));
 
             return ['ok' => true, 'error' => null, 'limiters' => $rows];
         } catch (\Throwable $exception) {
@@ -44,20 +61,39 @@ final readonly class RateLimiterSnapshotProvider
     }
 
     /**
-     * @return array<string, mixed>
+     * @return list<array{string, string}> each key the host declares for the limiter, with its label
      */
-    private function buildRow(string $name, RateLimiterFactoryInterface $limiterFactory, \DateTimeImmutable $refreshedAt): array
+    private function keysOf(string $name): array
+    {
+        $keys = [];
+        foreach ($this->keys as $provider) {
+            if ($provider->limiter() !== $name) {
+                continue;
+            }
+            foreach ($provider->keys() as $key => $label) {
+                $keys[] = [(string) $key, $label];
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * @return LimiterRow
+     */
+    private function buildRow(string $name, RateLimiterFactoryInterface $limiterFactory, \DateTimeImmutable $refreshedAt, ?string $key, ?string $label): array
     {
         try {
-            $rateLimit = $limiterFactory->create()->consume(0);
+            $rateLimit = $limiterFactory->create($key)->consume(0);
             $retryAfter = $rateLimit->getRetryAfter();
             $limit = $rateLimit->getLimit();
             $remaining = max($rateLimit->getRemainingTokens(), 0);
             $usedPercent = $limit > 0 ? (int) round((($limit - $remaining) / $limit) * 100) : null;
-            $resetInSeconds = $this->resetInSeconds($name, $limiterFactory, $limit, $refreshedAt);
+            $resetInSeconds = $this->resetInSeconds($name.'-'.$key, $limiterFactory, $limit, $refreshedAt);
 
             return [
                 'name' => $name,
+                'label' => $label,
                 'ok' => true,
                 'error' => null,
                 'limit' => $limit,
@@ -70,23 +106,32 @@ final readonly class RateLimiterSnapshotProvider
                 'resetMs' => null !== $resetInSeconds ? $resetInSeconds * 1000 : null,
             ];
         } catch (\Throwable $exception) {
-            return [
-                'name' => $name,
-                'ok' => false,
-                'error' => $exception->getMessage(),
-                'limit' => null,
-                'remaining' => null,
-                'usedPercent' => null,
-                'accepted' => null,
-                'retryAfterAt' => null,
-                'retryAfterMs' => null,
-                'resetAt' => null,
-                'resetMs' => null,
-            ];
+            return $this->failedRow($name, $label, $exception);
         }
     }
 
-    private function resetInSeconds(string $name, RateLimiterFactoryInterface $limiterFactory, int $limit, \DateTimeImmutable $refreshedAt): ?int
+    /**
+     * @return LimiterRow
+     */
+    private function failedRow(string $name, ?string $label, \Throwable $exception): array
+    {
+        return [
+            'name' => $name,
+            'label' => $label,
+            'ok' => false,
+            'error' => $exception->getMessage(),
+            'limit' => null,
+            'remaining' => null,
+            'usedPercent' => null,
+            'accepted' => null,
+            'retryAfterAt' => null,
+            'retryAfterMs' => null,
+            'resetAt' => null,
+            'resetMs' => null,
+        ];
+    }
+
+    private function resetInSeconds(string $bucket, RateLimiterFactoryInterface $limiterFactory, int $limit, \DateTimeImmutable $refreshedAt): ?int
     {
         $storage = $this->storageOf($limiterFactory);
 
@@ -94,7 +139,7 @@ final readonly class RateLimiterSnapshotProvider
             return null;
         }
 
-        $window = $storage->fetch($name.'-');
+        $window = $storage->fetch($bucket);
 
         if (!$window instanceof Window || $window->getHitCount() < 1) {
             return null;

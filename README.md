@@ -621,6 +621,7 @@ The public API is the contract host applications integrate against. It consists 
 - Run reports: `Fluxx\Workflow\Report\WorkflowReportConfiguration`, `StepReport` (objects and links), `Severity`,
   `RunReportSectionInterface` and `ReportSection`; checks: `Fluxx\Workflow\Check\CheckStepInterface`,
   `CheckReport`, `CheckResult` and `CheckOutcome`.
+- `Fluxx\Runtime\RateLimiter\RateLimiterKeysInterface` — names the keys of a rate limiter for the runtime page.
 
 Anything not listed above — Doctrine repositories (for example
 `WorkflowStepRunRepository`), internal services (for example `FluxxRuntime`,
@@ -765,6 +766,31 @@ Recommended host-application flow:
 - consume a limiter shared by the whole application without a key, `$factory->create()`: a key
   (`$factory->create('hubspot')`) fills another bucket, `<name>-<key>`, and the dashboard shows the
   limiter as unused
+- when each key has its own quota (one account of the API per customer), name the keys with a service
+  implementing `Fluxx\Runtime\RateLimiter\RateLimiterKeysInterface`: the dashboard shows one line per key
+  instead of the keyless one. Symfony cannot list the keys of a limiter, so Fluxx only knows those. They are
+  read at every refresh of the page: not for a limiter keyed by IP address or user
+
+```php
+final readonly class CustomerCrmKeys implements RateLimiterKeysInterface
+{
+    public function __construct(private CustomerRepository $customers)
+    {
+    }
+
+    public function limiter(): string
+    {
+        return 'crm';
+    }
+
+    public function keys(): iterable
+    {
+        foreach ($this->customers->findAll() as $customer) {
+            yield 'customer_'.$customer->getId() => $customer->getName();
+        }
+    }
+}
+```
 
 ### Retention
 

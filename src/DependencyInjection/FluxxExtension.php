@@ -7,6 +7,7 @@ namespace Fluxx\DependencyInjection;
 use Fluxx\Command\MigrateUsersCommand;
 use Fluxx\Mapper\MapperInterface;
 use Fluxx\Persistence\FluxxSchema;
+use Fluxx\Runtime\RateLimiter\RateLimiterKeysInterface;
 use Fluxx\StepType\StepTypeProviderInterface;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxAlertTypes;
@@ -195,6 +196,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
         $container->registerForAutoconfiguration(WorkflowInterface::class)->addTag('fluxx.workflow');
         $container->registerForAutoconfiguration(StepTypeProviderInterface::class)->addTag('fluxx.step_type_provider');
         $container->registerForAutoconfiguration(MapperInterface::class)->addTag('fluxx.mapper');
+        $container->registerForAutoconfiguration(RateLimiterKeysInterface::class)->addTag('fluxx.rate_limiter_keys');
 
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../../config'));
         $loader->load('services.yaml');
