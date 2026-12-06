@@ -1,8 +1,12 @@
+# Every route carries the suite's zone and the product's name (switchyard docs/design/suite.md).
 fluxx_controllers:
     resource: ../src/Controller/
     type: attribute
     prefix: /switchyard/fluxx
     trailing_slash_on_root: false
+    defaults:
+        _zone: Switchyard
+        _subzone: Fluxx
 
 # Fluxx 1.x and 2.0 user screens: the users are the suite's since 2.1.
 fluxx_users_redirect:
@@ -12,6 +16,8 @@ fluxx_users_redirect:
         path: /switchyard/users
         permanent: true
         rest: ''
+        _zone: Switchyard
+        _subzone: Fluxx
     requirements:
         rest: '.*'
     methods: [GET]
@@ -22,21 +28,32 @@ fluxx_settings_redirect:
     defaults:
         path: /switchyard/fluxx/configuration?tab=daily_recap
         permanent: true
+        _zone: Switchyard
+        _subzone: Fluxx
     methods: [GET]
 
 fluxx_switchyard_ui_assets:
     resource: .
     type: switchyard_ui
     prefix: /switchyard/fluxx
+    defaults:
+        _zone: Switchyard
+        _subzone: Fluxx
 
 fluxx_legacy_home:
     path: /fluxx
     controller: Fluxx\Controller\LegacyRedirectController
+    defaults:
+        _zone: Switchyard
+        _subzone: Fluxx
     methods: [GET]
 
 fluxx_legacy:
     path: /fluxx/{path}
     controller: Fluxx\Controller\LegacyRedirectController
+    defaults:
+        _zone: Switchyard
+        _subzone: Fluxx
     requirements:
         path: '.+'
     methods: [GET]

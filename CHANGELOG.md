@@ -8,6 +8,10 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- Every route of Fluxx carries the suite's route zone in its defaults, `_zone: Switchyard` and `_subzone: Fluxx`, so a tool
+  that groups the application's routes, such as Hotbox, files them under Switchyard › Fluxx with nothing for the host to declare.
+
 ## [2.5.0] - 2026-12-04
 
 ### Added
