@@ -131,6 +131,25 @@ final class GlobalStatisticsDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function theDatabaseGivesTheAverageAndThe95thPercentileOfTheDurations(): void
+    {
+        $this->connection->executeStatement('DELETE FROM fluxx_workflow_step_run');
+        $this->connection->executeStatement('DELETE FROM fluxx_workflow_run');
+        foreach (range(1, 20) as $seconds) {
+            $run = new WorkflowRun(runId: 'run-'.$seconds, workflowName: 'contacts', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');
+            $run->markRunning(new \DateTimeImmutable('2026-01-01 10:00:00'));
+            $run->markCompleted(new \DateTimeImmutable('2026-01-01 10:00:00')->modify(\sprintf('+%d seconds', $seconds)));
+            $this->entityManager->persist($run);
+        }
+        $this->entityManager->flush();
+
+        $statistics = $this->statistics()->build('week', 'contacts');
+
+        self::assertSame('10.5 s', $this->metric($statistics, 'statistics_chart.metric_avg_duration'), '210 s over 20 runs.');
+        self::assertSame('19.0 s', $this->metric($statistics, 'statistics_chart.metric_p95_duration'), 'The 19th of 20 sorted durations.');
+    }
+
+    #[Test]
     public function aFailedStepIsNotCountedAsARejectedRecord(): void
     {
         $run = new WorkflowRun(runId: 'rejects', workflowName: 'orders', sourceSystem: 'CSV', targetSystem: 'Hubspot', trigger: 'manual');

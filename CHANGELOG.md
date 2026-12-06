@@ -26,6 +26,8 @@ of `README.md` for the definition of the public API.
 - The home page needs switchyard-ui 1.8 (`sy_pulse()`, `Switchyard\Ui\Chart\DayPulse`).
 
 ### Fixed
+- The statistics page no longer reads the duration of every run of the period to show their average and 95th
+  percentile: the database counts and sums them, then returns the one duration at the 95th percentile.
 - Fluxx's home reads the workers of its transport once, not twice (the run board and the runtime snapshot of the
   suite's health): the repository keeps them for the request, five seconds at most for long-lived workers.
 - A run's page reads the run once: a run already loaded in the request is found among the entities Doctrine manages

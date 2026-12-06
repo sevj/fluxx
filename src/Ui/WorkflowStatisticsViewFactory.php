@@ -237,7 +237,9 @@ final readonly class WorkflowStatisticsViewFactory
      *     failedCount: int,
      *     partialFailedCount: int,
      *     relaunchCount: int,
-     *     durations: list<int>
+     *     durationCount: int,
+     *     durationTotal: int,
+     *     durationP95: ?int
      * } $runStatistics
      * @param array{
      *     retryRunCount: int,
@@ -254,8 +256,8 @@ final readonly class WorkflowStatisticsViewFactory
         $runCount = $runStatistics['runCount'];
 
         return [
-            new WorkflowStatisticsMetricView('statistics_chart.metric_avg_duration', DurationFormatter::format($this->average($runStatistics['durations']))),
-            new WorkflowStatisticsMetricView('statistics_chart.metric_p95_duration', DurationFormatter::format($this->percentile95($runStatistics['durations']))),
+            new WorkflowStatisticsMetricView('statistics_chart.metric_avg_duration', DurationFormatter::format($runStatistics['durationCount'] > 0 ? intdiv($runStatistics['durationTotal'], $runStatistics['durationCount']) : null)),
+            new WorkflowStatisticsMetricView('statistics_chart.metric_p95_duration', DurationFormatter::format($runStatistics['durationP95'])),
             new WorkflowStatisticsMetricView('statistics_chart.metric_failure_rate', $this->percentage($runStatistics['failedCount'], $runCount), $runStatistics['failedCount'] > 0 ? 'error' : 'default'),
             new WorkflowStatisticsMetricView('statistics_chart.metric_partial_failure_rate', $this->percentage($runStatistics['partialFailedCount'], $runCount), $runStatistics['partialFailedCount'] > 0 ? 'warning' : 'default'),
             new WorkflowStatisticsMetricView('statistics_chart.metric_retry_rate', $this->percentage($stepStatistics['retryRunCount'], $runCount), $stepStatistics['retryRunCount'] > 0 ? 'warning' : 'default'),
@@ -299,33 +301,6 @@ final readonly class WorkflowStatisticsViewFactory
         }
 
         return $views;
-    }
-
-    /**
-     * @param list<int> $values
-     */
-    private function average(array $values): ?int
-    {
-        if ([] === $values) {
-            return null;
-        }
-
-        return (int) floor(array_sum($values) / \count($values));
-    }
-
-    /**
-     * @param list<int> $values
-     */
-    private function percentile95(array $values): ?int
-    {
-        if ([] === $values) {
-            return null;
-        }
-
-        sort($values);
-        $index = max((int) ceil(\count($values) * 0.95) - 1, 0);
-
-        return $values[$index] ?? null;
     }
 
     private function count(int $value): string
