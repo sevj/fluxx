@@ -19,6 +19,9 @@ final class SystemHealth implements ResetInterface
 {
     private ?SystemHealthView $view = null;
 
+    /** Whether the Doctrine transport table exists, read once per process: a missing one stays missing until a deploy. */
+    private ?bool $hasMessengerTable = null;
+
     public function __construct(
         private readonly RuntimeInspector $runtimeInspector,
         private readonly Connection $connection,
@@ -430,6 +433,12 @@ final class SystemHealth implements ResetInterface
     private function failedMessageCount(): int
     {
         try {
+            // Asked before counting: on PostgreSQL a query on a missing table is logged as an error every minute, and
+            // aborts the transaction it runs in.
+            if (!($this->hasMessengerTable ??= $this->connection->createSchemaManager()->tablesExist(['messenger_messages']))) {
+                return 0;
+            }
+
             return (int) $this->connection->fetchOne("SELECT COUNT(*) FROM messenger_messages WHERE queue_name = 'failed'");
         } catch (\Throwable) {
             return 0;

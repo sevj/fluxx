@@ -26,6 +26,8 @@ of `README.md` for the definition of the public API.
 - The home page needs switchyard-ui 1.8 (`sy_pulse()`, `Switchyard\Ui\Chart\DayPulse`).
 
 ### Fixed
+- The health page no longer counts the failed messages in `messenger_messages` when that table does not exist: on
+  PostgreSQL the query was logged as an error every minute, and would abort a transaction it ran in.
 - The statistics page no longer reads the duration of every run of the period to show their average and 95th
   percentile: the database counts and sums them, then returns the one duration at the 95th percentile.
 - Fluxx's home reads the workers of its transport once, not twice (the run board and the runtime snapshot of the
