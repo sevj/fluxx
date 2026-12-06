@@ -8,6 +8,13 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Agent tools
+- Added `fluxx_list_runs` and `fluxx_get_run`, offered to coding agents through the suite's MCP server
+  (switchyard-kit 1.10) to users who can open Fluxx: the runs of a window filtered by workflow, status or error, and one
+  run step by step with the failing step's error class, message and category (business or technical), what started
+  it in another product and its reference for `switchyard_get_object`. No payload and no launch parameter. Nothing to
+  configure; the tools appear once the kit's MCP server is on.
+
 ## [2.6.1] - 2026-12-06
 
 ### Fixed
