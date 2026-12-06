@@ -15,6 +15,10 @@ of `README.md` for the definition of the public API.
   `CurrentOriginProviderInterface`). Signalbox counts the step's calls on that workflow's link, one row per workflow
   instead of one per run. The run is read once per run, not per call.
 
+### Fixed
+- Fluxx's home reads the workers of its transport once, not twice (the run board and the runtime snapshot of the
+  suite's health): the repository keeps them for the request, five seconds at most for long-lived workers.
+
 ## [2.5.0] - 2026-12-04
 
 ### Added

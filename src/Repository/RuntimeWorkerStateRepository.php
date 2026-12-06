@@ -7,15 +7,32 @@ namespace Fluxx\Repository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\RuntimeWorkerState;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * @extends ServiceEntityRepository<RuntimeWorkerState>
  */
-final class RuntimeWorkerStateRepository extends ServiceEntityRepository implements RuntimeWorkerStateLookupInterface
+final class RuntimeWorkerStateRepository extends ServiceEntityRepository implements RuntimeWorkerStateLookupInterface, ResetInterface
 {
+    /** Seconds the workers of a transport, once read, serve the request again: long-lived workers read what others write. */
+    private const int MAX_AGE = 5;
+
+    /**
+     * The workers of each transport read in this request: the run board and the runtime snapshot of the suite's
+     * health both ask for them on Fluxx's home.
+     *
+     * @var array<string, array{at: int, states: array<string, RuntimeWorkerState>}>
+     */
+    private array $byTransport = [];
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, RuntimeWorkerState::class);
+    }
+
+    public function reset(): void
+    {
+        $this->byTransport = [];
     }
 
     public function findOneByWorkerName(string $workerName): ?RuntimeWorkerState
@@ -30,6 +47,21 @@ final class RuntimeWorkerStateRepository extends ServiceEntityRepository impleme
      * @return array<string, RuntimeWorkerState>
      */
     public function findIndexedByTransportName(string $transportName): array
+    {
+        $read = $this->byTransport[$transportName] ?? null;
+        if (null !== $read && time() - $read['at'] <= self::MAX_AGE) {
+            return $read['states'];
+        }
+        $states = $this->readIndexedByTransportName($transportName);
+        $this->byTransport[$transportName] = ['at' => time(), 'states' => $states];
+
+        return $states;
+    }
+
+    /**
+     * @return array<string, RuntimeWorkerState>
+     */
+    private function readIndexedByTransportName(string $transportName): array
     {
         /** @var list<RuntimeWorkerState> $workerStates */
         $workerStates = $this->createQueryBuilder('runtime_worker_state')
