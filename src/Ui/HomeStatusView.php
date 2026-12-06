@@ -4,56 +4,51 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
+use Switchyard\Ui\Chart\DayPulse;
+
 /**
- * What Fluxx's home page says, in one sentence: something is failing, something is running, or all is well.
- * A failure wins over a run going on, which wins over the calm.
+ * Fluxx's day, as its home page tells it: a verdict (something is failing, all is well, or nothing is declared),
+ * the runs of the day hour by hour, what needs someone and what goes on.
  */
 final readonly class HomeStatusView
 {
     public const string FAILING = 'failing';
-    public const string RUNNING = 'running';
     public const string CALM = 'calm';
     public const string EMPTY = 'empty';
 
-    /** Above this many steps the progress is one bar, not one segment per step. */
-    private const int MAX_SEGMENTS = 12;
+    /** The lines a list shows before its link to the full screen. */
+    public const int LINES = 5;
 
     /**
      * @param list<HomeProblemView> $problems
+     * @param list<HomeRowView>     $rows
      */
     private function __construct(
         private string $state,
         private array $problems,
-        private ?ActiveRunRowView $run,
+        private DayPulse $pulse,
         private int $runningCount,
-        private ?WorkflowOverview $lastWorkflow,
+        private array $rows,
     ) {
     }
 
     /**
-     * @param list<HomeProblemView>  $problems  in any order: they are sorted here
-     * @param list<ActiveRunRowView> $running   the runs going on, latest started first
-     * @param list<WorkflowOverview> $workflows every declared workflow
+     * @param list<HomeProblemView> $problems     in any order: they are sorted here, oldest first
+     * @param int                   $workflows    how many workflows are declared
+     * @param int                   $runningCount how many runs are going on
+     * @param list<HomeRowView>     $rows         the runs going on, then the latest that ended
      */
-    public static function of(array $problems, array $running, array $workflows): self
+    public static function of(array $problems, DayPulse $pulse, int $workflows, int $runningCount, array $rows): self
     {
         usort($problems, static fn (HomeProblemView $a, HomeProblemView $b): int => $a->at() <=> $b->at());
 
-        $last = null;
-        foreach ($workflows as $workflow) {
-            if (null !== $workflow->lastExecutionAt() && (null === $last || $workflow->lastExecutionAt() > $last->lastExecutionAt())) {
-                $last = $workflow;
-            }
-        }
-
         $state = match (true) {
             [] !== $problems => self::FAILING,
-            [] !== $running => self::RUNNING,
-            [] === $workflows => self::EMPTY,
+            0 === $workflows => self::EMPTY,
             default => self::CALM,
         };
 
-        return new self($state, $problems, $running[0] ?? null, \count($running), $last);
+        return new self($state, $problems, $pulse, $runningCount, \array_slice($rows, 0, self::LINES));
     }
 
     public function state(): string
@@ -69,16 +64,25 @@ final readonly class HomeStatusView
         return $this->problems;
     }
 
+    /**
+     * The problems the page lists, the oldest first.
+     *
+     * @return list<HomeProblemView>
+     */
+    public function shownProblems(): array
+    {
+        return \array_slice($this->problems, 0, self::LINES);
+    }
+
     /** When the first problem began. */
     public function failingSince(): ?\DateTimeImmutable
     {
         return ($this->problems[0] ?? null)?->at();
     }
 
-    /** The run the sentence names: the latest started. */
-    public function run(): ?ActiveRunRowView
+    public function pulse(): DayPulse
     {
-        return $this->run;
+        return $this->pulse;
     }
 
     public function runningCount(): int
@@ -86,35 +90,19 @@ final readonly class HomeStatusView
         return $this->runningCount;
     }
 
-    /** The step the named run is on, if one is going on. */
-    public function currentStepName(): ?string
+    /**
+     * Runs that failed today while no workflow is failing any more: a later run of each succeeded.
+     */
+    public function recoveredToday(): int
     {
-        return ($this->run?->currentSteps()[0] ?? null)?->name();
+        return [] === $this->problems ? $this->pulse->failures() : 0;
     }
 
     /**
-     * One segment per step, `done`, `current` or `todo`; none when the run has too many steps to draw them.
-     *
-     * @return list<string>
+     * @return list<HomeRowView>
      */
-    public function segments(): array
+    public function rows(): array
     {
-        if (null === $this->run || $this->run->totalSteps() < 1 || $this->run->totalSteps() > self::MAX_SEGMENTS) {
-            return [];
-        }
-
-        $done = $this->run->completedSteps();
-        $segments = [];
-        for ($i = 0; $i < $this->run->totalSteps(); ++$i) {
-            $segments[] = $i < $done ? 'done' : ($i === $done ? 'current' : 'todo');
-        }
-
-        return $segments;
-    }
-
-    /** The workflow that ran last, for the calm sentence. */
-    public function lastWorkflow(): ?WorkflowOverview
-    {
-        return $this->lastWorkflow;
+        return $this->rows;
     }
 }

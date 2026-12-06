@@ -15,6 +15,16 @@ of `README.md` for the definition of the public API.
   `CurrentOriginProviderInterface`). Signalbox counts the step's calls on that workflow's link, one row per workflow
   instead of one per run. The run is read once per run, not per call.
 
+### Changed
+- Fluxx's home page tells the day, in the form every Switchyard product now shares: the verdict with the day's runs
+  and those going on, the runs hour by hour since midnight with the failures in red (switchyard-ui's `sy_pulse()`),
+  the failing workflows to handle (five, then a link to all of them; when there are none, whether today's failures
+  were each followed by a success) and, under "Right now", the runs going on then the latest that ended. The day is
+  read in one query grouped by hour; the runs going on and the latest that ended in two.
+
+### Upgrade notes
+- The home page needs switchyard-ui 1.8 (`sy_pulse()`, `Switchyard\Ui\Chart\DayPulse`).
+
 ### Fixed
 - The statistics page no longer reads the duration of every run of the period to show their average and 95th
   percentile: the database counts and sums them, then returns the one duration at the 95th percentile.

@@ -383,29 +383,3 @@ a.fx-node:hover, article.fx-node:hover { border-color: var(--sy-edge); border-le
 .fx-wf-kpis { display: flex; flex-wrap: wrap; }
 .fx-wf-kpis .sy-kpi { flex: 1 1 180px; }
 }
-
-/* Home page: one sentence on how Fluxx is doing, large, and only links. */
-@layer fluxx-ui {
-.fx-hello-live { display: flex; justify-content: flex-end; }
-.fx-hello { display: flex; flex-direction: column; gap: 28px; max-width: 760px; min-height: 60vh; justify-content: center; padding: 0 0 8vh clamp(0px, 3vw, 40px); }
-.fx-hello h1 { margin: 0; font-size: clamp(44px, 7vw, 72px); line-height: 1; font-weight: 600; letter-spacing: -0.035em; color: var(--sy-text-strong); }
-.fx-hello.failing h1 { color: var(--sy-bad); }
-.fx-hello p { margin: 0; }
-.fx-hello-text { font-size: 19px; line-height: 1.5; color: var(--sy-muted); max-width: 600px; }
-.fx-hello-text a { color: var(--sy-text); text-decoration: none; border-bottom: 1px solid var(--sy-edge); }
-.fx-hello-text a:hover { color: var(--sy-accent-hover); border-color: currentColor; }
-.fx-hello-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--sy-line); max-width: 680px; }
-.fx-hello-list a { display: flex; align-items: baseline; gap: 16px; padding: 14px 4px; border-bottom: 1px solid var(--sy-line); color: var(--sy-text); text-decoration: none; }
-.fx-hello-list a:hover { background: var(--sy-row-hover); }
-.fx-hello-list strong { font-weight: 500; font-size: 15px; white-space: nowrap; }
-.fx-hello-list .what { flex: 1; min-width: 0; font-size: 14px; color: var(--sy-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fx-hello-list .at { margin-left: auto; font: 12px var(--sy-mono); color: var(--sy-faint); }
-.fx-hello-steps { display: grid; grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); gap: 6px; max-width: 420px; }
-.fx-hello-steps span, .fx-hello-bar { height: 4px; border-radius: 2px; background: var(--sy-line-strong); }
-.fx-hello-steps .done, .fx-hello-steps .current, .fx-hello-bar span { background: var(--sy-amber); }
-.fx-hello-steps .current { animation: fx-hello-pulse 1s ease-in-out infinite; }
-.fx-hello-bar { max-width: 420px; overflow: hidden; }
-.fx-hello-bar span { display: block; height: 100%; }
-@keyframes fx-hello-pulse { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .fx-hello-steps .current { animation: none; } }
-}

@@ -4,70 +4,62 @@ declare(strict_types=1);
 
 namespace Fluxx\Tests\Ui;
 
-use Fluxx\Ui\ActiveRunRowView;
 use Fluxx\Ui\HomeProblemView;
+use Fluxx\Ui\HomeRowView;
 use Fluxx\Ui\HomeStatusView;
-use Fluxx\Ui\WorkflowOverview;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Switchyard\Ui\Chart\DayPulse;
 
 final class HomeStatusViewTest extends TestCase
 {
     #[Test]
-    public function aFailureWinsOverARunGoingOnAndTheOldestTellsSinceWhen(): void
+    public function aFailureMakesTheVerdictAndTheOldestTellsSinceWhen(): void
     {
         $status = HomeStatusView::of([
             new HomeProblemView('Late', null, new \DateTimeImmutable('2026-11-30 14:17'), '/b'),
             new HomeProblemView('Early', null, new \DateTimeImmutable('2026-11-30 14:02'), '/a'),
-        ], [$this->activeRun(10)], [$this->workflow('a', '2026-11-30 14:00')]);
+        ], $this->pulse([10 => 3]), 2, 1, []);
 
         self::assertSame(HomeStatusView::FAILING, $status->state());
         self::assertSame('Early', $status->problems()[0]->label());
         self::assertEquals(new \DateTimeImmutable('2026-11-30 14:02'), $status->failingSince());
+        self::assertSame(0, $status->recoveredToday(), 'a failure still failing was not followed by a success');
     }
 
     #[Test]
-    public function aRunGoingOnWinsOverTheCalm(): void
+    public function theListsShowFiveLines(): void
     {
-        $status = HomeStatusView::of([], [$this->activeRun(4, 1), $this->activeRun(2)], [$this->workflow('a', '2026-11-30 14:00')]);
+        $problems = array_map(static fn (int $i): HomeProblemView => new HomeProblemView('W'.$i, null, new \DateTimeImmutable('2026-11-30 10:0'.$i), '/'.$i), range(1, 7));
+        $rows = array_map(static fn (int $i): HomeRowView => new HomeRowView('R'.$i, 'Running', null, '/r'.$i, 'running'), range(1, 7));
 
-        self::assertSame(HomeStatusView::RUNNING, $status->state());
-        self::assertSame(2, $status->runningCount());
-        self::assertSame(['done', 'current', 'todo', 'todo'], $status->segments());
+        $status = HomeStatusView::of($problems, $this->pulse(), 7, 7, $rows);
+
+        self::assertCount(7, $status->problems());
+        self::assertSame(['W1', 'W2', 'W3', 'W4', 'W5'], array_map(static fn (HomeProblemView $p): string => $p->label(), $status->shownProblems()));
+        self::assertCount(5, $status->rows());
     }
 
     #[Test]
-    public function aRunWithManyStepsHasNoSegments(): void
+    public function todaysFailuresNoLongerFailingAreToldAsRecovered(): void
     {
-        self::assertSame([], HomeStatusView::of([], [$this->activeRun(30, 4)], [])->segments());
-    }
-
-    #[Test]
-    public function theCalmNamesTheWorkflowThatRanLast(): void
-    {
-        $status = HomeStatusView::of([], [], [
-            $this->workflow('old', '2026-11-30 09:00'),
-            $this->workflow('never', null),
-            $this->workflow('recent', '2026-11-30 14:45'),
-        ]);
+        $status = HomeStatusView::of([], $this->pulse([10 => 3, 11 => 1]), 3, 0, []);
 
         self::assertSame(HomeStatusView::CALM, $status->state());
-        self::assertSame('recent', $status->lastWorkflow()?->code());
+        self::assertSame(4, $status->recoveredToday());
     }
 
     #[Test]
     public function noWorkflowIsTheEmptyState(): void
     {
-        self::assertSame(HomeStatusView::EMPTY, HomeStatusView::of([], [], [])->state());
+        self::assertSame(HomeStatusView::EMPTY, HomeStatusView::of([], $this->pulse(), 0, 0, [])->state());
     }
 
-    private function activeRun(int $steps, int $done = 0): ActiveRunRowView
+    /**
+     * @param array<int, int> $failed
+     */
+    private function pulse(array $failed = []): DayPulse
     {
-        return new ActiveRunRowView('r', 'w', 'W', 'a', 'b', 'manual', 'running', new \DateTimeImmutable(), null, '1s', $steps, $done, 0, 0.0, [], [], false);
-    }
-
-    private function workflow(string $code, ?string $lastAt): WorkflowOverview
-    {
-        return new WorkflowOverview($code, ucfirst($code), 'a', 'b', null === $lastAt ? null : new \DateTimeImmutable($lastAt), 1, 0, null);
+        return new DayPulse(new \DateTimeImmutable('2026-11-30 14:30'), [9 => 40, 10 => 20, 11 => 12], $failed);
     }
 }

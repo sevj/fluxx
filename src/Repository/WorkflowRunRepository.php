@@ -614,13 +614,21 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
     private function bucketExpression(string $column, string $bucket): string
     {
         $platform = $this->getEntityManager()->getConnection()->getDatabasePlatform();
-        $format = 'month' === $bucket ? '%Y-%m' : '%Y-%m-%d';
+        $format = match ($bucket) {
+            'month' => '%Y-%m',
+            'hour' => '%Y-%m-%d %H',
+            default => '%Y-%m-%d',
+        };
 
         if ($platform instanceof PostgreSQLPlatform) {
             return \sprintf(
                 "TO_CHAR(%s, '%s')",
                 $column,
-                'month' === $bucket ? 'YYYY-MM' : 'YYYY-MM-DD',
+                match ($bucket) {
+                    'month' => 'YYYY-MM',
+                    'hour' => 'YYYY-MM-DD HH24',
+                    default => 'YYYY-MM-DD',
+                },
             );
         }
 
