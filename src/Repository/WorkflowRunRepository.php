@@ -353,7 +353,9 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
      *     failedCount: int,
      *     partialFailedCount: int,
      *     relaunchCount: int,
-     *     durations: list<int>
+     *     durationCount: int,
+     *     durationTotal: int,
+     *     durationP95: ?int
      * }
      */
     public function summarizeCreatedSince(\DateTimeImmutable $startAt, ?string $workflowName = null): array
@@ -385,43 +387,51 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
             ],
         ) ?: [];
 
-        $durations = array_map(
-            static fn (mixed $durationMs): int => max((int) $durationMs, 0),
-            $connection->fetchFirstColumn(
-                \sprintf(
-                    'SELECT %s AS duration_ms
-                     FROM '.$this->tables->name('workflow_run').'
-                     WHERE created_at >= :startAt
-                       %s
-                       AND status IN (:finishedStatuses)
-                       AND started_at IS NOT NULL
-                       AND finished_at IS NOT NULL',
-                    $this->durationExpression('started_at', 'finished_at'),
-                    $this->workflowNameCondition($workflowName),
-                ),
-                [
-                    ...$this->workflowNameParameter($workflowName),
-                    'startAt' => $startAt,
-                    // A failed run ends when it gets cleaned up, sometimes days later: its duration means nothing.
-                    'finishedStatuses' => [
-                        WorkflowRunStatus::Completed->value,
-                        WorkflowRunStatus::CompletedWithWarnings->value,
-                        WorkflowRunStatus::PartiallyFailed->value,
-                    ],
-                ],
-                [
-                    'startAt' => UtcDateTimeImmutableType::NAME,
-                    'finishedStatuses' => ArrayParameterType::STRING,
-                ],
-            ),
+        // The database sums the durations and finds the 95th percentile: a month of runs is thousands of rows.
+        $duration = $this->durationExpression('started_at', 'finished_at');
+        $finished = \sprintf(
+            ' FROM '.$this->tables->name('workflow_run').'
+             WHERE created_at >= :startAt
+               %s
+               AND status IN (:finishedStatuses)
+               AND started_at IS NOT NULL
+               AND finished_at IS NOT NULL',
+            $this->workflowNameCondition($workflowName),
         );
+        $parameters = [
+            ...$this->workflowNameParameter($workflowName),
+            'startAt' => $startAt,
+            // A failed run ends when it gets cleaned up, sometimes days later: its duration means nothing.
+            'finishedStatuses' => [
+                WorkflowRunStatus::Completed->value,
+                WorkflowRunStatus::CompletedWithWarnings->value,
+                WorkflowRunStatus::PartiallyFailed->value,
+            ],
+        ];
+        $types = [
+            'startAt' => UtcDateTimeImmutableType::NAME,
+            'finishedStatuses' => ArrayParameterType::STRING,
+        ];
+        $durations = $connection->fetchAssociative('SELECT COUNT(*) AS duration_count, SUM('.$duration.') AS duration_total'.$finished, $parameters, $types) ?: [];
+        $durationCount = is_numeric($durations['duration_count'] ?? null) ? (int) $durations['duration_count'] : 0;
+        $p95 = null;
+        if ($durationCount > 0) {
+            $value = $connection->fetchOne(
+                $connection->getDatabasePlatform()->modifyLimitQuery('SELECT '.$duration.' AS duration_ms'.$finished.' ORDER BY duration_ms', 1, max((int) ceil($durationCount * 0.95) - 1, 0)),
+                $parameters,
+                $types,
+            );
+            $p95 = is_numeric($value) ? max((int) $value, 0) : null;
+        }
 
         return [
             'runCount' => (int) ($summary['run_count'] ?? 0),
             'failedCount' => (int) ($summary['failed_count'] ?? 0),
             'partialFailedCount' => (int) ($summary['partial_failed_count'] ?? 0),
             'relaunchCount' => (int) ($summary['relaunch_count'] ?? 0),
-            'durations' => $durations,
+            'durationCount' => $durationCount,
+            'durationTotal' => is_numeric($durations['duration_total'] ?? null) ? max((int) $durations['duration_total'], 0) : 0,
+            'durationP95' => $p95,
         ];
     }
 

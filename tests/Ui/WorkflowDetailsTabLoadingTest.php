@@ -78,27 +78,21 @@ final class WorkflowDetailsTabLoadingTest extends TestCase
 
                 return [];
             });
-        $connection->expects(self::once())
+        $connection->expects(self::exactly(2))
             ->method('fetchAssociative')
-            ->with(
-                self::stringContains('COUNT(*) AS run_count'),
-                self::callback(static fn (array $params): bool => 'fixture_workflow' === $params['workflowName'] && '%"relaunch":%' === $params['relaunchMarker']),
-                new IsType(NativeType::Array),
-            )
-            ->willReturn([
-                'run_count' => 0,
-                'failed_count' => 0,
-                'partial_failed_count' => 0,
-                'relaunch_count' => 0,
-            ]);
-        $connection->expects(self::once())
-            ->method('fetchFirstColumn')
-            ->with(
-                self::stringContains('TIMESTAMPDIFF(MICROSECOND, started_at, finished_at) DIV 1000'),
-                self::callback(static fn (array $params): bool => 'fixture_workflow' === $params['workflowName']),
-                new IsType(NativeType::Array),
-            )
-            ->willReturn([]);
+            ->willReturnCallback(static function (string $sql, array $params): array {
+                self::assertSame('fixture_workflow', $params['workflowName']);
+                if (str_contains($sql, 'duration_count')) {
+                    self::assertStringContainsString('TIMESTAMPDIFF(MICROSECOND, started_at, finished_at) DIV 1000', $sql);
+
+                    return ['duration_count' => 0, 'duration_total' => null];
+                }
+                self::assertStringContainsString('COUNT(*) AS run_count', $sql);
+                self::assertSame('%"relaunch":%', $params['relaunchMarker']);
+
+                return ['run_count' => 0, 'failed_count' => 0, 'partial_failed_count' => 0, 'relaunch_count' => 0];
+            });
+        $connection->expects(self::never())->method('fetchFirstColumn');
         $connection->expects(self::once())
             ->method('fetchOne')
             ->with(
