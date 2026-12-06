@@ -885,18 +885,25 @@ home:
     failing:
         title: '{1}Un échec.|{2}Deux échecs.|{3}Trois échecs.|{4}Quatre échecs.|{5}Cinq échecs.|]5,Inf[%count% échecs.'
         since: Depuis %time%.
-        see: Voir les échecs
-    running:
-        title: Ça tourne.
-        step: 'en est à « %step% », étape %index% sur %total%, depuis %duration%.'
-        started: 'a démarré il y a %duration%.'
-        others: '{1}Une autre exécution en cours.|]1,Inf[%count% autres exécutions en cours.'
-        progress: Étape %index% sur %total%
     calm:
         title: Tout roule.
         text: Aucun workflow en échec.
-        last: 'Dernière exécution :'
-        at: à %time%.
+    today: '{0}Aucune exécution aujourd''hui|{1}Une exécution aujourd''hui|]1,Inf[%runs% exécutions aujourd''hui'
+    going: '{0}.|{1}, une en cours.|]1,Inf[, %count% en cours.'
+    day:
+        title: Aujourd'hui
+        sub: exécutions par heure · en rouge, les échecs
+        peak: pic de %count% à %time%
+        label: '{0}Aucune exécution depuis minuit.|{1}Une exécution depuis minuit, %failed% en échec.|]1,Inf[%count% exécutions depuis minuit, %failed% en échec.'
+    todo:
+        title: À traiter
+        none: Rien à traiter.
+        recovered: '{1}L''échec du jour a été suivi d''un succès.|]1,Inf[Les %count% échecs du jour ont chacun été suivis d''un succès.'
+        more: '{1}Voir l''échec|]1,Inf[Voir les %count% échecs'
+    now:
+        title: En ce moment
+        none: Aucune exécution depuis une semaine.
+        more: Toutes les exécutions
     empty:
         title: Rien à faire tourner.
         text: Aucun workflow déclaré pour l'instant.
