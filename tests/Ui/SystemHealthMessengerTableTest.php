@@ -37,5 +37,6 @@ final class SystemHealthMessengerTableTest extends TestCase
         $health->current();
 
         self::assertSame([], array_values(array_filter($logger->sql, static fn (string $sql): bool => str_contains($sql, 'FROM messenger_messages'))));
+        self::assertCount(2, array_filter($logger->sql, static fn (string $sql): bool => str_contains($sql, 'sqlite_master')), 'One query per table looked for (transport, migrations), not the list of every table, and only once.');
     }
 }

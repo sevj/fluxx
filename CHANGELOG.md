@@ -28,6 +28,9 @@ of `README.md` for the definition of the public API.
 ### Fixed
 - The health page no longer counts the failed messages in `messenger_messages` when that table does not exist: on
   PostgreSQL the query was logged as an error every minute, and would abort a transaction it ran in.
+- The health page looks for the transport and migrations tables with one query each, on the table's name, instead of
+  listing every table of the database in four queries: a host that boots the kernel for each request (php-fpm, `php -S`)
+  paid that on every page showing the system block.
 - The statistics page no longer reads the duration of every run of the period to show their average and 95th
   percentile: the database counts and sums them, then returns the one duration at the 95th percentile.
 - Fluxx's home reads the workers of its transport once, not twice (the run board and the runtime snapshot of the
