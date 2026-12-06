@@ -18,6 +18,8 @@ of `README.md` for the definition of the public API.
 ### Fixed
 - Fluxx's home reads the workers of its transport once, not twice (the run board and the runtime snapshot of the
   suite's health): the repository keeps them for the request, five seconds at most for long-lived workers.
+- A run's page reads the run once: a run already loaded in the request is found among the entities Doctrine manages
+  before it is read again by its run id.
 
 ## [2.5.0] - 2026-12-04
 

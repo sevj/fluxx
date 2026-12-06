@@ -31,6 +31,15 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
 
     public function findOneByRunId(string $runId): ?WorkflowRun
     {
+        // A run this request already loaded: the run page, then the suite's references to it, would read it twice.
+        // findOneBy() would hand back this same managed object anyway, without refreshing it.
+        $unitOfWork = $this->getEntityManager()->getUnitOfWork();
+        foreach ($unitOfWork->getIdentityMap()[WorkflowRun::class] ?? [] as $loaded) {
+            if ($loaded instanceof WorkflowRun && $loaded->runId() === $runId && !$unitOfWork->isScheduledForDelete($loaded)) {
+                return $loaded;
+            }
+        }
+
         return $this->findOneBy(['runId' => $runId]);
     }
 
