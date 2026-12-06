@@ -193,7 +193,7 @@ final readonly class SynchronousFluxxEngine implements FluxxEngineInterface, Syn
             throw $throwable;
         }
 
-        if (!$lastLeafWasCaptured && [] === $records) {
+        if (!$lastLeafWasCaptured) {
             $result = $this->runtime->lastResult();
             if ($result instanceof WorkflowStepResult) {
                 $records = $result->records();

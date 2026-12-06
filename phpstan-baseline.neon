@@ -1699,12 +1699,6 @@ parameters:
 			path: src/Workflow/Runtime/FluxxRuntime.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between null and Fluxx\\Workflow\\Loop\\LoopAdvance will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: src/Workflow/Runtime/FluxxRuntime.php
-
-		-
 			message: '#^Parameter \$metadata of method Fluxx\\Workflow\\Payload\\WorkflowPayloadStoreInterface\:\:storeStepInput\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1861,12 +1855,6 @@ parameters:
 			path: src/Workflow/SynchronousFluxxEngine.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between array\{\} and array\{\} will always evaluate to true\.$#'
-			identifier: identical.alwaysTrue
-			count: 1
-			path: src/Workflow/SynchronousFluxxEngine.php
-
-		-
 			message: '#^Cannot call method steps\(\) on Fluxx\\Workflow\\Loop\\WorkflowLoopConfiguration\|null\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -1875,12 +1863,6 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array given\.$#'
 			identifier: argument.type
-			count: 1
-			path: src/Workflow/WorkflowDefinition.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between 1 and 0 will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
 			count: 1
 			path: src/Workflow/WorkflowDefinition.php
 
@@ -2321,18 +2303,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Integration/RunReportDatabaseTest.php
-
-		-
-			message: '#^Cannot access offset ''checkDeviations'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Integration/RunWarningsDatabaseTest.php
-
-		-
-			message: '#^Cannot access offset ''checkReportUnreadable'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Integration/RunWarningsDatabaseTest.php
 
 		-
 			message: '#^Class Doctrine\\ORM\\Mapping\\UnderscoreNamingStrategy constructor invoked with 2 parameters, 0\-1 required\.$#'

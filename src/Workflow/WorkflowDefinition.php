@@ -447,6 +447,8 @@ final readonly class WorkflowDefinition
     private function assertNoCycles(array $steps): void
     {
         $stepMap = [];
+        // 0 unvisited, 1 on the current path, 2 done: the closure moves them on by reference.
+        /** @var array<string, 0|1|2> $color */
         $color = [];
 
         foreach ($steps as $step) {
