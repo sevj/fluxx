@@ -11,6 +11,9 @@ of `README.md` for the definition of the public API.
 ### Added
 - Every route of Fluxx carries the suite's route zone in its defaults, `_zone: Switchyard` and `_subzone: Fluxx`, so a tool
   that groups the application's routes, such as Hotbox, files them under Switchyard › Fluxx with nothing for the host to declare.
+- With switchyard-contracts 1.7, a step's cause also names the workflow it belongs to (`fluxx:workflow:{code}`,
+  `CurrentOriginProviderInterface`). Signalbox counts the step's calls on that workflow's link, one row per workflow
+  instead of one per run. The run is read once per run, not per call.
 
 ## [2.5.0] - 2026-12-04
 

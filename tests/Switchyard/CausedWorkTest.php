@@ -9,6 +9,7 @@ use Fluxx\Repository\WorkflowRunLookupInterface;
 use Fluxx\Switchyard\FluxxReferenceResolver;
 use Fluxx\Switchyard\ReferencedRuns;
 use Fluxx\Switchyard\StepCause;
+use Fluxx\Switchyard\StepOriginCause;
 use Fluxx\Workflow\Runtime\StepInProgress;
 use Fluxx\Workflow\SynchronizationRegistry;
 use PHPUnit\Framework\Attributes\Test;
@@ -76,5 +77,49 @@ final class CausedWorkTest extends TestCase
         ];
         self::assertSame(['Running', Tone::Running], $state('run-412'));
         self::assertSame(['Failed', Tone::Bad], $state('run-409'));
+    }
+
+    #[Test]
+    public function aStepsOriginIsItsWorkflowReadOncePerRun(): void
+    {
+        $runs = new class([self::workflowRun('run-412', 'newsletter_export')]) implements WorkflowRunLookupInterface {
+            public int $reads = 0;
+
+            /** @param list<WorkflowRun> $runs */
+            public function __construct(private readonly array $runs)
+            {
+            }
+
+            public function findOneByRunId(string $runId): ?WorkflowRun
+            {
+                ++$this->reads;
+                foreach ($this->runs as $run) {
+                    if ($run->runId() === $runId) {
+                        return $run;
+                    }
+                }
+
+                return null;
+            }
+
+            public function findPersistedRunStateByRunId(string $runId): ?array
+            {
+                return null;
+            }
+        };
+        $step = new StepInProgress();
+        $cause = new StepOriginCause($step, $runs);
+        self::assertNull($cause->currentOrigin());
+
+        $step->start('run-412', 'publish_stock');
+        self::assertSame('fluxx:step:run-412/publish_stock', (string) $cause->currentCause());
+        self::assertSame('fluxx:run:run-412', (string) $cause->currentWork());
+        self::assertSame('fluxx:workflow:newsletter_export', (string) $cause->currentOrigin());
+        $cause->currentOrigin();
+        self::assertSame(1, $runs->reads, 'A step sending again and again reads its run once.');
+
+        $step->end();
+        $step->start('run-gone', 'publish_stock');
+        self::assertNull($cause->currentOrigin(), 'A run that cannot be read has no origin.');
     }
 }
