@@ -87,9 +87,14 @@ final class WorkflowStatisticsViewFactoryTest extends TestCase
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('getDatabasePlatform')->willReturn(new PostgreSQLPlatform());
-        $connection->method('fetchFirstColumn')->willReturn($durations);
-        $connection->method('fetchAssociative')->willReturn(['run_count' => 2]);
-        $connection->method('fetchOne')->willReturn(0);
+        $connection->method('fetchAssociative')->willReturnCallback(static fn (string $sql): array => str_contains($sql, 'duration_count')
+            ? ['duration_count' => \count($durations), 'duration_total' => array_sum($durations)]
+            : ['run_count' => 2]);
+        // The 95th percentile is the database's: the one at its offset among the sorted durations.
+        sort($durations);
+        $connection->method('fetchOne')->willReturnCallback(static fn (string $sql): int => str_contains($sql, 'ORDER BY duration_ms')
+            ? $durations[max((int) ceil(\count($durations) * 0.95) - 1, 0)]
+            : 0);
         $connection->method('fetchAllAssociative')->willReturnCallback(
             static fn (string $sql): array => str_contains($sql, 'step_name')
                 ? [['step_name' => 'read', 'processed_total' => $processed]]

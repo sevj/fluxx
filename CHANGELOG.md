@@ -8,6 +8,38 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-06
+
+### Added
+- Every route of Fluxx carries the suite's route zone in its defaults, `_zone: Switchyard` and `_subzone: Fluxx`, so a tool
+  that groups the application's routes, such as Hotbox, files them under Switchyard › Fluxx with nothing for the host to declare.
+- With switchyard-contracts 1.7, a step's cause also names the workflow it belongs to (`fluxx:workflow:{code}`,
+  `CurrentOriginProviderInterface`). Signalbox counts the step's calls on that workflow's link, one row per workflow
+  instead of one per run. The run is read once per run, not per call.
+
+### Changed
+- Fluxx's home page tells the day, in the form every Switchyard product now shares: the verdict with the day's runs
+  and those going on, the runs hour by hour since midnight with the failures in red (switchyard-ui's `sy_pulse()`),
+  the failing workflows to handle (five, then a link to all of them; when there are none, whether today's failures
+  were each followed by a success) and, under "Right now", the runs going on then the latest that ended. The day is
+  read in one query grouped by hour; the runs going on and the latest that ended in two.
+
+### Upgrade notes
+- The home page needs switchyard-ui 1.8 (`sy_pulse()`, `Switchyard\Ui\Chart\DayPulse`).
+
+### Fixed
+- The health page no longer counts the failed messages in `messenger_messages` when that table does not exist: on
+  PostgreSQL the query was logged as an error every minute, and would abort a transaction it ran in.
+- The health page looks for the transport and migrations tables with one query each, on the table's name, instead of
+  listing every table of the database in four queries: a host that boots the kernel for each request (php-fpm, `php -S`)
+  paid that on every page showing the system block.
+- The statistics page no longer reads the duration of every run of the period to show their average and 95th
+  percentile: the database counts and sums them, then returns the one duration at the 95th percentile.
+- Fluxx's home reads the workers of its transport once, not twice (the run board and the runtime snapshot of the
+  suite's health): the repository keeps them for the request, five seconds at most for long-lived workers.
+- A run's page reads the run once: a run already loaded in the request is found among the entities Doctrine manages
+  before it is read again by its run id.
+
 ## [2.5.0] - 2026-12-04
 
 ### Added
@@ -1182,5 +1214,4 @@ replaced by this one.
 ## [1.2.1] - 2026-09-14
 
 ### Added
-- First unit tests covering repositories and runtime views (`tests/` namespace bootstrapped).</content>
-</invoke>
+- First unit tests covering repositories and runtime views (`tests/` namespace bootstrapped).

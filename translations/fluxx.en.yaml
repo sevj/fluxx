@@ -885,18 +885,25 @@ home:
     failing:
         title: '{1}One failure.|{2}Two failures.|{3}Three failures.|{4}Four failures.|{5}Five failures.|]5,Inf[%count% failures.'
         since: Since %time%.
-        see: See the failures
-    running:
-        title: Running.
-        step: 'is on “%step%”, step %index% of %total%, for %duration%.'
-        started: 'started %duration% ago.'
-        others: '{1}One more run going on.|]1,Inf[%count% more runs going on.'
-        progress: Step %index% of %total%
     calm:
         title: All good.
         text: No workflow is failing.
-        last: 'Last run:'
-        at: at %time%.
+    today: '{0}No run today|{1}One run today|]1,Inf[%runs% runs today'
+    going: '{0}.|{1}, one going on.|]1,Inf[, %count% going on.'
+    day:
+        title: Today
+        sub: runs per hour · failures in red
+        peak: peak %count% at %time%
+        label: '{0}No run since midnight.|{1}One run since midnight, %failed% failed.|]1,Inf[%count% runs since midnight, %failed% failed.'
+    todo:
+        title: To handle
+        none: Nothing to handle.
+        recovered: '{1}Today''s failure was followed by a success.|]1,Inf[Today''s %count% failures were each followed by a success.'
+        more: '{1}See the failure|]1,Inf[See the %count% failures'
+    now:
+        title: Right now
+        none: No run in the past week.
+        more: All runs
     empty:
         title: Nothing to run.
         text: No workflow is declared yet.

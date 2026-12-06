@@ -62,44 +62,22 @@ final class WorkflowRunRepositoryTest extends TestCase
     {
         $connection = $this->createMock(Connection::class);
         $connection->method('getDatabasePlatform')->willReturn($this->createStub(AbstractMySQLPlatform::class));
-        $connection->expects(self::once())
+        $connection->expects(self::exactly(2))
             ->method('fetchAssociative')
-            ->with(
-                self::stringContains('SUM(CASE WHEN CAST(metadata AS CHAR) LIKE :relaunchMarker'),
-                [
-                    'workflowName' => 'workflow',
-                    'startAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
-                    'failedStatus' => 'failed',
-                    'partialFailedStatus' => 'partially_failed',
-                    'relaunchMarker' => '%"relaunch":%',
-                ],
-                [
-                    'startAt' => UtcDateTimeImmutableType::NAME,
-                ],
-            )
-            ->willReturn([
-                'run_count' => 14,
-                'failed_count' => 3,
-                'partial_failed_count' => 2,
-                'relaunch_count' => 4,
-            ]);
-        $connection->expects(self::once())
-            ->method('fetchFirstColumn')
-            ->with(
-                self::stringContains('TIMESTAMPDIFF(MICROSECOND, started_at, finished_at) DIV 1000'),
-                [
-                    'workflowName' => 'workflow',
-                    'startAt' => new \DateTimeImmutable('2026-07-01 00:00:00'),
-                    'finishedStatuses' => ['completed', 'completed_with_warnings', 'partially_failed'],
-                ],
-                [
-                    'startAt' => UtcDateTimeImmutableType::NAME,
-                    'finishedStatuses' => ArrayParameterType::STRING,
-                ],
-            )
-            ->willReturn([120, '340', 0]);
+            ->willReturnCallback(static function (string $sql, array $parameters): array {
+                self::assertSame('workflow', $parameters['workflowName']);
+                if (str_contains($sql, 'duration_count')) {
+                    self::assertStringContainsString('SUM(GREATEST(TIMESTAMPDIFF(MICROSECOND, started_at, finished_at) DIV 1000, 0))', $sql);
+                    self::assertSame(['completed', 'completed_with_warnings', 'partially_failed'], $parameters['finishedStatuses']);
 
-        $repository = $this->createRepository($connection);
+                    return ['duration_count' => 0, 'duration_total' => null];
+                }
+                self::assertStringContainsString('SUM(CASE WHEN CAST(metadata AS CHAR) LIKE :relaunchMarker', $sql);
+
+                return ['run_count' => 14, 'failed_count' => 3, 'partial_failed_count' => 2, 'relaunch_count' => 4];
+            });
+        $connection->expects(self::never())->method('fetchOne');
+        $connection->expects(self::never())->method('fetchFirstColumn');
 
         self::assertSame(
             [
@@ -107,12 +85,12 @@ final class WorkflowRunRepositoryTest extends TestCase
                 'failedCount' => 3,
                 'partialFailedCount' => 2,
                 'relaunchCount' => 4,
-                'durations' => [120, 340, 0],
+                'durationCount' => 0,
+                'durationTotal' => 0,
+                'durationP95' => null,
             ],
-            $repository->summarizeCreatedSince(
-                new \DateTimeImmutable('2026-07-01 00:00:00'),
-                'workflow',
-            ),
+            $this->createRepository($connection)->summarizeCreatedSince(new \DateTimeImmutable('2026-07-01 00:00:00'), 'workflow'),
+            'No finished run: no percentile to look for.',
         );
     }
 

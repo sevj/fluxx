@@ -1,48 +1,65 @@
 {% extends '@Fluxx/base.html.twig' %}
 {% trans_default_domain 'fluxx' %}
 
-{# Fluxx's entry point: one sentence on how Fluxx is doing. It only links: nothing is done from here. #}
+{# Fluxx's day: the verdict, the runs hour by hour, what needs someone and what goes on. It only links: nothing is
+   done from here, and the figures live on the statistics page. #}
 {% block title %}{{ 'home.title'|trans }}{% endblock %}
 
 {% block crumbs %}<span class="here">{{ 'home.crumb'|trans }}</span>{% endblock %}
 
 {% block content %}
-<div class="fx-hello-live">{{ sy_live('standard', {key: 'fluxx-home'}) }}</div>
-
-<div data-refresh-region="home" class="fx-hello {{ status.state }}">
-{{ sy_mark('fluxx', 56) }}
-
+{% set pulse = status.pulse %}
+<div class="sy-day">
+<header class="sy-verdict">
+<div data-refresh-region="home-verdict">
 {% if status.state == 'failing' %}
 {% set since = status.failingSince %}
-<h1>{{ 'home.failing.title'|trans({'%count%': status.problems|length}) }}</h1>
-<p class="fx-hello-text">{{ 'home.failing.since'|trans({'%time%': since|date(since|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'Y-m-d H:i')}) }}</p>
-<ul class="fx-hello-list">
-{% for problem in status.problems %}
-<li><a href="{{ problem.url }}"><strong>{{ problem.label }}</strong>{% if problem.detail %}<span class="what">{{ problem.detail }}</span>{% endif %}<span class="at">{{ problem.at|date('H:i') }}</span></a></li>
-{% endfor %}
-</ul>
-<p><a class="sy-btn pri" href="{{ path('fluxx_run_index', {errors: 'with'}) }}">{{ 'home.failing.see'|trans }} →</a></p>
-
-{% elseif status.state == 'running' %}
-{% set run = status.run %}
-<h1>{{ 'home.running.title'|trans }}</h1>
-<p class="fx-hello-text"><a href="{{ path('fluxx_workflow_run_show', {workflowCode: run.workflowCode, runId: run.runId}) }}">{{ run.workflowName ?? run.workflowCode }}</a>
-{% if status.currentStepName %}{{ 'home.running.step'|trans({'%step%': status.currentStepName, '%index%': run.completedSteps + 1, '%total%': run.totalSteps, '%duration%': run.durationLabel}) }}{% else %}{{ 'home.running.started'|trans({'%duration%': run.durationLabel}) }}{% endif %}
-{% if status.runningCount > 1 %}<a href="{{ path('fluxx_run_active') }}">{{ 'home.running.others'|trans({'%count%': status.runningCount - 1}) }}</a>{% endif %}</p>
-{% if status.segments is not empty %}
-<div class="fx-hello-steps" role="img" aria-label="{{ 'home.running.progress'|trans({'%index%': run.completedSteps + 1, '%total%': run.totalSteps}) }}" style="--steps: {{ status.segments|length }}">{% for segment in status.segments %}<span class="{{ segment }}"></span>{% endfor %}</div>
-{% else %}
-<div class="fx-hello-bar" role="img" aria-label="{{ run.progressPercent|round }} %"><span style="width: {{ run.progressPercent }}%"></span></div>
-{% endif %}
-
+<h1 class="bad">{{ 'home.failing.title'|trans({'%count%': status.problems|length}) }}</h1>
+<p>{{ 'home.failing.since'|trans({'%time%': since|date(since|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'Y-m-d H:i')}) }} {{ 'home.today'|trans({'%count%': pulse.total, '%runs%': pulse.total|sy_number}) }}{{ 'home.going'|trans({'%count%': status.runningCount}) }}</p>
 {% elseif status.state == 'empty' %}
 <h1>{{ 'home.empty.title'|trans }}</h1>
-<p class="fx-hello-text">{{ 'home.empty.text'|trans }}</p>
-
+<p>{{ 'home.empty.text'|trans }}</p>
 {% else %}
-{% set last = status.lastWorkflow %}
 <h1>{{ 'home.calm.title'|trans }}</h1>
-<p class="fx-hello-text">{{ 'home.calm.text'|trans }}{% if last %} {{ 'home.calm.last'|trans }} <a href="{{ path('fluxx_workflow_show', {code: last.code}) }}">{{ last.name }}</a> {{ 'home.calm.at'|trans({'%time%': last.lastExecutionAt|date('H:i')}) }}{% endif %}</p>
+<p>{{ 'home.calm.text'|trans }} {{ 'home.today'|trans({'%count%': pulse.total, '%runs%': pulse.total|sy_number}) }}{{ 'home.going'|trans({'%count%': status.runningCount}) }}</p>
 {% endif %}
+</div>
+{{ sy_live('standard', {key: 'fluxx-home'}) }}
+</header>
+
+<section class="sy-panel" data-refresh-region="home-day">
+<div class="sy-ph"><h2>{{ 'home.day.title'|trans }} <small>{{ 'home.day.sub'|trans }}</small></h2>{% if pulse.peak %}<span class="sub">{{ 'home.day.peak'|trans({'%count%': pulse.peak.count|sy_number, '%time%': '%02d:00'|format(pulse.peak.hour)}) }}</span>{% endif %}</div>
+{{ sy_pulse(pulse, {label: 'home.day.label'|trans({'%count%': pulse.total, '%failed%': pulse.failures})}) }}
+</section>
+
+<div class="sy-split even" data-refresh-region="home-lists">
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'home.todo.title'|trans }}{% if status.problems|length > 0 %} <small>{{ status.problems|length }}</small>{% endif %}</h2></div>
+{% if status.problems is empty %}
+<p class="sy-empty">{{ 'home.todo.none'|trans }}{% if status.recoveredToday > 0 %} {{ 'home.todo.recovered'|trans({'%count%': status.recoveredToday}) }}{% endif %}</p>
+{% else %}
+<div class="sy-feed big">
+{% for problem in status.shownProblems %}
+<a class="sy-feed-row" href="{{ problem.url }}"><span class="sy-dot bad" aria-hidden="true"></span><span><b>{{ problem.label }}</b>{% if problem.detail %}<span class="what" title="{{ problem.detail }}">{{ problem.detail }}</span>{% endif %}</span><time datetime="{{ problem.at|date('c') }}">{{ problem.at|date(problem.at|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'd/m H:i') }}</time></a>
+{% endfor %}
+</div>
+<a class="sy-feed-more" href="{{ path('fluxx_run_index', {errors: 'with'}) }}">{{ 'home.todo.more'|trans({'%count%': status.problems|length}) }} →</a>
+{% endif %}
+</section>
+
+<section class="sy-panel">
+<div class="sy-ph"><h2>{{ 'home.now.title'|trans }}</h2></div>
+{% if status.rows is empty %}
+<p class="sy-empty">{{ 'home.now.none'|trans }}</p>
+{% else %}
+<div class="sy-feed big">
+{% for row in status.rows %}
+<a class="sy-feed-row" href="{{ row.url }}"><span class="sy-dot {{ row.tone }}" aria-hidden="true"></span><span><b>{{ row.name }}</b><span class="what">{{ row.what }}</span></span>{% if row.at %}<time datetime="{{ row.at|date('c') }}">{{ row.at|date(row.at|date('Y-m-d') == 'now'|date('Y-m-d') ? 'H:i' : 'd/m H:i') }}</time>{% else %}<span></span>{% endif %}</a>
+{% endfor %}
+</div>
+{% endif %}
+<a class="sy-feed-more" href="{{ path('fluxx_run_index') }}">{{ 'home.now.more'|trans }} →</a>
+</section>
+</div>
 </div>
 {% endblock %}

@@ -19,6 +19,9 @@ final class SystemHealth implements ResetInterface
 {
     private ?SystemHealthView $view = null;
 
+    /** @var array<string, bool> whether a table exists, looked for once per process: a missing one stays missing until a deploy */
+    private array $tables = [];
+
     public function __construct(
         private readonly RuntimeInspector $runtimeInspector,
         private readonly Connection $connection,
@@ -430,6 +433,12 @@ final class SystemHealth implements ResetInterface
     private function failedMessageCount(): int
     {
         try {
+            // Asked before counting: on PostgreSQL a query on a missing table is logged as an error every minute, and
+            // aborts the transaction it runs in.
+            if (!$this->tableExists('messenger_messages')) {
+                return 0;
+            }
+
             return (int) $this->connection->fetchOne("SELECT COUNT(*) FROM messenger_messages WHERE queue_name = 'failed'");
         } catch (\Throwable) {
             return 0;
@@ -536,9 +545,7 @@ final class SystemHealth implements ResetInterface
     private function executedMigrationCount(): ?int
     {
         try {
-            $schemaManager = $this->connection->createSchemaManager();
-
-            if (!$schemaManager->tablesExist(['doctrine_migration_versions'])) {
+            if (!$this->tableExists('doctrine_migration_versions')) {
                 return null;
             }
 
@@ -546,6 +553,29 @@ final class SystemHealth implements ResetInterface
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * One query on the table's name: the schema manager lists every table in four queries, and a host that boots the
+     * kernel for each request (php-fpm, php -S) would pay that on every page that shows the system block.
+     */
+    private function tableExists(string $table): bool
+    {
+        if (isset($this->tables[$table])) {
+            return $this->tables[$table];
+        }
+        $platform = $this->connection->getDatabasePlatform();
+        $sql = match (true) {
+            $platform instanceof PostgreSQLPlatform => 'SELECT CASE WHEN to_regclass(?) IS NULL THEN 0 ELSE 1 END',
+            $platform instanceof AbstractMySQLPlatform => 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?',
+            $platform instanceof SQLitePlatform => "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
+            default => null,
+        };
+        $found = null === $sql
+            ? $this->connection->createSchemaManager()->tablesExist([$table])
+            : is_numeric($count = $this->connection->fetchOne($sql, [$table])) && (int) $count > 0;
+
+        return $this->tables[$table] = $found;
     }
 
     private function countMigrationFiles(string $path): ?int
