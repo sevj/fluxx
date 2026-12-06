@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-06
+
 ### Fixed
 - The system health works out each of its facts (database size, cache and log directory sizes, disk, migrations) only
   when a page shows it. The alert signals and the suite's health read the checks alone, and the suite's general page
