@@ -66,7 +66,7 @@ final class SystemHealth implements ResetInterface
                 overallState: 'critical',
                 refreshedAt: $refreshedAt,
                 summary: $summary,
-                facts: $this->buildFacts($summary),
+                facts: $this->buildFacts(),
                 metrics: $this->buildMetrics($summary, $findings),
                 checks: $this->buildChecks($summary, $workers, $activeLocks, $findings, false, $refreshedAt),
                 findings: $findings,
@@ -181,7 +181,7 @@ final class SystemHealth implements ResetInterface
             overallState: $overallState,
             refreshedAt: $refreshedAt,
             summary: $summary,
-            facts: $this->buildFacts($summary),
+            facts: $this->buildFacts(),
             metrics: $this->buildMetrics($summary, $findings),
             checks: $this->buildChecks($summary, $workers, $activeLocks, $findings, true, $refreshedAt),
             findings: $findings,
@@ -191,26 +191,23 @@ final class SystemHealth implements ResetInterface
     }
 
     /**
-     * @param array<string, mixed> $summary
+     * Each fact worked out when a page shows it: the database and directory sizes cost, and the suite's pages show
+     * some of them only, or none.
      *
-     * @return list<SystemHealthFactView>
+     * @return array<string, \Closure(): SystemHealthFactView>
      */
-    private function buildFacts(array $summary): array
+    private function buildFacts(): array
     {
-        $backlogCount = (int) ($summary['backlogCount'] ?? 0);
-        $oldestPendingAgeMs = isset($summary['oldestPendingAgeMs']) ? (int) $summary['oldestPendingAgeMs'] : null;
-        $failedMessageCount = $this->failedMessageCount();
-
         return [
-            new SystemHealthFactView('system_health.fact_php', \PHP_VERSION),
-            new SystemHealthFactView('system_health.fact_symfony', $this->symfonyVersion()),
-            new SystemHealthFactView('system_health.fact_environment', $this->environment),
-            new SystemHealthFactView('system_health.fact_opcache', $this->opcacheStatus(), $this->opcacheEnabled() ? 'default' : 'warning', new TranslatableMessage($this->opcacheEnabled() ? 'system_health.opcache_enabled' : 'system_health.opcache_disabled', [], 'fluxx')),
-            new SystemHealthFactView('system_health.fact_db_size', $this->databaseSize()),
-            new SystemHealthFactView('system_health.fact_cache', $this->formatBytes($this->directorySize($this->projectDir.'/var/cache'))),
-            new SystemHealthFactView('system_health.fact_logs', $this->formatBytes($this->directorySize($this->projectDir.'/var/log'))),
-            new SystemHealthFactView('system_health.fact_disk', $this->diskUsage(), wording: $this->diskUsageWording()),
-            new SystemHealthFactView('system_health.fact_migrations', $this->migrationStatus()),
+            'system_health.fact_php' => static fn (): SystemHealthFactView => new SystemHealthFactView('system_health.fact_php', \PHP_VERSION),
+            'system_health.fact_symfony' => fn (): SystemHealthFactView => new SystemHealthFactView('system_health.fact_symfony', $this->symfonyVersion()),
+            'system_health.fact_environment' => fn (): SystemHealthFactView => new SystemHealthFactView('system_health.fact_environment', $this->environment),
+            'system_health.fact_opcache' => fn (): SystemHealthFactView => new SystemHealthFactView('system_health.fact_opcache', $this->opcacheStatus(), $this->opcacheEnabled() ? 'default' : 'warning', new TranslatableMessage($this->opcacheEnabled() ? 'system_health.opcache_enabled' : 'system_health.opcache_disabled', [], 'fluxx')),
+            'system_health.fact_db_size' => fn (): SystemHealthFactView => new SystemHealthFactView('system_health.fact_db_size', $this->databaseSize()),
+            'system_health.fact_cache' => fn (): SystemHealthFactView => new SystemHealthFactView('system_health.fact_cache', $this->formatBytes($this->directorySize($this->projectDir.'/var/cache'))),
+            'system_health.fact_logs' => fn (): SystemHealthFactView => new SystemHealthFactView('system_health.fact_logs', $this->formatBytes($this->directorySize($this->projectDir.'/var/log'))),
+            'system_health.fact_disk' => fn (): SystemHealthFactView => new SystemHealthFactView('system_health.fact_disk', $this->diskUsage(), wording: $this->diskUsageWording()),
+            'system_health.fact_migrations' => fn (): SystemHealthFactView => new SystemHealthFactView('system_health.fact_migrations', $this->migrationStatus()),
         ];
     }
 
@@ -428,21 +425,6 @@ final class SystemHealth implements ResetInterface
         $status = opcache_get_status(false);
 
         return \is_array($status) && ($status['opcache_enabled'] ?? false) === true;
-    }
-
-    private function failedMessageCount(): int
-    {
-        try {
-            // Asked before counting: on PostgreSQL a query on a missing table is logged as an error every minute, and
-            // aborts the transaction it runs in.
-            if (!$this->tableExists('messenger_messages')) {
-                return 0;
-            }
-
-            return (int) $this->connection->fetchOne("SELECT COUNT(*) FROM messenger_messages WHERE queue_name = 'failed'");
-        } catch (\Throwable) {
-            return 0;
-        }
     }
 
     private function databaseSize(): string

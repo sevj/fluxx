@@ -189,18 +189,18 @@ final class RunWarningsDatabaseTest extends TestCase
         $this->entityManager->persist($corrupted);
         $this->entityManager->flush();
 
-        $steps = $this->recapBuilder()->build(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour'))->erroredRuns()[0]['steps'];
+        [$check, $corrupted] = $this->recapBuilder()->build(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 hour'))->erroredRuns()[0]['steps'];
 
         self::assertSame(
             [
                 ['name' => 'Companies present', 'subject' => null, 'expected' => '12', 'actual' => '10'],
                 ['name' => 'Main role set', 'subject' => null, 'expected' => '4', 'actual' => '3'],
             ],
-            $steps[0]['checkDeviations'],
+            $check['checkDeviations'],
         );
-        self::assertFalse($steps[0]['checkReportUnreadable']);
-        self::assertSame([], $steps[1]['checkDeviations']);
-        self::assertTrue($steps[1]['checkReportUnreadable']);
+        self::assertFalse($check['checkReportUnreadable']);
+        self::assertSame([], $corrupted['checkDeviations']);
+        self::assertTrue($corrupted['checkReportUnreadable']);
     }
 
     private function storeWarningRun(string $runId): void

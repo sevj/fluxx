@@ -316,7 +316,7 @@ final class FluxxRuntime
                 $this->requestReport($workflowRun, $definition);
             }
 
-            if (null !== $loop && null !== $loopAdvance) {
+            if (null !== $loop) {
                 return $this->stepsAfterLoopAdvance($workflowRun, $definition, $loop->code(), $loopAdvance);
             }
 
