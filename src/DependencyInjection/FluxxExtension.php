@@ -28,6 +28,7 @@ use Fluxx\Switchyard\Link\FluxxLinks;
 use Fluxx\Switchyard\Link\FluxxRunStarts;
 use Fluxx\Switchyard\Mcp\GetRunTool;
 use Fluxx\Switchyard\Mcp\ListRunsTool;
+use Fluxx\Switchyard\Mcp\ListWorkflowsTool;
 use Fluxx\Switchyard\ReferencedRuns;
 use Fluxx\Switchyard\RunEnds;
 use Fluxx\Switchyard\RunSections;
@@ -283,7 +284,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
 
         // Agents read the runs through the suite's MCP server (switchyard-kit 1.10).
         if (interface_exists(AgentToolInterface::class)) {
-            foreach ([ListRunsTool::class, GetRunTool::class] as $tool) {
+            foreach ([ListWorkflowsTool::class, ListRunsTool::class, GetRunTool::class] as $tool) {
                 $container->register($tool, $tool)
                     ->setAutowired(true)
                     ->addTag('switchyard.agent_tool');

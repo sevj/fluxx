@@ -499,6 +499,78 @@ final class WorkflowRunRepository extends ServiceEntityRepository implements Wor
         return $summary;
     }
 
+    /**
+     * Each workflow's runs created in a window, in two queries whatever the number of workflows: the counts, then the
+     * latest run of each, wherever it falls.
+     *
+     * @return array<string, array{runs: int, failed: int, warnings: int, active: int, lastFailedAt: ?\DateTimeImmutable, latest: ?array{runId: string, status: string, createdAt: ?\DateTimeImmutable, errorMessage: ?string}}>
+     */
+    public function summarizeBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $table = $this->tables->name('workflow_run');
+        $connection = $this->getEntityManager()->getConnection();
+        $utc = new \DateTimeZone('UTC');
+        $summary = [];
+
+        foreach ($connection->fetchAllAssociative(
+            'SELECT
+                workflow_name,
+                COUNT(*) AS runs,
+                SUM(CASE WHEN status IN (:failed) THEN 1 ELSE 0 END) AS failed,
+                SUM(CASE WHEN status = :warnings THEN 1 ELSE 0 END) AS warnings,
+                SUM(CASE WHEN status IN (:active) THEN 1 ELSE 0 END) AS active,
+                MAX(CASE WHEN status IN (:failed) THEN COALESCE(finished_at, created_at) ELSE NULL END) AS last_failed_at
+             FROM '.$table.'
+             WHERE created_at >= :from AND created_at <= :to
+             GROUP BY workflow_name',
+            [
+                'failed' => [WorkflowRunStatus::Failed->value, WorkflowRunStatus::PartiallyFailed->value],
+                'warnings' => WorkflowRunStatus::CompletedWithWarnings->value,
+                'active' => [WorkflowRunStatus::Pending->value, WorkflowRunStatus::Running->value, WorkflowRunStatus::Retrying->value, WorkflowRunStatus::Waiting->value, WorkflowRunStatus::Relaunched->value],
+                'from' => $from->setTimezone($utc)->format('Y-m-d H:i:s'),
+                'to' => $to->setTimezone($utc)->format('Y-m-d H:i:s'),
+            ],
+            ['failed' => ArrayParameterType::STRING, 'active' => ArrayParameterType::STRING],
+        ) as $row) {
+            $summary[self::text($row['workflow_name'] ?? null)] = [
+                'runs' => self::number($row['runs'] ?? null),
+                'failed' => self::number($row['failed'] ?? null),
+                'warnings' => self::number($row['warnings'] ?? null),
+                'active' => self::number($row['active'] ?? null),
+                'lastFailedAt' => $this->toDateTimeImmutable($row['last_failed_at'] ?? null),
+                'latest' => null,
+            ];
+        }
+
+        foreach ($connection->fetchAllAssociative(
+            'SELECT run.workflow_name, run.run_id, run.status, run.created_at, run.error_message
+             FROM '.$table.' run
+             JOIN (SELECT workflow_name, MAX(id) AS id FROM '.$table.' GROUP BY workflow_name) latest ON latest.id = run.id',
+        ) as $row) {
+            $name = self::text($row['workflow_name'] ?? null);
+            $summary[$name] ??= ['runs' => 0, 'failed' => 0, 'warnings' => 0, 'active' => 0, 'lastFailedAt' => null, 'latest' => null];
+            $summary[$name]['latest'] = [
+                'runId' => self::text($row['run_id'] ?? null),
+                'status' => self::text($row['status'] ?? null),
+                'createdAt' => $this->toDateTimeImmutable($row['created_at'] ?? null),
+                'errorMessage' => \is_string($row['error_message'] ?? null) ? $row['error_message'] : null,
+            ];
+        }
+        unset($summary['']);
+
+        return $summary;
+    }
+
+    private static function text(mixed $value): string
+    {
+        return \is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function number(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
+    }
+
     public function countByFilters(WorkflowRunFilters $filters): int
     {
         return (int) $this->createFilteredQueryBuilder($filters)

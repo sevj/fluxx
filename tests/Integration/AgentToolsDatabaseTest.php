@@ -18,6 +18,12 @@ use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Repository\WorkflowStepRunRepository;
 use Fluxx\Switchyard\Mcp\GetRunTool;
 use Fluxx\Switchyard\Mcp\ListRunsTool;
+use Fluxx\Switchyard\Mcp\ListWorkflowsTool;
+use Fluxx\Tests\Fixture\FixtureWorkflow;
+use Fluxx\Tests\Fixture\StubExecutableStep;
+use Fluxx\Workflow\SynchronizationRegistry;
+use Fluxx\Workflow\WorkflowDefinition;
+use Fluxx\Workflow\WorkflowStepDefinition;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Switchyard\Kit\Mcp\AgentToolArguments;
@@ -36,6 +42,8 @@ final class AgentToolsDatabaseTest extends TestCase
     private SchemaTool $schemaTool;
     private ListRunsTool $list;
     private GetRunTool $get;
+    private WorkflowRunRepository $runs;
+    private UrlGeneratorInterface $urls;
 
     /** @var list<\Doctrine\ORM\Mapping\ClassMetadata<object>> */
     private array $metadata;
@@ -68,7 +76,8 @@ final class AgentToolsDatabaseTest extends TestCase
         $registry->method('getManagerForClass')->willReturn($this->entityManager);
         $urls = $this->createStub(UrlGeneratorInterface::class);
         $urls->method('generate')->willReturnCallback(static fn (string $name, array $parameters): string => \sprintf('/switchyard/fluxx/workflows/%s/runs/%s', \is_string($parameters['workflowCode'] ?? null) ? $parameters['workflowCode'] : '', \is_string($parameters['runId'] ?? null) ? $parameters['runId'] : ''));
-        $runs = new WorkflowRunRepository($registry);
+        $this->runs = $runs = new WorkflowRunRepository($registry);
+        $this->urls = $urls;
         $this->list = new ListRunsTool($runs, $urls);
         $this->get = new GetRunTool($runs, new WorkflowStepRunRepository($registry), $urls);
     }
@@ -114,6 +123,17 @@ final class AgentToolsDatabaseTest extends TestCase
         self::assertStringContainsString('| 1 | read_orders | completed | 40 | 0 | 12 / 12 |', $run->text);
         self::assertStringNotContainsString('never-shown', $run->text.json_encode($run->data), 'No launch parameter.');
         self::assertSame('fluxx:run:a1b2c3d4e5f60718', $run->data['reference']);
+
+        $step = static fn (string $code): WorkflowStepDefinition => new WorkflowStepDefinition($code, $code, 'read', new StubExecutableStep($code, $code));
+        $workflows = new ListWorkflowsTool(new SynchronizationRegistry([
+            new FixtureWorkflow(new WorkflowDefinition('orders_to_erp', 'Orders to ERP', 'shop', 'erp', [$step('read_orders')])),
+            new FixtureWorkflow(new WorkflowDefinition('catalog_sync', 'Catalog', 'erp', 'shop', [$step('read')])),
+        ]), $this->runs, $this->urls);
+        $listed = $workflows->call(AgentToolArguments::of([], $workflows->definition()->input), $context);
+        self::assertStringContainsString('2 workflows; in the last 24h, 1 had a failed run and 1 did not run.', $listed->text);
+        self::assertStringContainsString('| 2 | 1 (50 %) | 0 | 0 | completed, ', $listed->text, 'Its latest run, whichever it is.');
+        self::assertStringContainsString('| 0 | 0 | 0 | 0 | never ran |', $listed->text);
+        self::assertStringContainsString('orders_to_erp', strstr($listed->text, 'catalog_sync', true) ?: '', 'The failures first.');
 
         $this->expectException(AgentToolFailure::class);
         $this->get->call(AgentToolArguments::of(['run' => 'fluxx:run:0000000000000000'], $this->get->definition()->input), $context);

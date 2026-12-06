@@ -9,6 +9,8 @@ of `README.md` for the definition of the public API.
 ## [Unreleased]
 
 ### Agent tools
+- Added `fluxx_list_workflows`: every workflow with its runs over a window (failed, failure rate, warnings, still
+  going, last failure) and its latest run whatever its date, the most failures first, then those that did not run.
 - Added `fluxx_list_runs` and `fluxx_get_run`, offered to coding agents through the suite's MCP server
   (switchyard-kit 1.10) to users who can open Fluxx: the runs of a window filtered by workflow, status or error, and one
   run step by step with the failing step's error class, message and category (business or technical), what started
