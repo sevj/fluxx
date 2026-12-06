@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-06
+
 ### Added
 - Every route of Fluxx carries the suite's route zone in its defaults, `_zone: Switchyard` and `_subzone: Fluxx`, so a tool
   that groups the application's routes, such as Hotbox, files them under Switchyard › Fluxx with nothing for the host to declare.
@@ -1212,5 +1214,4 @@ replaced by this one.
 ## [1.2.1] - 2026-09-14
 
 ### Added
-- First unit tests covering repositories and runtime views (`tests/` namespace bootstrapped).</content>
-</invoke>
+- First unit tests covering repositories and runtime views (`tests/` namespace bootstrapped).
