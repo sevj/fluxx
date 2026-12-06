@@ -1125,7 +1125,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 23
+			count: 20
 			path: src/Ui/SystemHealth.php
 
 		-
@@ -1136,12 +1136,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$summary of method Fluxx\\Ui\\SystemHealth\:\:buildChecks\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Ui/SystemHealth.php
-
-		-
-			message: '#^Parameter \#1 \$summary of method Fluxx\\Ui\\SystemHealth\:\:buildFacts\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
 			identifier: argument.type
 			count: 2
 			path: src/Ui/SystemHealth.php

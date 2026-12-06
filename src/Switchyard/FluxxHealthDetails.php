@@ -52,10 +52,8 @@ final readonly class FluxxHealthDetails implements ProductHealthDetailsProviderI
     public function facts(): array
     {
         $facts = [];
-        foreach ($this->health->current()->facts() as $fact) {
-            if (\in_array($fact->labelKey(), self::SHARED, true)) {
-                continue;
-            }
+        // The suite shows the shared facts once for every product: they are not even worked out here.
+        foreach ($this->health->current()->factsWithout(self::SHARED) as $fact) {
             $facts[] = new HealthFact(
                 $this->translator->trans($fact->labelKey(), [], 'fluxx'),
                 null === $fact->wording() ? $fact->value() : $fact->wording()->trans($this->translator),

@@ -4,27 +4,30 @@ declare(strict_types=1);
 
 namespace Fluxx\Ui;
 
-final readonly class SystemHealthView
+final class SystemHealthView
 {
+    /** @var array<array-key, SystemHealthFactView> */
+    private array $readFacts = [];
+
     /**
-     * @param list<SystemHealthFactView>    $facts
-     * @param list<SystemHealthMetricView>  $metrics
-     * @param list<SystemHealthCheckView>   $checks
-     * @param list<SystemHealthFindingView> $findings
-     * @param list<array<string, mixed>>    $workers
-     * @param list<array<string, mixed>>    $activeLocks
+     * @param array<SystemHealthFactView|\Closure(): SystemHealthFactView> $facts       by label key (or listed), each one worked out when shown: the database and directory sizes cost
+     * @param list<SystemHealthMetricView>                                 $metrics
+     * @param list<SystemHealthCheckView>                                  $checks
+     * @param list<SystemHealthFindingView>                                $findings
+     * @param list<array<string, mixed>>                                   $workers
+     * @param list<array<string, mixed>>                                   $activeLocks
      */
     public function __construct(
-        private bool $ok,
-        private string $overallState,
-        private \DateTimeImmutable $refreshedAt,
-        private array $summary,
-        private array $facts,
-        private array $metrics,
-        private array $checks,
-        private array $findings,
-        private array $workers,
-        private array $activeLocks,
+        private readonly bool $ok,
+        private readonly string $overallState,
+        private readonly \DateTimeImmutable $refreshedAt,
+        private readonly array $summary,
+        private readonly array $facts,
+        private readonly array $metrics,
+        private readonly array $checks,
+        private readonly array $findings,
+        private readonly array $workers,
+        private readonly array $activeLocks,
     ) {
     }
 
@@ -56,7 +59,27 @@ final readonly class SystemHealthView
      */
     public function facts(): array
     {
-        return $this->facts;
+        return $this->factsWithout([]);
+    }
+
+    /**
+     * The facts but these, the ones left out never worked out.
+     *
+     * @param list<string> $labelKeys
+     *
+     * @return list<SystemHealthFactView>
+     */
+    public function factsWithout(array $labelKeys): array
+    {
+        $facts = [];
+        foreach ($this->facts as $key => $fact) {
+            if (\in_array($key, $labelKeys, true)) {
+                continue;
+            }
+            $facts[] = $this->readFacts[$key] ??= $fact instanceof \Closure ? $fact() : $fact;
+        }
+
+        return $facts;
     }
 
     /**

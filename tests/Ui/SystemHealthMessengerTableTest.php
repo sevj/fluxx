@@ -32,11 +32,14 @@ final class SystemHealthMessengerTableTest extends TestCase
         $inspector->method('snapshot')->willReturn([]);
         $health = new SystemHealth($inspector, $connection, sys_get_temp_dir(), 'test');
 
-        $health->current();
+        self::assertNotSame([], $health->current()->checks());
+        self::assertSame([], array_values(array_filter($logger->sql, static fn (string $sql): bool => str_contains($sql, 'sqlite_master'))), 'The checks alone look for no table: the facts are worked out when shown.');
+
+        $health->current()->facts();
         $health->reset();
-        $health->current();
+        $health->current()->facts();
 
         self::assertSame([], array_values(array_filter($logger->sql, static fn (string $sql): bool => str_contains($sql, 'FROM messenger_messages'))));
-        self::assertCount(2, array_filter($logger->sql, static fn (string $sql): bool => str_contains($sql, 'sqlite_master')), 'One query per table looked for (transport, migrations), not the list of every table, and only once.');
+        self::assertCount(1, array_filter($logger->sql, static fn (string $sql): bool => str_contains($sql, 'sqlite_master')), 'One query for the table looked for (migrations), not the list of every table, and only once.');
     }
 }
