@@ -105,7 +105,8 @@ final readonly class GetRunTool implements AgentToolInterface
                 ],
             ];
             $steps[] = $entry;
-            if (null === $failing && \in_array($step->status(), self::FAILED, true)) {
+            // The last one: a loop that failed comes before the iteration whose step failed, and only repeats its error.
+            if (\in_array($step->status(), self::FAILED, true)) {
                 $failing = $step;
             }
             $rows[] = [
