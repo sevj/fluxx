@@ -50,8 +50,8 @@
 <a class="sy-tr" role="row" href="{{ path('fluxx_workflow_show', {'code': workflow.code}) }}" data-workflow-item data-search-text="{{ [workflow.name, workflow.code, workflow.sourceSystem, workflow.targetSystem, workflow.description, group.category]|join(' ')|lower }}">
 <span role="cell" class="cell-stack"><span class="sy-cell-label">{{ 'workflow_index.workflow'|trans }}</span><span class="strong">{{ workflow.name }}</span>{% if workflow.description %}<small>{{ workflow.description }}</small>{% endif %}</span>
 <span role="cell"><span class="sy-cell-label">{{ 'workflow_index.code'|trans }}</span>{{ workflow.code }}</span>
-<span role="cell"><span class="sy-cell-label">{{ 'workflow_index.source_system'|trans }}</span><span class="sy-chip">{{ workflow.sourceSystem }}</span></span>
-<span role="cell"><span class="sy-cell-label">{{ 'workflow_index.target_system'|trans }}</span><span class="sy-chip">{{ workflow.targetSystem }}</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'workflow_index.source_system'|trans }}</span><span class="sy-chip" title="{{ workflow.sourceSystem }}">{{ workflow.sourceSystem }}</span></span>
+<span role="cell"><span class="sy-cell-label">{{ 'workflow_index.target_system'|trans }}</span><span class="sy-chip" title="{{ workflow.targetSystem }}">{{ workflow.targetSystem }}</span></span>
 <span role="cell" class="r"><span class="sy-cell-label">{{ 'workflow_index.execution_count'|trans }}</span>{{ workflow.executionCount|sy_number }}</span>
 <span role="cell" class="r"><span class="sy-cell-label">{{ 'workflow_index.error_count'|trans }}</span><span class="sy-count{{ workflow.errorCount > 0 ? ' bad' : '' }}">{{ workflow.errorCount|sy_number }}</span></span>
 <span role="cell" class="fx-nowrap"><span class="sy-cell-label">{{ 'workflow_index.last_execution'|trans }}</span>{% if workflow.lastExecutionAt %}{{ workflow.lastExecutionAt|date('Y-m-d H:i') }}{% else %}<span class="sy-mu">{{ 'workflow_index.never'|trans }}</span>{% endif %}</span>
