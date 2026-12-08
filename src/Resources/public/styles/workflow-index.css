@@ -28,8 +28,16 @@ body { font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
     color: var(--sy-bad);
 }
 
-.fx-nowrap,
+.fx-nowrap {
+    white-space: nowrap;
+}
+
+/* A long system name (a producer, an agency) is cut short; the full name is in the title. */
 .fx-workflows .sy-chip {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 

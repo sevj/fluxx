@@ -8,6 +8,12 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-09
+
+### Fixed
+- In the workflows list, a long source or target system (a producer's full name) no longer spills into the next
+  column: it is cut short with an ellipsis, and its full name shows on hover.
+
 ## [2.6.1] - 2026-12-06
 
 ### Fixed

@@ -18,8 +18,10 @@ use Fluxx\Ui\HomeStatusView;
 use Fluxx\Ui\RunReportView;
 use Fluxx\Ui\RunTimelineStepView;
 use Fluxx\Ui\RunTimelineView;
+use Fluxx\Ui\WorkflowCatalogPage;
 use Fluxx\Ui\WorkflowChoiceView;
 use Fluxx\Ui\WorkflowExecutionStepOverview;
+use Fluxx\Ui\WorkflowOverview;
 use Fluxx\Ui\WorkflowStatisticsPointView;
 use Fluxx\Ui\WorkflowStatisticsRangeView;
 use Fluxx\Ui\WorkflowStatisticsView;
@@ -560,6 +562,20 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringNotContainsString('sy-kpi', $html, 'No figures grid on the home page.');
         self::assertStringNotContainsString('<form', $html, 'Nothing is done from the home page.');
         self::assertSame(1, substr_count($html, '<button'), 'The only button pauses the live indicator.');
+    }
+
+    #[Test]
+    public function aLongSystemNameInTheWorkflowsListKeepsItsFullNameInItsTitle(): void
+    {
+        $producer = 'BRGM, ministère de la Transition écologique (Géorisques)';
+        $html = $this->twig(admin: false)->render('@Fluxx/workflow/index.html.twig', [
+            'workflowPage' => new WorkflowCatalogPage([new WorkflowOverview('import_clay', 'Clay zones', $producer, 'Datacenter', null, 0, 0, null, category: 'Imports')], 1, 25, 1, 1),
+            'searchQuery' => '',
+        ]);
+
+        // The stylesheet cuts the chip short (.fx-workflows .sy-chip); the title keeps what it hides.
+        self::assertStringContainsString('<span class="sy-chip" title="BRGM, ministère de la Transition écologique (Géorisques)">BRGM, ministère de la Transition écologique (Géorisques)</span>', $html);
+        self::assertStringContainsString('<span class="sy-chip" title="Datacenter">Datacenter</span>', $html);
     }
 
     #[Test]
