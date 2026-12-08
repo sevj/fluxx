@@ -26,6 +26,9 @@ use Fluxx\Switchyard\Inbound\InboundReceptions;
 use Fluxx\Switchyard\Inbound\InboundRunEnd;
 use Fluxx\Switchyard\Link\FluxxLinks;
 use Fluxx\Switchyard\Link\FluxxRunStarts;
+use Fluxx\Switchyard\Mcp\GetRunTool;
+use Fluxx\Switchyard\Mcp\ListRunsTool;
+use Fluxx\Switchyard\Mcp\ListWorkflowsTool;
 use Fluxx\Switchyard\ReferencedRuns;
 use Fluxx\Switchyard\RunEnds;
 use Fluxx\Switchyard\RunSections;
@@ -50,6 +53,7 @@ use Switchyard\Kit\Doctrine\UtcDateTimeImmutableType;
 use Switchyard\Kit\Health\HealthCheckProviderInterface;
 use Switchyard\Kit\Health\ProductHealthDetailsProviderInterface;
 use Switchyard\Kit\Link\LinkCauseResolverInterface;
+use Switchyard\Kit\Mcp\AgentToolInterface;
 use Switchyard\Kit\Product\ProductInterface;
 use Switchyard\Kit\Search\SearchProviderInterface;
 use Switchyard\Kit\Summary\ProductSummaryProviderInterface;
@@ -276,6 +280,15 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
             $container->register(FluxxCausedRuns::class, FluxxCausedRuns::class)
                 ->setAutowired(true)
                 ->addTag('switchyard.caused_objects_provider');
+        }
+
+        // Agents read the runs through the suite's MCP server (switchyard-kit 1.10).
+        if (interface_exists(AgentToolInterface::class)) {
+            foreach ([ListWorkflowsTool::class, ListRunsTool::class, GetRunTool::class] as $tool) {
+                $container->register($tool, $tool)
+                    ->setAutowired(true)
+                    ->addTag('switchyard.agent_tool');
+            }
         }
 
         // The other products' sections on a run's page (Signalbox's partner calls), one tab each.
