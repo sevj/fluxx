@@ -8,7 +8,7 @@ use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Repository\WorkflowRunRepository;
 
-final readonly class DailyWorkflowRecapBuilder
+final readonly class RunsRecapBuilder
 {
     public function __construct(
         private WorkflowRunRepository $workflowRunRepository,
@@ -16,7 +16,7 @@ final readonly class DailyWorkflowRecapBuilder
     ) {
     }
 
-    public function build(\DateTimeImmutable $from, \DateTimeImmutable $to): DailyWorkflowRecap
+    public function build(\DateTimeImmutable $from, \DateTimeImmutable $to): RunsRecap
     {
         $runs = $this->workflowRunRepository->findCreatedBetween($from, $to);
         $stepSummary = $this->workflowStepRunStatistics->summarizeByWorkflowRuns($runs);
@@ -56,7 +56,7 @@ final readonly class DailyWorkflowRecapBuilder
             }
         }
 
-        return new DailyWorkflowRecap(
+        return new RunsRecap(
             from: $from,
             to: $to,
             statusCounts: $statusCounts,

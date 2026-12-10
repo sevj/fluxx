@@ -229,12 +229,6 @@ parameters:
 			path: src/Command/SelfHealCommand.php
 
 		-
-			message: '#^Parameter \$recipients of class Fluxx\\Settings\\DailyRecapSettings constructor expects list\<string\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Command/SendDailyWorkflowRecapCommand.php
-
-		-
 			message: '#^Parameter \#1 \$values of method Fluxx\\Operations\\WorkflowRunFilterFactory\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
@@ -532,19 +526,19 @@ parameters:
 			message: '#^Parameter \#1 \$array \(list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
 			count: 2
-			path: src/Reporting/DailyWorkflowRecapBuilder.php
+			path: src/Reporting/RunsRecapBuilder.php
 
 		-
-			message: '#^Parameter \#2 \$stepRuns of method Fluxx\\Reporting\\DailyWorkflowRecapBuilder\:\:erroredRun\(\) expects list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>, list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\> given\.$#'
+			message: '#^Parameter \#2 \$stepRuns of method Fluxx\\Reporting\\RunsRecapBuilder\:\:erroredRun\(\) expects list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>, list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\> given\.$#'
 			identifier: argument.type
 			count: 1
-			path: src/Reporting/DailyWorkflowRecapBuilder.php
+			path: src/Reporting/RunsRecapBuilder.php
 
 		-
-			message: '#^Parameter \#2 \$stepRuns of method Fluxx\\Reporting\\DailyWorkflowRecapBuilder\:\:warningRun\(\) expects list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>, list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\> given\.$#'
+			message: '#^Parameter \#2 \$stepRuns of method Fluxx\\Reporting\\RunsRecapBuilder\:\:warningRun\(\) expects list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>, list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\> given\.$#'
 			identifier: argument.type
 			count: 1
-			path: src/Reporting/DailyWorkflowRecapBuilder.php
+			path: src/Reporting/RunsRecapBuilder.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -2402,18 +2396,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#3 \$path of class Twig\\Source constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Twig/TemplateRenderingTest.php
-
-		-
-			message: '#^Parameter \$erroredRuns of class Fluxx\\Reporting\\DailyWorkflowRecap constructor expects list\<array\{runId\: string, workflow\: string, status\: string, createdAt\: DateTimeImmutable, error\: string\|null, steps\: list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>\}\>, array\{array\{runId\: ''run\-f'', workflow\: ''contacts'', status\: ''failed'', createdAt\: DateTimeImmutable, error\: ''x'', steps\: array\{array\{code\: ''verify'', type\: ''check'', status\: string, processed\: 1, success\: 1, errors\: 0, durationMs\: 10, memoryPeakBytes\: null, \.\.\.\}, array\{code\: ''verify'', type\: ''check'', status\: string, processed\: 1, success\: 1, errors\: 0, durationMs\: 10, memoryPeakBytes\: null, \.\.\.\}\}\}\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Twig/TemplateRenderingTest.php
-
-		-
-			message: '#^Parameter \$warningRuns of class Fluxx\\Reporting\\DailyWorkflowRecap constructor expects list\<array\{runId\: string, workflow\: string, status\: string, createdAt\: DateTimeImmutable, warningCount\: int, steps\: list\<array\{code\: string, type\: string, status\: string, processed\: int, success\: int, errors\: int, durationMs\: int\|null, memoryPeakBytes\: int\|null, \.\.\.\}\>\}\>, array\{array\{runId\: ''run\-w'', workflow\: ''contacts'', status\: ''completed_with…'', createdAt\: DateTimeImmutable, warningCount\: 1, steps\: array\{array\{code\: ''verify'', type\: ''check'', status\: string, processed\: 1, success\: 1, errors\: 0, durationMs\: 10, memoryPeakBytes\: null, \.\.\.\}\}\}\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Twig/TemplateRenderingTest.php

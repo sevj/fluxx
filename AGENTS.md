@@ -45,9 +45,9 @@ docker compose run --rm php sh -c 'composer cs-fix && cp -a src tests /src/'   #
   | `Persistence` | `FluxxSchema` (the tables for `switchyard:setup` and `fluxx:setup`), `FluxxTables` (table names with the prefix), `TablePrefixListener` |
   | `Runtime` | What runs the workers: the Fluxx transports (`FluxxTransports`, the Redis connection factory), worker states and heartbeats, the runtime snapshot, rate limiters |
   | `Operations` | Operator and repair actions: retry, cancel, run listing, stale lock release, lost step redispatch, pending message reclaim, dead consumer purge, orphan run finishing |
-  | `Reporting` | The daily recap (built, then mailed) and step statistics |
+  | `Reporting` | What a period's runs add up to (Fluxx's sections of the suite's digests) and step statistics |
   | `Observer` | Pushing run reports and health snapshots to a Fluxx Observer instance |
-  | `Settings` | Settings edited on the screens (runtime, daily recap), stored in `fluxx_setting` |
+  | `Settings` | Settings edited on the screens (runtime), stored in `fluxx_setting` |
   | `Switchyard` | Everything the suite sees: product, navigation, health, summary, activity, search, alert types and signals, recurring tasks and schedulable targets for Headway, links and causes, Tollbooth inbound |
   | `Ui` | View models the controllers hand to the templates |
   | `Controller`, `Twig`, `Http` | Screens and polling endpoints, Twig extensions, redirect targets |

@@ -216,7 +216,7 @@ return new WorkflowStepResult(checkReport: new CheckReport([
 ]));
 ```
 
-A check only reads. It never fails the run: deviations end it `completed_with_warnings`, listed in the daily recap. A condition that must stop the run belongs in a regular step that throws. A check step that returns no result fails.
+A check only reads. It never fails the run: deviations end it `completed_with_warnings`, listed on the run's page and in the suite's digests. A condition that must stop the run belongs in a regular step that throws. A check step that returns no result fails.
 
 A **run report** is built for every run that ends `completed` or `completed_with_warnings`, when the definition has `report: new Report\WorkflowReportConfiguration()` (optionally with section classes, see `extending.md`). Each step describes what it did through `report:`:
 

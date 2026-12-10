@@ -15,7 +15,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\Enum\WorkflowRunStatus;
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowStepRun;
-use Fluxx\Reporting\DailyWorkflowRecapBuilder;
+use Fluxx\Reporting\RunsRecapBuilder;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Ui\WorkflowRunFilters;
@@ -242,8 +242,8 @@ final class RunWarningsDatabaseTest extends TestCase
         return new WorkflowRunRepository($this->registry());
     }
 
-    private function recapBuilder(): DailyWorkflowRecapBuilder
+    private function recapBuilder(): RunsRecapBuilder
     {
-        return new DailyWorkflowRecapBuilder($this->runRepository(), new WorkflowStepRunStatistics($this->registry()));
+        return new RunsRecapBuilder($this->runRepository(), new WorkflowStepRunStatistics($this->registry()));
     }
 }

@@ -16,7 +16,6 @@
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
         "symfony/http-kernel": "^7.4 || ^8.0",
-        "symfony/mailer": "^7.4 || ^8.0",
         "symfony/messenger": "^7.4 || ^8.0",
         "symfony/polyfill-php86": "^1.36",
         "symfony/password-hasher": "^7.4 || ^8.0",
@@ -61,7 +60,7 @@
         "phpunit/phpunit": "^12.4 || ^13.0",
         "psr/log": "^3.0",
         "symfony/validator": "^7.4 || ^8.0",
-        "sevj/switchyard-contracts": "^1.7"
+        "sevj/switchyard-contracts": "^1.8"
     },
     "scripts": {
         "test": "phpunit",

@@ -12,6 +12,7 @@ use Fluxx\StepType\StepTypeProviderInterface;
 use Fluxx\Switchyard\FluxxActivityProvider;
 use Fluxx\Switchyard\FluxxAlertTypes;
 use Fluxx\Switchyard\FluxxCausedRuns;
+use Fluxx\Switchyard\FluxxDigestSections;
 use Fluxx\Switchyard\FluxxHealthDetails;
 use Fluxx\Switchyard\FluxxHealthProvider;
 use Fluxx\Switchyard\FluxxNavigation;
@@ -41,6 +42,7 @@ use Fluxx\Workflow\WorkflowInterface;
 use Switchyard\Contracts\Correlation\CausedObjectsProviderInterface;
 use Switchyard\Contracts\Correlation\CurrentCauseProviderInterface;
 use Switchyard\Contracts\Correlation\ObjectSectionProviderInterface;
+use Switchyard\Contracts\Digest\DigestSectionProviderInterface;
 use Switchyard\Contracts\Inbound\ReceptionFeedInterface;
 use Switchyard\Contracts\Link\CurrentOriginProviderInterface;
 use Switchyard\Contracts\Link\LinkActivityProviderInterface;
@@ -322,6 +324,14 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                 ->setAutowired(true)
                 ->addTag('doctrine.event_listener', ['event' => 'postUpdate'])
                 ->addTag('doctrine.event_listener', ['event' => 'postFlush']);
+        }
+
+        // Fluxx's sections of the suite's digests (Flagman).
+        if (interface_exists(DigestSectionProviderInterface::class)) {
+            $container->register(FluxxDigestSections::class, FluxxDigestSections::class)
+                ->setAutowired(true)
+                ->addTag('switchyard.digest_section_provider')
+                ->addTag('kernel.reset', ['method' => 'reset']);
         }
 
         if (interface_exists(AlertTypeProviderInterface::class)) {

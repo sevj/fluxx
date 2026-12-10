@@ -38,7 +38,7 @@ fluxx:
         timeout_seconds: 10
 ```
 
-The daily recap (recipients, sender) and the runtime defaults are also editable on Fluxx's configuration page, stored in the `fluxx_setting` table; the YAML values are the defaults.
+The runtime defaults are also editable on Fluxx's configuration page, stored in the `fluxx_setting` table; the YAML values are the defaults.
 
 ## Environment variables
 

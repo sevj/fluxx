@@ -8,6 +8,27 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-10
+
+### Added
+- Fluxx gives two sections to the suite's digests (Flagman), through switchyard-contracts'
+  `Digest\DigestSectionProviderInterface`: **Runs** (the runs of the period by status, the average step, and the
+  runs that failed or ended with warnings, with a link to each) and **Workflows** (the runs and failures of each
+  workflow), for any period, in the reader's language. They are registered
+  when switchyard-contracts 1.8 is installed.
+
+### Removed
+- The daily recap: the `fluxx:workflow:daily-recap` command, the "Daily recap" tab of the configuration screen, its
+  e-mail and its settings. Flagman's digests take over, with Fluxx's Runs and Workflows sections. The configuration
+  screen keeps the runtime defaults alone, and `/switchyard/fluxx/settings` leads to it. Fluxx no longer requires
+  `symfony/mailer`. The command and the screen were operator tools, outside the public API.
+
+### Upgrade notes
+- Remove the cron line that ran `fluxx:workflow:daily-recap`: the command no longer exists. To keep the recap, create
+  a daily digest in Flagman (`/switchyard/flagman/digests`) with Fluxx's Runs and Workflows sections, to the recap's
+  recipients. The recap's settings stay in `fluxx_setting` under `daily_workflow_recap`, read by nothing; the row can
+  be deleted.
+
 ## [2.7.0] - 2026-12-09
 
 ### Added

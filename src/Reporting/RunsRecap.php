@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Fluxx\Reporting;
 
-final readonly class DailyWorkflowRecap
+final readonly class RunsRecap
 {
     /**
      * @param array<string, int>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           $statusCounts
