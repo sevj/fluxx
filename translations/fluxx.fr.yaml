@@ -15,6 +15,8 @@ settings:
     save: Enregistrer
     daily_recap_title: Récapitulatif quotidien
     daily_recap_description: Envoie un résumé quotidien des exécutions de workflows par e-mail.
+    daily_recap_deprecated_title: "Remplacé par les digests de Flagman."
+    daily_recap_deprecated: "Ce récap est déprécié et disparaît dans Fluxx 3.0. Créez un digest dans Flagman avec les sections Exécutions et Workflows de Fluxx, pour les mêmes destinataires, puis désactivez ce récap."
     daily_recap_enabled: Activer le récapitulatif quotidien
     daily_recap_enabled_help: Lorsqu'activé, un e-mail de récapitulatif est envoyé selon la planification configurée.
     send_empty_report: Envoyer le rapport vide

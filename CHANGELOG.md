@@ -8,6 +8,23 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+### Added
+- Fluxx gives two sections to the suite's digests (Flagman), through switchyard-contracts'
+  `Digest\DigestSectionProviderInterface`: **Runs** (the runs of the period by status, the average step, and the
+  runs that failed or ended with warnings, with a link to each) and **Workflows** (the runs and failures of each
+  workflow). They show what the daily recap shows, for any period, in the reader's language. They are registered
+  when switchyard-contracts 1.8 is installed.
+
+### Deprecated
+- The daily recap (`fluxx:workflow:daily-recap`, the "Daily recap" tab of the configuration screen,
+  `DailyWorkflowRecapMailer`) is deprecated and removed in Fluxx 3.0: Flagman's digests take over. The command and
+  the screen say so.
+
+### Upgrade notes
+- To replace the daily recap: in Flagman (`/switchyard/flagman/digests`), create a daily digest with Fluxx's Runs and
+  Workflows sections, to the recap's recipients, at the time the recap's cron ran; then turn the recap off in
+  Fluxx's configuration and remove its cron line.
+
 ## [2.7.0] - 2026-12-09
 
 ### Added

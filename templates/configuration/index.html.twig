@@ -46,6 +46,7 @@
 <input type="hidden" name="_section" value="daily_recap">
 <input type="hidden" name="_token" value="{{ csrf_token('fluxx.configuration.daily_recap') }}">
 <p class="fx-form-intro">{{ 'settings.daily_recap_description'|trans }}</p>
+<div class="sy-notice warning"><span class="sy-dot warning"></span><div><b>{{ 'settings.daily_recap_deprecated_title'|trans }}</b> {{ 'settings.daily_recap_deprecated'|trans }}</div></div>
 <div class="fx-form-grid">
 <label class="sy-switch"><input type="checkbox" name="enabled" value="1"{{ dailyRecapSettings.enabled ? ' checked' : '' }}><span class="knob"></span><span class="txt"><b>{{ 'settings.daily_recap_enabled'|trans }}</b><small>{{ 'settings.daily_recap_enabled_help'|trans }}</small></span></label>
 <label class="sy-switch"><input type="checkbox" name="send_empty_report" value="1"{{ dailyRecapSettings.sendEmptyReport ? ' checked' : '' }}><span class="knob"></span><span class="txt"><b>{{ 'settings.send_empty_report'|trans }}</b><small>{{ 'settings.send_empty_report_help'|trans }}</small></span></label>

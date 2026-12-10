@@ -15,9 +15,14 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'fluxx:workflow:daily-recap', description: 'Send a daily workflow execution recap email.')]
+/**
+ * @deprecated since Fluxx 2.8, removed in 3.0: Flagman's digests, with Fluxx's sections, take over
+ */
+#[AsCommand(name: 'fluxx:workflow:daily-recap', description: 'Send a daily workflow execution recap email (deprecated: use a Flagman digest).')]
 final class SendDailyWorkflowRecapCommand extends Command
 {
+    public const string DEPRECATED = "The daily recap is deprecated since Fluxx 2.8 and removed in 3.0: create a digest in Flagman (/switchyard/flagman/digests) with Fluxx's Runs and Workflows sections, to the same recipients.";
+
     public function __construct(
         private readonly DailyRecapSettingsManager $settingsManager,
         private readonly DailyWorkflowRecapBuilder $recapBuilder,
@@ -39,6 +44,7 @@ final class SendDailyWorkflowRecapCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+        $io->note(self::DEPRECATED);
         $settings = $this->settingsManager->get();
         $recipients = $input->getOption('recipient');
 

@@ -15,6 +15,8 @@ settings:
     save: Save
     daily_recap_title: Daily recap
     daily_recap_description: Send a daily summary of workflow runs by email.
+    daily_recap_deprecated_title: "Replaced by Flagman's digests."
+    daily_recap_deprecated: "This recap is deprecated and goes away in Fluxx 3.0. Create a digest in Flagman with Fluxx's Runs and Workflows sections, to the same recipients, then turn this recap off."
     daily_recap_enabled: Enable daily recap
     daily_recap_enabled_help: When enabled, a recap email is sent at the configured schedule.
     send_empty_report: Send empty report
