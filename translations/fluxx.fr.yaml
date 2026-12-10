@@ -853,6 +853,26 @@ email_recap:
     error: Erreur
 
 switchyard:
+    digest:
+        runs: Exécutions
+        runs_description: Les exécutions de la période par statut, et celles en échec ou terminées avec des avertissements.
+        workflows: Workflows
+        workflows_description: Exécutions et échecs de chaque workflow sur la période.
+        completed: Terminées
+        failed: En échec
+        with_warnings: Avec avertissements
+        average_step: Étape moyenne
+        warning_count: '{1} 1 avertissement|]1,Inf[ %count% avertissements'
+        all_runs: Exécutions de la période
+        more_runs: '%count% exécutions de plus à regarder'
+        col:
+            run: Exécution
+            status: Statut
+            at: Démarrée
+            why: Pourquoi
+            workflow: Workflow
+            runs: Exécutions
+            failed: En échec
     alert:
         run_failed: Une exécution de workflow a échoué
         run_partially_failed: Une exécution de workflow a partiellement échoué

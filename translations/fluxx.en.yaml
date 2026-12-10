@@ -853,6 +853,26 @@ email_recap:
     error: Error
 
 switchyard:
+    digest:
+        runs: Runs
+        runs_description: Runs of the period by status, and those that failed or ended with warnings.
+        workflows: Workflows
+        workflows_description: Runs and failures of each workflow during the period.
+        completed: Completed
+        failed: Failed
+        with_warnings: With warnings
+        average_step: Average step
+        warning_count: '{1} 1 warning|]1,Inf[ %count% warnings'
+        all_runs: Runs of the period
+        more_runs: '%count% more runs to look at'
+        col:
+            run: Run
+            status: Status
+            at: Started
+            why: Why
+            workflow: Workflow
+            runs: Runs
+            failed: Failed
     alert:
         run_failed: A workflow run failed
         run_partially_failed: A workflow run partially failed

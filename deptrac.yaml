@@ -94,7 +94,7 @@ deptrac:
     Repository: [Entity, Ui]
     Runtime: [Entity, Operations, Reporting, Repository, Settings, StepType, Workflow]
     Settings: [Repository]
-    Switchyard: [Entity, Repository, Ui, Workflow]
+    Switchyard: [Entity, Reporting, Repository, Ui, Workflow]
     StepType: [Entity]
     Twig: [Ui]
     Ui: [Entity, Operations, Reporting, Repository, Settings, StepType, Workflow]

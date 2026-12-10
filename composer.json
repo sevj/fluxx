@@ -61,7 +61,7 @@
         "phpunit/phpunit": "^12.4 || ^13.0",
         "psr/log": "^3.0",
         "symfony/validator": "^7.4 || ^8.0",
-        "sevj/switchyard-contracts": "^1.7"
+        "sevj/switchyard-contracts": "dev-feature/digest as 1.8.0"
     },
     "scripts": {
         "test": "phpunit",
