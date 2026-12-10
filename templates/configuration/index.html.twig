@@ -16,17 +16,9 @@
 </div>
 </header>
 
-<nav class="sy-tabs sy-page-tabs fx-link-tabs" aria-label="{{ 'configuration.tabs_label'|trans }}">
-<div role="tablist" style="display: flex">
-<a role="tab" href="{{ path('fluxx_configuration_index', {'tab': 'runtime'}) }}" aria-controls="configuration-runtime" aria-selected="{{ activeTab == 'runtime' ? 'true' : 'false' }}">{{ 'configuration.tab_runtime'|trans }}</a>
-<a role="tab" href="{{ path('fluxx_configuration_index', {'tab': 'daily_recap'}) }}" aria-controls="configuration-daily-recap" aria-selected="{{ activeTab == 'daily_recap' ? 'true' : 'false' }}">{{ 'configuration.tab_daily_recap'|trans }}</a>
-</div>
-</nav>
-
-<section id="configuration-runtime" class="sy-panel" role="tabpanel" aria-labelledby="configuration-runtime-title"{{ activeTab == 'runtime' ? '' : ' hidden' }}>
+<section id="configuration-runtime" class="sy-panel" aria-labelledby="configuration-runtime-title">
 <div class="sy-ph"><h2 id="configuration-runtime-title">{{ 'configuration.runtime_title'|trans }}</h2></div>
 <form method="post" class="sy-form">
-<input type="hidden" name="_section" value="runtime">
 <input type="hidden" name="_token" value="{{ csrf_token('fluxx.configuration.runtime') }}">
 <p class="fx-form-intro">{{ 'configuration.runtime_description'|trans }}</p>
 <div class="fx-form-grid">
@@ -40,24 +32,4 @@
 </form>
 </section>
 
-<section id="configuration-daily-recap" class="sy-panel" role="tabpanel" aria-labelledby="configuration-daily-recap-title"{{ activeTab == 'daily_recap' ? '' : ' hidden' }}>
-<div class="sy-ph"><h2 id="configuration-daily-recap-title">{{ 'settings.daily_recap_title'|trans }}</h2></div>
-<form method="post" class="sy-form">
-<input type="hidden" name="_section" value="daily_recap">
-<input type="hidden" name="_token" value="{{ csrf_token('fluxx.configuration.daily_recap') }}">
-<p class="fx-form-intro">{{ 'settings.daily_recap_description'|trans }}</p>
-<div class="sy-notice warning"><span class="sy-dot warning"></span><div><b>{{ 'settings.daily_recap_deprecated_title'|trans }}</b> {{ 'settings.daily_recap_deprecated'|trans }}</div></div>
-<div class="fx-form-grid">
-<label class="sy-switch"><input type="checkbox" name="enabled" value="1"{{ dailyRecapSettings.enabled ? ' checked' : '' }}><span class="knob"></span><span class="txt"><b>{{ 'settings.daily_recap_enabled'|trans }}</b><small>{{ 'settings.daily_recap_enabled_help'|trans }}</small></span></label>
-<label class="sy-switch"><input type="checkbox" name="send_empty_report" value="1"{{ dailyRecapSettings.sendEmptyReport ? ' checked' : '' }}><span class="knob"></span><span class="txt"><b>{{ 'settings.send_empty_report'|trans }}</b><small>{{ 'settings.send_empty_report_help'|trans }}</small></span></label>
-</div>
-<label class="sy-field"><span>{{ 'settings.recipients'|trans }}</span><textarea name="recipients" rows="5" placeholder="{{ 'settings.recipients_placeholder'|trans }}">{{ dailyRecapSettings.recipients|join("\n") }}</textarea><small>{{ 'settings.recipients_help'|trans }}</small></label>
-<div class="fx-form-grid">
-<label class="sy-field"><span>{{ 'settings.sender'|trans }}</span><input type="email" name="sender" value="{{ dailyRecapSettings.sender }}"></label>
-<label class="sy-field"><span>{{ 'settings.subject_prefix'|trans }}</span><input type="text" name="subject_prefix" value="{{ dailyRecapSettings.subjectPrefix }}"></label>
-<label class="sy-field"><span>{{ 'settings.timezone'|trans }}</span><input type="text" name="timezone" value="{{ dailyRecapSettings.timezone }}"></label>
-</div>
-<div class="sy-form-actions"><button type="submit" class="sy-btn pri">{{ sy_icon('check') }}{{ 'settings.save'|trans }}</button></div>
-</form>
-</section>
 {% endblock %}

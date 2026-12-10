@@ -13,27 +13,10 @@ navigation:
 
 settings:
     save: Enregistrer
-    daily_recap_title: Récapitulatif quotidien
-    daily_recap_description: Envoie un résumé quotidien des exécutions de workflows par e-mail.
-    daily_recap_deprecated_title: "Remplacé par les digests de Flagman."
-    daily_recap_deprecated: "Ce récap est déprécié et disparaît dans Fluxx 3.0. Créez un digest dans Flagman avec les sections Exécutions et Workflows de Fluxx, pour les mêmes destinataires, puis désactivez ce récap."
-    daily_recap_enabled: Activer le récapitulatif quotidien
-    daily_recap_enabled_help: Lorsqu'activé, un e-mail de récapitulatif est envoyé selon la planification configurée.
-    send_empty_report: Envoyer le rapport vide
-    send_empty_report_help: Lorsqu'activé, le récapitulatif est envoyé même si aucune exécution n'a eu lieu.
-    recipients: Destinataires
-    recipients_placeholder: Une adresse par ligne
-    recipients_help: Une adresse e-mail par ligne.
-    sender: Expéditeur
-    subject_prefix: Préfixe du sujet
-    timezone: Fuseau horaire
 
 configuration:
     title: Configuration
     heading: Configuration
-    tabs_label: Sections de configuration
-    tab_runtime: Runtime
-    tab_daily_recap: Récapitulatif quotidien
     runtime_title: Valeurs par défaut d'exécution
     runtime_description: Ces valeurs remplacent les valeurs par défaut du bundle définies dans config/packages/fluxx.yaml. Les changements prennent effet immédiatement pour les nouvelles exécutions.
     stale_lock_timeout: Délai de verrou périmé (secondes)
@@ -810,49 +793,6 @@ flash:
         no_orphan_run: Aucune exécution orpheline trouvée.
         orphan_runs_finished: 'Exécutions orphelines finalisées en échec : %finished%.'
         steps_redispatched: 'Étapes de lots perdues et attentes en retard renvoyées : %steps% dans %runs% exécution(s). Exécutions orphelines finalisées en échec : %finished%.'
-
-email_recap:
-    subject: 'Récapitulatif quotidien des workflows %date%'
-    brand: Fluxx
-    title: Récapitulatif quotidien des workflows
-    period: Période
-    runs: Exécutions
-    processed: Traités
-    success: Succès
-    errors: Erreurs
-    status_counts: Décompte par statut
-    status: Statut
-    count: Nombre
-    workflows: Workflows
-    workflow: Workflow
-    total: Total
-    no_workflow_run: Aucune exécution de workflow.
-    errored_section: Erreurs
-    no_failed_step: Aucune étape échouée enregistrée pour cette exécution.
-    no_failed_run: Aucune exécution échouée.
-    warning_section: Avertissements
-    no_warning_run: Aucune exécution avec avertissements.
-    warning_count_label: avertissements
-    check_deviation: Contrôle en écart
-    check_expected: attendu
-    check_actual: constaté
-    check_report_unreadable: Le rapport de contrôle enregistré sur cette étape n'a pas pu être lu.
-    summary: Résumé
-    total_runs: Total des exécutions
-    processed_records: Enregistrements traités
-    successful_records: Enregistrements réussis
-    errored_records: Enregistrements en erreur
-    avg_step_duration: Durée moyenne par étape
-    max_step_duration: Durée maximale par étape
-    step: Étape
-    processed_label: traités
-    success_label: succès
-    errors_label: erreurs
-    retries_label: réessais
-    duration_label: durée
-    memory_label: mémoire
-    time: Heure
-    error: Erreur
 
 switchyard:
     digest:

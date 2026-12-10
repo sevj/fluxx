@@ -6,7 +6,6 @@ namespace Fluxx\Tests\Twig;
 
 use Fluxx\Entity\WorkflowRun;
 use Fluxx\Entity\WorkflowRunReport;
-use Fluxx\Reporting\DailyWorkflowRecap;
 use Fluxx\Tests\Fixture\RunReportContent;
 use Fluxx\Twig\AssetExtension;
 use Fluxx\Twig\DurationExtension;
@@ -198,42 +197,6 @@ final class TemplateRenderingTest extends TestCase
         self::assertStringContainsString('8.0 MB', $html);
         self::assertStringNotContainsString('N/A', $html);
         self::assertStringNotContainsString('<table', $html);
-    }
-
-    #[Test]
-    public function theDailyRecapListsCheckDeviationsOfFailedAndWarningRuns(): void
-    {
-        $step = static fn (string $status, array $deviations, bool $unreadable = false): array => [
-            'code' => 'verify', 'type' => 'check', 'status' => $status, 'processed' => 1, 'success' => 1, 'errors' => 0,
-            'durationMs' => 10, 'memoryPeakBytes' => null, 'retries' => 0, 'startedAt' => null, 'finishedAt' => null,
-            'error' => null, 'errorDetails' => [], 'checkDeviations' => $deviations, 'checkReportUnreadable' => $unreadable,
-        ];
-        $recap = new DailyWorkflowRecap(
-            from: new \DateTimeImmutable('-1 day'),
-            to: new \DateTimeImmutable(),
-            statusCounts: ['failed' => 1, 'completed_with_warnings' => 1],
-            workflowCounts: [],
-            erroredRuns: [['runId' => 'run-f', 'workflow' => 'contacts', 'status' => 'failed', 'createdAt' => new \DateTimeImmutable(), 'error' => 'x', 'steps' => [
-                $step('failed', [['name' => 'Companies present', 'subject' => 'Companies', 'expected' => '12', 'actual' => '10']]),
-                $step('failed', [], true),
-            ]]],
-            warningRuns: [['runId' => 'run-w', 'workflow' => 'contacts', 'status' => 'completed_with_warnings', 'createdAt' => new \DateTimeImmutable(), 'warningCount' => 1, 'steps' => [
-                $step('completed_with_warnings', [['name' => 'Main role set', 'subject' => null, 'expected' => '4', 'actual' => '3']]),
-            ]]],
-            processedCount: 2,
-            successCount: 2,
-            errorCount: 0,
-            averageDurationMs: 10,
-            maxDurationMs: 10,
-        );
-
-        foreach (['html', 'txt'] as $format) {
-            $output = $this->twig(admin: false)->render('@Fluxx/email/daily_workflow_recap.'.$format.'.twig', ['recap' => $recap]);
-
-            self::assertStringContainsString('Companies present', $output, $format);
-            self::assertStringContainsString('Main role set', $output, $format);
-            self::assertStringContainsString('The check report stored on this step could not be read.', $output, $format);
-        }
     }
 
     #[Test]
@@ -596,24 +559,18 @@ final class TemplateRenderingTest extends TestCase
     }
 
     #[Test]
-    public function theConfigurationPageKeepsBothFormsAndHidesTheInactiveTab(): void
+    public function theConfigurationPageGivesTheRuntimeDefaults(): void
     {
         $html = $this->twig(admin: true)->render('@Fluxx/configuration/index.html.twig', [
-            'activeTab' => 'daily_recap',
             'runtimeSettings' => ['staleLockTimeoutSeconds' => 1800, 'workerHeartbeatTimeoutSeconds' => 120, 'healthWarningThresholdSeconds' => 60, 'healthCriticalThresholdSeconds' => 300, 'maxGlobalRetries' => 10],
-            'dailyRecapSettings' => ['enabled' => false, 'sendEmptyReport' => true, 'recipients' => ['ops@example.com', 'dev@example.com'], 'sender' => 'fluxx@example.com', 'subjectPrefix' => '[Fluxx]', 'timezone' => 'Europe/Paris'],
         ]);
 
-        self::assertSame(2, substr_count($html, '<form method="post"'));
-        self::assertStringContainsString('id="configuration-runtime" class="sy-panel" role="tabpanel" aria-labelledby="configuration-runtime-title" hidden>', $html);
-        self::assertStringContainsString('id="configuration-daily-recap" class="sy-panel" role="tabpanel" aria-labelledby="configuration-daily-recap-title">', $html);
-        self::assertStringContainsString('fluxx_configuration_index?tab=daily_recap" aria-controls="configuration-daily-recap" aria-selected="true"', $html);
+        self::assertSame(1, substr_count($html, '<form method="post"'));
+        self::assertStringContainsString('id="configuration-runtime" class="sy-panel" aria-labelledby="configuration-runtime-title">', $html);
         self::assertStringContainsString('name="stale_lock_timeout_seconds" value="1800" min="1" max="86400"', $html);
         self::assertStringContainsString('name="max_global_retries" value="10" min="0" max="100"', $html);
-        self::assertStringContainsString('name="enabled" value="1"><span class="knob">', $html);
-        self::assertStringContainsString('name="send_empty_report" value="1" checked>', $html);
-        self::assertStringContainsString(">ops@example.com\ndev@example.com</textarea>", $html);
-        self::assertSame(2, substr_count($html, 'name="_token" value="token"'));
+        self::assertStringContainsString('name="_token" value="token"', $html);
+        self::assertStringNotContainsString('role="tab"', $html);
     }
 
     #[Test]

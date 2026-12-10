@@ -586,7 +586,8 @@ sentence what a deviation means. Checks must only read.
 
 - A check never fails a run: it runs once the work is done, so failing would protect nothing and hide
   the report. Deviations complete the step and the run as `completed_with_warnings`; downstream steps
-  still run, the daily recap lists the deviations and the run keeps a `warning_count`. A condition that
+  still run, the run's page lists the deviations, the run keeps a `warning_count` and the suite's
+  digests list it among the runs with warnings. A condition that
   must stop a run belongs in a regular step that fails.
 - A check step that returns no check fails. Check steps cannot be idempotent.
 - Report strings are cleaned of invalid UTF-8 before they are stored.

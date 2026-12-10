@@ -13,27 +13,10 @@ navigation:
 
 settings:
     save: Save
-    daily_recap_title: Daily recap
-    daily_recap_description: Send a daily summary of workflow runs by email.
-    daily_recap_deprecated_title: "Replaced by Flagman's digests."
-    daily_recap_deprecated: "This recap is deprecated and goes away in Fluxx 3.0. Create a digest in Flagman with Fluxx's Runs and Workflows sections, to the same recipients, then turn this recap off."
-    daily_recap_enabled: Enable daily recap
-    daily_recap_enabled_help: When enabled, a recap email is sent at the configured schedule.
-    send_empty_report: Send empty report
-    send_empty_report_help: When enabled, the recap is sent even if no runs occurred.
-    recipients: Recipients
-    recipients_placeholder: One email per line
-    recipients_help: One email address per line.
-    sender: Sender
-    subject_prefix: Subject prefix
-    timezone: Timezone
 
 configuration:
     title: Configuration
     heading: Configuration
-    tabs_label: Configuration sections
-    tab_runtime: Runtime
-    tab_daily_recap: Daily recap
     runtime_title: Execution defaults
     runtime_description: These values override the bundle defaults defined in config/packages/fluxx.yaml. Changes take effect immediately for new workflow runs.
     stale_lock_timeout: Stale lock timeout (seconds)
@@ -810,49 +793,6 @@ flash:
         no_orphan_run: No orphaned run was found.
         orphan_runs_finished: 'Orphaned runs finalized as failed: %finished%.'
         steps_redispatched: 'Lost loop steps and overdue waits sent again: %steps% in %runs% run(s). Orphaned runs finalized as failed: %finished%.'
-
-email_recap:
-    subject: 'Daily workflow recap %date%'
-    brand: Fluxx
-    title: Daily workflow recap
-    period: Period
-    runs: Runs
-    processed: Processed
-    success: Success
-    errors: Errors
-    status_counts: Status counts
-    status: Status
-    count: Count
-    workflows: Workflows
-    workflow: Workflow
-    total: Total
-    no_workflow_run: No workflow run.
-    errored_section: Errors
-    no_failed_step: No failed step stored for this run.
-    no_failed_run: No failed run.
-    warning_section: Warnings
-    no_warning_run: No run with warnings.
-    warning_count_label: warnings
-    check_deviation: Check in deviation
-    check_expected: expected
-    check_actual: actual
-    check_report_unreadable: The check report stored on this step could not be read.
-    summary: Summary
-    total_runs: Total runs
-    processed_records: Processed records
-    successful_records: Successful records
-    errored_records: Errored records
-    avg_step_duration: Average step duration
-    max_step_duration: Max step duration
-    step: Step
-    processed_label: processed
-    success_label: success
-    errors_label: errors
-    retries_label: retries
-    duration_label: duration
-    memory_label: memory
-    time: Time
-    error: Error
 
 switchyard:
     digest:

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Fluxx\Switchyard;
 
 use Fluxx\Entity\Enum\WorkflowRunStatus;
-use Fluxx\Reporting\DailyWorkflowRecap;
-use Fluxx\Reporting\DailyWorkflowRecapBuilder;
+use Fluxx\Reporting\RunsRecap;
+use Fluxx\Reporting\RunsRecapBuilder;
 use Switchyard\Contracts\Correlation\SectionCell;
 use Switchyard\Contracts\Correlation\SectionColumn;
 use Switchyard\Contracts\Correlation\SectionFact;
@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Fluxx's sections of the suite's digests: what the daily recap shows, for any period.
+ * Fluxx's sections of the suite's digests: the runs and the workflows of a period.
  */
 final class FluxxDigestSections implements DigestSectionProviderInterface
 {
@@ -29,11 +29,11 @@ final class FluxxDigestSections implements DigestSectionProviderInterface
     public const string WORKFLOWS = 'fluxx.workflows';
     private const int ROWS = 10;
 
-    /** @var array{string, DailyWorkflowRecap}|null the recap of the last period asked, shared by both sections */
+    /** @var array{string, RunsRecap}|null the recap of the last period asked, shared by both sections */
     private ?array $last = null;
 
     public function __construct(
-        private readonly DailyWorkflowRecapBuilder $recaps,
+        private readonly RunsRecapBuilder $recaps,
         private readonly TranslatorInterface $translator,
         private readonly UrlGeneratorInterface $urls,
     ) {
@@ -65,7 +65,7 @@ final class FluxxDigestSections implements DigestSectionProviderInterface
         return self::RUNS === $type ? $this->runs($recap, $period, $locale) : $this->workflows($recap, $period, $locale);
     }
 
-    private function runs(DailyWorkflowRecap $recap, DigestPeriod $period, string $locale): DigestSection
+    private function runs(RunsRecap $recap, DigestPeriod $period, string $locale): DigestSection
     {
         $counts = $recap->statusCounts();
         $failed = ($counts[WorkflowRunStatus::Failed->value] ?? 0) + ($counts[WorkflowRunStatus::PartiallyFailed->value] ?? 0);
@@ -107,7 +107,7 @@ final class FluxxDigestSections implements DigestSectionProviderInterface
         );
     }
 
-    private function workflows(DailyWorkflowRecap $recap, DigestPeriod $period, string $locale): DigestSection
+    private function workflows(RunsRecap $recap, DigestPeriod $period, string $locale): DigestSection
     {
         $workflows = $recap->workflowCounts();
         uksort($workflows, static fn (string $a, string $b): int => [$workflows[$b]['errors'], $workflows[$b]['total'], $a] <=> [$workflows[$a]['errors'], $workflows[$a]['total'], $b]);
@@ -144,7 +144,7 @@ final class FluxxDigestSections implements DigestSectionProviderInterface
         ], $tone);
     }
 
-    private function recap(DigestPeriod $period): DailyWorkflowRecap
+    private function recap(DigestPeriod $period): RunsRecap
     {
         $key = $period->from->format('U').'-'.$period->to->format('U');
         if ($key !== ($this->last[0] ?? null)) {

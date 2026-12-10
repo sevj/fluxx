@@ -326,7 +326,7 @@ final class FluxxExtension extends Extension implements PrependExtensionInterfac
                 ->addTag('doctrine.event_listener', ['event' => 'postFlush']);
         }
 
-        // Fluxx's sections of the suite's digests (Flagman), which take over the daily recap.
+        // Fluxx's sections of the suite's digests (Flagman).
         if (interface_exists(DigestSectionProviderInterface::class)) {
             $container->register(FluxxDigestSections::class, FluxxDigestSections::class)
                 ->setAutowired(true)

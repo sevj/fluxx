@@ -109,7 +109,6 @@ Pick the narrowest one, after fixing the cause:
 | Repair the runtime: prune dead workers, release stale locks, purge dead Redis consumers, reclaim pending messages, finish orphaned runs, resend lost loop batches and overdue polling attempts | `fluxx:runtime:self-heal` | every 5 minutes |
 | Delete terminal runs older than 60 days | `fluxx:prune:runs [--older-than=60] [--workflow=] [--dry-run]` | nightly |
 | Delete stored records of terminal runs older than 30 days (those runs can no longer be relaunched) | `fluxx:prune:payloads [--older-than=30] [--dry-run]` | nightly |
-| Mail the daily recap | `fluxx:workflow:daily-recap [--dry-run]` | daily |
 | Push to a Fluxx Observer | `fluxx:observer:push` | every 5 minutes, when `fluxx.observer` is set |
 
 - With Headway installed, Fluxx hands it these tasks: self-heal, both prunings, and the Observer push when configured. Nothing more to do: tune or turn one off under `headway.product_tasks`.

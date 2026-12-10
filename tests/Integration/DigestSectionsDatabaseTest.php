@@ -13,7 +13,7 @@ use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Persistence\ManagerRegistry;
 use Fluxx\Entity\WorkflowRun;
-use Fluxx\Reporting\DailyWorkflowRecapBuilder;
+use Fluxx\Reporting\RunsRecapBuilder;
 use Fluxx\Reporting\WorkflowStepRunStatistics;
 use Fluxx\Repository\WorkflowRunRepository;
 use Fluxx\Switchyard\FluxxDigestSections;
@@ -123,7 +123,7 @@ final class DigestSectionsDatabaseTest extends TestCase
         $urls = $this->createStub(UrlGeneratorInterface::class);
         $urls->method('generate')->willReturnCallback(static fn (string $route, array $parameters): string => 'https://ops.test/'.$route.([] === $parameters ? '' : '?'.http_build_query($parameters)));
 
-        return new FluxxDigestSections(new DailyWorkflowRecapBuilder($this->runRepository(), new WorkflowStepRunStatistics($this->registry())), new IdentityTranslator(), $urls);
+        return new FluxxDigestSections(new RunsRecapBuilder($this->runRepository(), new WorkflowStepRunStatistics($this->registry())), new IdentityTranslator(), $urls);
     }
 
     private function registry(): ManagerRegistry
