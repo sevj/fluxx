@@ -136,7 +136,6 @@ final class HostKernel extends Kernel
         $container->extension('framework', [
             'secret' => 'test',
             'test' => true,
-            'mailer' => ['dsn' => 'null://null'],
             'csrf_protection' => true,
             'session' => ['storage_factory_id' => 'session.storage.factory.mock_file'],
             'messenger' => [
