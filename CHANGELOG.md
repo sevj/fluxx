@@ -8,6 +8,8 @@ of `README.md` for the definition of the public API.
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-10
+
 ### Added
 - Fluxx gives two sections to the suite's digests (Flagman), through switchyard-contracts'
   `Digest\DigestSectionProviderInterface`: **Runs** (the runs of the period by status, the average step, and the
